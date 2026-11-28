@@ -27,6 +27,9 @@ export default defineConfig({
     command:
       `pnpm auth:e2e:prepare && DATABASE_URL=${AUTH_E2E_DB_URL} ` +
       `BETTER_AUTH_URL=${AUTH_E2E_BASE_URL} VITE_BETTER_AUTH_URL=${AUTH_E2E_BASE_URL} ` +
+      // No mail provider: this suite exercises the unconfigured path (sign-up signs in, messages
+      // land in email_outbox). With a provider, sign-up waits for the e-mailed link instead.
+      'MAILER_URL= MAILER_TOKEN= RESEND_API_KEY= EMAIL_FROM= ' +
       'AUTH_MODE=local VITE_AUTH_MODE=local ' +
       'SKIP_AUTH=0 VITE_SKIP_AUTH=0 VITE_E2E=0 DISABLE_TANSTACK_VITE_DEVTOOLS=true ' +
       'pnpm exec vite dev --host 127.0.0.1 --port 3100',

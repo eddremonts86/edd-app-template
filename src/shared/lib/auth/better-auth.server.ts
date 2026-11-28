@@ -2,6 +2,12 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { admin } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
+import {
+  isEmailConfigured,
+  renderPasswordResetEmail,
+  renderVerificationEmail,
+  sendEmail,
+} from '@/modules/email'
 import { getDb } from '@/shared/lib/db/index'
 import { authAccounts, authSessions, authUsers, authVerifications } from '@/shared/lib/db/schema'
 import { getBetterAuthSecret, getBetterAuthUrl } from './config'
@@ -22,6 +28,21 @@ export const auth = betterAuth({
   secret: getBetterAuthSecret(),
   emailAndPassword: {
     enabled: true,
+    // Only when something can deliver the link; unconfigured, sign-up keeps working and every
+    // message is captured in email_outbox for dev and E2E (modules/email/README.md).
+    requireEmailVerification: isEmailConfigured(),
+    sendResetPassword: async ({ user, url }) => {
+      const message = renderPasswordResetEmail('en', url)
+      await sendEmail({ to: user.email, ...message, kind: 'password-reset', link: url })
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      const message = renderVerificationEmail('en', url)
+      await sendEmail({ to: user.email, ...message, kind: 'verification', link: url })
+    },
   },
   plugins: [admin(), tanstackStartCookies()],
 })

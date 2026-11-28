@@ -1,24 +1,34 @@
 # Email
 
 Transactional e-mail: verification, password reset, and a generic sender.
-Resend over plain `fetch`, no SDK.
+Plain `fetch`, no SDK.
 
 Follows [`docs/architecture/integration-conventions.md`](../../../docs/architecture/integration-conventions.md).
 
 ## Configuration
 
-| Key              | Required | Notes                                  |
-| ---------------- | -------- | -------------------------------------- |
-| `RESEND_API_KEY` | yes      | resend.com → API Keys                  |
-| `EMAIL_FROM`     | yes      | must be on a domain verified at Resend |
+Either transport, first match wins:
 
-**Both, not either.** A sending address has to be on a verified domain, so there
-is no honest default for it, and reporting configured with only the key would
-fail at send time with the user watching.
+| Key              | Notes                                                               |
+| ---------------- | ------------------------------------------------------------------- |
+| `MAILER_URL`     | the shared mailer (actives/.infra locally: `http://127.0.0.1:3330`) |
+| `MAILER_TOKEN`   | this app's token for it; the mailer sets From and brand per app     |
+| `RESEND_API_KEY` | resend.com → API Keys, for a deployment without the mailer          |
+| `EMAIL_FROM`     | must be on a domain verified at Resend                              |
+
+Each pair is all-or-nothing: a sending address has to be on a verified domain, so
+there is no honest default for it, and reporting configured with half a pair
+would fail at send time with the user watching.
+
+## What Better Auth does with it
+
+With a transport configured, sign-up sends a verification link and sign-in waits
+for it (`requireEmailVerification`), and "forgot password" sends a reset link —
+both through `sendEmail`, so every message is in `email_outbox`.
 
 ## What it does with no configuration
 
-Boots. Signs users up. Verification and password reset stay off rather than
+Boots. Signs users up straight away. Verification and password reset stay off rather than
 demanding a confirmation nobody can receive. Every message is still written to
 `email_outbox` with status `captured` and its link in `dev_link`, which is the
 development and E2E transport — a verification flow is testable without a Resend

@@ -5,10 +5,11 @@ import { logger } from '@/shared/lib/observability'
 /**
  * The one way this template sends an e-mail.
  *
- * Resend over plain `fetch`, no SDK. Three apps in this workspace arrived at
- * that independently, and it is the smaller thing: one POST, one bearer token,
- * and no dependency to keep patched for the handful of messages a template
- * sends.
+ * Two transports over plain `fetch`, no SDK, in this order:
+ *  1. The shared mailer (MAILER_URL + MAILER_TOKEN) — the one mail service every app in the
+ *     workspace uses: Mailpit locally, Resend in production, From and brand set per app by the
+ *     service. Its `custom` template carries this module's own subject/text/html.
+ *  2. Resend directly (RESEND_API_KEY + EMAIL_FROM), for an app deployed without the mailer.
  *
  * Fails closed and says so once (docs/architecture/integration-conventions.md
  * §3.1). Unconfigured is a supported state: sign-up works, verification is
@@ -44,11 +45,52 @@ let announced = false
  * key would fail at send time with the user watching.
  */
 export function isEmailConfigured(): boolean {
-  return isSet(process.env.RESEND_API_KEY) && isSet(process.env.EMAIL_FROM)
+  return (
+    (isSet(process.env.MAILER_URL) && isSet(process.env.MAILER_TOKEN)) ||
+    (isSet(process.env.RESEND_API_KEY) && isSet(process.env.EMAIL_FROM))
+  )
+}
+
+function mailerProvider(url: string, token: string): EmailProvider {
+  return {
+    // The mailer sets the real From per app; this is only what callers can read back.
+    from: 'shared mailer',
+    async send(message) {
+      let response: Response
+      try {
+        response = await fetch(`${url.replace(/\/$/, '')}/send`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: message.to,
+            template: 'custom',
+            locale: 'en',
+            subject: message.subject,
+            text: message.text,
+            html: message.html,
+          }),
+        })
+      } catch {
+        logger.warn('email.send.network_error', {})
+        return { ok: false, reason: 'network' }
+      }
+      if (!response.ok) {
+        logger.warn('email.send.rejected', { status: response.status })
+        return { ok: false, reason: 'rejected', status: response.status }
+      }
+      const body = (await response.json().catch(() => null)) as { id?: string } | null
+      logger.info('email.send.accepted', {})
+      return { ok: true, id: body?.id ?? null }
+    },
+  }
 }
 
 /** The configured sender, or undefined. Never throws. */
 export function resolveEmail(): EmailProvider | undefined {
+  const mailerUrl = process.env.MAILER_URL
+  const mailerToken = process.env.MAILER_TOKEN
+  if (isSet(mailerUrl) && isSet(mailerToken)) return mailerProvider(mailerUrl!, mailerToken!)
+
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.EMAIL_FROM
 
