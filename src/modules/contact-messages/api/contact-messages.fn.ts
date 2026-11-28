@@ -70,7 +70,7 @@ async function resolveAdminRecipientUserIds() {
 }
 
 export const createContactMessageFn = createServerFn({ method: 'POST' })
-  .inputValidator(contactMessageInputSchema)
+  .validator(contactMessageInputSchema)
   .handler(async ({ data }) => {
     const db = await loadDb()
     const now = new Date()
@@ -137,7 +137,7 @@ export const createContactMessageFn = createServerFn({ method: 'POST' })
   })
 
 export const getContactMessagesFn = createServerFn({ method: 'GET' })
-  .inputValidator(
+  .validator(
     z.object({
       limit: z.number().default(50),
       search: z.string().optional(),
@@ -194,7 +194,7 @@ export const getContactMessagesFn = createServerFn({ method: 'GET' })
   })
 
 export const markContactMessageReadFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ id: z.string(), read: z.boolean().default(true) }))
+  .validator(z.object({ id: z.string(), read: z.boolean().default(true) }))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'contact_messages.update')
     const db = await loadDb()
@@ -216,7 +216,7 @@ export const markContactMessageReadFn = createServerFn({ method: 'POST' })
   })
 
 export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
-  .inputValidator(z.object({ limit: z.number().default(8) }))
+  .validator(z.object({ limit: z.number().default(8) }))
   .handler(
     async ({ data, context }): Promise<{ items: ContactNotification[]; unreadCount: number }> => {
       await requirePermission(context, 'contact_messages.read')
@@ -290,7 +290,7 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
   )
 
 export const markNotificationsReadFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ ids: z.array(z.string()).min(1) }))
+  .validator(z.object({ ids: z.array(z.string()).min(1) }))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'contact_messages.read')
     const appUser = await requireCurrentAppUser()

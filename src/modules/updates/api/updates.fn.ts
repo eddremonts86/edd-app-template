@@ -4,7 +4,7 @@ import { starterUpdatesSubscriptionSchema, type StarterUpdatesSubscriptionResult
 const subscribedEmails = new Set<string>()
 
 export const subscribeToStarterUpdatesFn = createServerFn({ method: 'POST' })
-  .inputValidator(starterUpdatesSubscriptionSchema)
+  .validator(starterUpdatesSubscriptionSchema)
   .handler(async ({ data }): Promise<StarterUpdatesSubscriptionResult> => {
     const email = data.email.trim().toLowerCase()
 

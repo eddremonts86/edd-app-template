@@ -36,7 +36,7 @@ export const listDbProfilesFn = createServerFn({ method: 'GET' }).handler(async 
 // ---------------------------------------------------------------------------
 
 export const saveDbProfileFn = createServerFn({ method: 'POST' })
-  .inputValidator(dbProfileInputSchema)
+  .validator(dbProfileInputSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()
@@ -105,7 +105,7 @@ export const saveDbProfileFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const deleteDbProfileFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ id: z.string() }))
+  .validator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()
@@ -140,7 +140,7 @@ export const deleteDbProfileFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const activateDbProfileFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ id: z.string().nullable() }))
+  .validator(z.object({ id: z.string().nullable() }))
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()
@@ -187,7 +187,7 @@ export const activateDbProfileFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const testDbConnectionFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.union([z.object({ profileId: z.string() }), dbProfileInputSchema]))
+  .validator(z.union([z.object({ profileId: z.string() }), dbProfileInputSchema]))
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()
@@ -265,7 +265,7 @@ async function resolveTargetConnectionUrl(
 }
 
 export const listDbMigrationsFn = createServerFn({ method: 'POST' })
-  .inputValidator(profileTargetSchema)
+  .validator(profileTargetSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()
@@ -274,7 +274,7 @@ export const listDbMigrationsFn = createServerFn({ method: 'POST' })
   })
 
 export const dryRunDbMigrationsFn = createServerFn({ method: 'POST' })
-  .inputValidator(profileTargetSchema)
+  .validator(profileTargetSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()
@@ -293,7 +293,7 @@ export const dryRunDbMigrationsFn = createServerFn({ method: 'POST' })
   })
 
 export const runDbMigrationsFn = createServerFn({ method: 'POST' })
-  .inputValidator(profileTargetSchema)
+  .validator(profileTargetSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
     await s.requireSuperAdmin()

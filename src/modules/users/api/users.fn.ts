@@ -116,7 +116,7 @@ export interface UserListResponse {
 // ---------------------------------------------------------------------------
 
 export const getUsersFn = createServerFn({ method: 'GET' })
-  .inputValidator(
+  .validator(
     z.object({
       limit: z.number().default(10),
       search: z.string().optional(),
@@ -176,7 +176,7 @@ export const getUsersFn = createServerFn({ method: 'GET' })
 // ---------------------------------------------------------------------------
 
 export const getUserByIdFn = createServerFn({ method: 'GET' })
-  .inputValidator(z.string())
+  .validator(z.string())
   .handler(async ({ data: id, context }): Promise<UserType | null> => {
     await requirePermission(context, 'users.read')
     const db = await loadDb()
@@ -212,7 +212,7 @@ export const getUserByIdFn = createServerFn({ method: 'GET' })
 // ---------------------------------------------------------------------------
 
 export const createUserFn = createServerFn({ method: 'POST' })
-  .inputValidator(userSchema)
+  .validator(userSchema)
   .handler(async ({ data: input, context }): Promise<UserType> => {
     await requirePermission(context, 'users.create')
     const actorRole = await getActorRole()
@@ -298,7 +298,7 @@ export const createUserFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const updateUserFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ id: z.string(), data: userSchema.partial() }))
+  .validator(z.object({ id: z.string(), data: userSchema.partial() }))
   .handler(async ({ data: { id, data: updates }, context }): Promise<UserType> => {
     await requirePermission(context, 'users.update')
     const actorRole = await getActorRole()
@@ -390,7 +390,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const deleteUserFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.string())
+  .validator(z.string())
   .handler(async ({ data: id, context }): Promise<{ success: true }> => {
     await requirePermission(context, 'users.delete')
     const actorRole = await getActorRole()
@@ -424,7 +424,7 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     z.object({
       provider: z.enum(['better-auth', 'clerk']),
       providerUserId: z.string(),

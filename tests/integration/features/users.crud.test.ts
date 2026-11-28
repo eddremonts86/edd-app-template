@@ -5,10 +5,10 @@ import { getDb } from '@/shared/lib/db'
 vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => {
     const chain: {
-      inputValidator: () => typeof chain
+      validator: () => typeof chain
       handler: (fn: (args: unknown) => unknown) => (args: unknown) => Promise<unknown>
     } = {
-      inputValidator: () => chain,
+      validator: () => chain,
       handler: (fn) => async (args) => fn(args),
     }
     return chain

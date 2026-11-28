@@ -66,7 +66,7 @@ export const getSocialLinksFn = createServerFn({ method: 'GET' }).handler(async 
 })
 
 export const updateSocialLinksFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.array(socialLinkSchema))
+  .validator(z.array(socialLinkSchema))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'site_settings.update')
     const user = await requireAdmin()

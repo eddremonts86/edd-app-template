@@ -58,7 +58,7 @@ function sampleStats(): DashboardStats {
 }
 
 export const getDashboardStatsFn = createServerFn({ method: 'GET' })
-  .inputValidator(z.void())
+  .validator(z.void())
   .handler(async (): Promise<DashboardStats> => {
     if (isE2E) return sampleStats()
 
