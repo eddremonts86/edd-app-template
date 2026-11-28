@@ -112,7 +112,7 @@ const config = defineConfig((configEnv) => {
       ],
     },
     ssr: {
-      external: ['xlsx', 'pdf-parse'],
+      external: ['pdf-parse'],
     },
     plugins: [
       !isViteDevtoolsDisabled &&
