@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test'
 
 test.describe('Loading and error states', () => {
   test('shows loading indicator while data is delayed', async ({ page }) => {
-    await page.route('**/api/users**', async (route) => {
+    // The list loads through TanStack Start server functions (/_serverFn/…); hold those so its
+    // skeleton stays up long enough to see. There is no /api/users route to delay.
+    await page.route('**/_serverFn/**', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1200))
       await route.continue()
     })
