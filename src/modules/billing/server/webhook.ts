@@ -1,5 +1,5 @@
 import type Stripe from 'stripe'
-import { getDb } from '@/shared/lib/db'
+import { getDb } from '@/shared/lib/db/index'
 import { logger } from '@/shared/lib/observability'
 import { billingEvents, billingSubscriptions } from '../model/schema'
 import { resolveStripe, webhookSecrets } from './provider'

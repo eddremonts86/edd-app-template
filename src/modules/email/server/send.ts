@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { getDb } from '@/shared/lib/db'
+import { getDb } from '@/shared/lib/db/index'
 import { logger } from '@/shared/lib/observability'
 import { emailOutbox } from '../model/schema'
 import { resolveEmail, type EmailFailure } from './provider'

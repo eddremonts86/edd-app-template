@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { getDb } from '@/shared/lib/db'
+import { getDb } from '@/shared/lib/db/index'
 import { logger } from '@/shared/lib/observability'
 import { billingCustomers, billingSubscriptions } from '../model/schema'
 import { BillingError, isPaying, type BillingSummary } from '../model/types'

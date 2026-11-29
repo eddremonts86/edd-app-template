@@ -5,7 +5,7 @@
  * runs, `getDb()` consults the override store before falling back to
  * `process.env.DATABASE_URL`.
  */
-import { setConnectionUrlResolver } from '@/shared/lib/db'
+import { setConnectionUrlResolver } from '@/shared/lib/db/index'
 import { composeConnectionUrl, getActiveProfileSync } from './config-store'
 
 let installed = false
