@@ -28,6 +28,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # The suite expects the workspace's shared `actives-postgres` on 5432 (see
+      # playwright.auth-local.config.ts). The compose `db` service publishes 5433,
+      # so without this `db:up` starts a database nothing connects to. Started
+      # first so it is ready by the time the suite runs; `db:up` then skips compose.
+      - name: Start Postgres
+        run: >-
+          docker run -d --name actives-postgres -p 5432:5432
+          -e POSTGRES_PASSWORD=postgres postgres:18-alpine
+
       # No `version:` — the action reads `packageManager` from package.json.
       # Pinning both makes the action refuse to run on a mismatch, which is how
       # this workflow failed while `quality.yml`, already fixed, passed.
