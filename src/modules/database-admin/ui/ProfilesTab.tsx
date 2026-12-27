@@ -101,7 +101,10 @@ function ProfilesTable({
         header: t('databaseAdmin.fields.target'),
         sortable: true,
         cell: ({ row }) => (
-          <span className="line-clamp-2 whitespace-normal break-all text-xs text-muted-foreground">
+          <span
+            title={row.original.target}
+            className="line-clamp-2 whitespace-normal break-all text-xs text-muted-foreground"
+          >
             {row.original.target}
           </span>
         ),

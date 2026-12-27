@@ -36,7 +36,10 @@ test.describe('Entities CRUD E2E', () => {
       name: /New User|Nuevo Usuario|Ny Bruger/i,
     })
     await expect(newUserButton).toBeVisible({ timeout: 15000 })
-    await newUserButton.click({ force: true })
+    // The table renders only in the browser: once it is there the page is hydrated and the
+    // button has its handler. A click on the server-rendered button would be lost.
+    await expect(page.getByTestId('table-count')).toBeVisible({ timeout: 30000 })
+    await newUserButton.click()
 
     const form = page.getByRole('dialog')
     const userNameInput = form.getByLabel(/^(Name|Nombre|Navn)/i)

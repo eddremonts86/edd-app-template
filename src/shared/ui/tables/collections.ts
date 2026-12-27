@@ -87,17 +87,27 @@ interface CollectionConfig<TRow extends object> {
   remove?: (key: string) => Promise<unknown>
 }
 
-function mutationHandlers<TRow extends object>({ update, remove }: CollectionConfig<TRow>) {
+function mutationHandlers<TRow extends object>({
+  queryClient,
+  queryKey,
+  update,
+  remove,
+}: CollectionConfig<TRow>) {
+  // The optimistic state is dropped when a handler returns, so fetch the saved rows first. If the
+  // module's own invalidation is already fetching them, wait for that one instead of starting again.
+  const persist = async (writes: Array<Promise<unknown>>) => {
+    await Promise.all(writes)
+    await queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false })
+    return { refetch: false }
+  }
   return {
     onUpdate: update
-      ? async ({ transaction }: { transaction: { mutations: Array<{ modified: TRow }> } }) => {
-          await Promise.all(transaction.mutations.map((m) => update(m.modified)))
-        }
+      ? ({ transaction }: { transaction: { mutations: Array<{ modified: TRow }> } }) =>
+          persist(transaction.mutations.map((m) => update(m.modified)))
       : undefined,
     onDelete: remove
-      ? async ({ transaction }: { transaction: { mutations: Array<{ key: unknown }> } }) => {
-          await Promise.all(transaction.mutations.map((m) => remove(String(m.key))))
-        }
+      ? ({ transaction }: { transaction: { mutations: Array<{ key: unknown }> } }) =>
+          persist(transaction.mutations.map((m) => remove(String(m.key))))
       : undefined,
   }
 }
