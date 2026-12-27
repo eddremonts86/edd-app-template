@@ -12,6 +12,7 @@ import {
   isDashboardDomainQuery,
   normalizeIncomingChatMessages,
   dispatchProviderChat,
+  refuseAccess,
   resolveProviderRuntime,
 } from '@/modules/ai/server'
 import type { ChatMessages } from '@/modules/ai/server'
@@ -32,7 +33,11 @@ type ChatRequestBody = {
   }
 }
 
+// Also serves /api/ai/chat/completions, so the session check lives here.
 export const handleChatPost = async ({ request }: { request: Request }) => {
+  const refusal = await refuseAccess()
+  if (refusal) return refusal
+
   try {
     const body = (await request.json()) as ChatRequestBody
     const rawMessages = Array.isArray(body.messages) ? body.messages : []

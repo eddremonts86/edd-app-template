@@ -5,6 +5,10 @@ export const Route = createFileRoute('/api/ai/status')({
   server: {
     handlers: {
       GET: async () => {
+        const { refuseAccess } = await import('@/modules/ai/server')
+        const refusal = await refuseAccess()
+        if (refusal) return refusal
+
         try {
           const { createJsonResponse, getProviderStatuses } = await import('@/modules/ai/server')
           const statuses = await getProviderStatuses()
