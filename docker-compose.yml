@@ -43,7 +43,7 @@ services:
 
   db:
     profiles: ['standalone', 'docker']
-    image: postgres:19-trixie
+    image: postgres:19-alpine
     container_name: edd-app-template-db
     # Sized for a developer machine. Durability settings stay at their defaults.
     shm_size: 512mb
