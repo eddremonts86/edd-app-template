@@ -1,4 +1,3 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import { Mail, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,12 +11,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import type { DataColumnDef } from '@/shared/ui/tables/features'
 import type { User } from '../model/types'
 
 export function useUserColumns(
   onEdit: (user: User) => void,
   onDelete: (user: User) => void,
-): ColumnDef<User, unknown>[] {
+): DataColumnDef<User, unknown>[] {
   const { t } = useTranslation()
 
   return React.useMemo(

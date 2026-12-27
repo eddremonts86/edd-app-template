@@ -1,22 +1,14 @@
 import {
   type Cell,
-  type ColumnDef,
   type ColumnFiltersState,
+  type ColumnVisibilityState,
   type GroupingState,
   type PaginationState,
+  type RowData,
   type RowSelectionState,
   type SortingState,
-  type VisibilityState,
   flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getGroupedRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
 } from '@tanstack/react-table'
 import { useDebounce } from '@uidotdev/usehooks'
 import {
@@ -61,6 +53,7 @@ import {
 } from '@/components/ui/table'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { cn } from '@/shared/lib/utils'
+import { type DataColumnDef, dataTableFeatures } from './features'
 
 export interface DataTableFilterConfig {
   columnId: string
@@ -76,8 +69,8 @@ export interface DataTableBulkAction<TData> {
   variant?: React.ComponentProps<typeof Button>['variant']
 }
 
-interface UnifiedDataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
+interface UnifiedDataTableProps<TData extends RowData> {
+  columns: DataColumnDef<TData>[]
   data: TData[]
   filterColumn?: string
   filters?: DataTableFilterConfig[]
@@ -98,8 +91,8 @@ interface UnifiedDataTableProps<TData, TValue> {
   emptyStateLabel?: string
 }
 
-interface LegacyDataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
+interface LegacyDataTableProps<TData extends RowData> {
+  columns: DataColumnDef<TData>[]
   data: TData[]
   filterColumn?: string
   children?: React.ReactNode
@@ -142,8 +135,11 @@ const EMPTY_GROUPING: GroupingState = []
 const EMPTY_FILTERS: DataTableFilterConfig[] = []
 const EMPTY_BULK_ACTIONS: never[] = []
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.memo loses generic type parameter
-const RowCell = React.memo(function RowCell({ cell }: { cell: Cell<any, unknown> }) {
+function RowCellContent<TData extends RowData>({
+  cell,
+}: {
+  cell: Cell<typeof dataTableFeatures, TData, unknown>
+}) {
   if (cell.getIsGrouped()) {
     return (
       <Button
@@ -169,9 +165,12 @@ const RowCell = React.memo(function RowCell({ cell }: { cell: Cell<any, unknown>
   }
   if (cell.getIsPlaceholder()) return null
   return flexRender(cell.column.columnDef.cell, cell.getContext())
-})
+}
 
-export function UnifiedDataTable<TData, TValue>({
+// React.memo drops the generic parameter, the assertion puts it back.
+const RowCell = React.memo(RowCellContent) as typeof RowCellContent
+
+export function UnifiedDataTable<TData extends RowData>({
   columns,
   data,
   filterColumn,
@@ -191,22 +190,23 @@ export function UnifiedDataTable<TData, TValue>({
   onExport,
   enableColumnVisibility = true,
   emptyStateLabel = 'No se encontraron resultados',
-}: UnifiedDataTableProps<TData, TValue>) {
+}: UnifiedDataTableProps<TData>) {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
+  const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
   const [grouping, setGrouping] = React.useState<GroupingState>([])
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
     pageSize: initialPageSize,
   })
-  const [globalFilter, setGlobalFilter] = React.useState('')
+  const [searchValue, setSearchValue] = React.useState('')
+  const debouncedSearchValue = useDebounce(searchValue, 300)
   const [showAdvancedFilters, setShowAdvancedFilters] = React.useState(false)
 
-  const selectionColumn = React.useMemo<ColumnDef<TData, TValue> | null>(() => {
+  const selectionColumn = React.useMemo<DataColumnDef<TData> | null>(() => {
     if (!enableSelection) return null
     return {
       id: '__select',
@@ -231,28 +231,19 @@ export function UnifiedDataTable<TData, TValue>({
       enableHiding: false,
       size: 40,
     }
-  }, [enableSelection])
+  }, [enableSelection, t])
 
   const mergedColumns = React.useMemo(
     () => (selectionColumn ? [selectionColumn, ...columns] : columns),
     [columns, selectionColumn],
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns: mergedColumns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-    onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getGroupedRowModel: getGroupedRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
     onGroupingChange: setGrouping,
     onPaginationChange: setPagination,
     onColumnVisibilityChange: setColumnVisibility,
@@ -262,7 +253,7 @@ export function UnifiedDataTable<TData, TValue>({
     state: {
       sorting,
       columnFilters,
-      globalFilter,
+      globalFilter: filterColumn ? '' : debouncedSearchValue,
       columnVisibility,
       rowSelection,
       grouping: enableGrouping ? grouping : EMPTY_GROUPING,
@@ -270,11 +261,6 @@ export function UnifiedDataTable<TData, TValue>({
     },
   })
 
-  const [searchValue, setSearchValue] = React.useState(
-    (filterColumn ? (table.getColumn(filterColumn)?.getFilterValue() as string) : globalFilter) ??
-      '',
-  )
-  const debouncedSearchValue = useDebounce(searchValue, 300)
   const hideableColumns = table
     .getAllLeafColumns()
     .filter((column) => enableColumnVisibility && column.getCanHide())
@@ -294,12 +280,8 @@ export function UnifiedDataTable<TData, TValue>({
     (enableGrouping && allGroupableColumns.length > 0)
 
   React.useEffect(() => {
-    if (filterColumn) {
-      table.getColumn(filterColumn)?.setFilterValue(debouncedSearchValue)
-      return
-    }
-    setGlobalFilter(debouncedSearchValue)
-  }, [debouncedSearchValue, filterColumn, setGlobalFilter, table])
+    if (filterColumn) table.getColumn(filterColumn)?.setFilterValue(debouncedSearchValue)
+  }, [debouncedSearchValue, filterColumn, table])
 
   const handleExport = React.useCallback(() => {
     const rows =
@@ -332,7 +314,7 @@ export function UnifiedDataTable<TData, TValue>({
     downloadCsv(exportFileName, [headers.join(','), ...body].join('\n'))
   }, [exportFileName, onExport, selectedRows, table])
 
-  const rowModel = enablePagination ? table.getRowModel() : table.getPrePaginationRowModel()
+  const rowModel = enablePagination ? table.getRowModel() : table.getPrePaginatedRowModel()
   const canPaginate =
     enablePagination && table.getFilteredRowModel().rows.length > pagination.pageSize
 
@@ -666,7 +648,7 @@ export function UnifiedDataTable<TData, TValue>({
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="min-w-20 text-center text-sm font-medium">
-              {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
+              {table.state.pagination.pageIndex + 1} / {table.getPageCount()}
             </span>
             <Button
               size="icon"
@@ -685,14 +667,14 @@ export function UnifiedDataTable<TData, TValue>({
   )
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   filterColumn,
   children,
   className,
   fullHeight,
-}: LegacyDataTableProps<TData, TValue>) {
+}: LegacyDataTableProps<TData>) {
   return (
     <UnifiedDataTable
       columns={columns}

@@ -1,4 +1,4 @@
-import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
+import { type RowData, flexRender, useTable } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Loader2 } from 'lucide-react'
 import * as React from 'react'
@@ -13,9 +13,10 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/shared/lib/utils'
 import { VIRTUAL_OVERSCAN, VIRTUAL_ROW_HEIGHT } from './constants'
+import { type DataColumnDef, dataTableFeatures } from './features'
 
-interface VirtualTableProps<TData> {
-  columns: ColumnDef<TData, unknown>[]
+interface VirtualTableProps<TData extends RowData> {
+  columns: DataColumnDef<TData>[]
   data: TData[]
   hasNextPage: boolean
   isFetchingNextPage: boolean
@@ -32,7 +33,7 @@ interface VirtualTableProps<TData> {
   cellClassName?: string
 }
 
-export function VirtualTable<TData>({
+export function VirtualTable<TData extends RowData>({
   columns,
   data,
   hasNextPage,
@@ -54,15 +55,15 @@ export function VirtualTable<TData>({
     }
   }, [scrollResetKey])
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   })
 
   const { rows } = table.getRowModel()
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,

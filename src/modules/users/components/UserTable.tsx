@@ -1,4 +1,3 @@
-import type { ColumnDef } from '@tanstack/react-table'
 import { Pencil, Trash2, Mail } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UnifiedDataTable } from '@/shared/ui/tables/DataTable'
+import type { DataColumnDef } from '@/shared/ui/tables/features'
 import type { User } from '../model/types'
 
 interface UserTableProps {
@@ -19,7 +19,7 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
 
   // TanStack Table rebuilds its entire column model whenever this array
   // changes identity. Keep it stable.
-  const columns: ColumnDef<User>[] = React.useMemo(
+  const columns: DataColumnDef<User>[] = React.useMemo(
     () => [
       {
         accessorKey: 'name',

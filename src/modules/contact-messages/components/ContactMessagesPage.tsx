@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import type { ColumnDef } from '@tanstack/react-table'
 import { Mail, RefreshCcw, AlertTriangle } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +18,7 @@ import {
 import { toast } from '@/shared/lib/toast'
 import { TableSkeleton } from '@/shared/ui/tables'
 import { UnifiedDataTable } from '@/shared/ui/tables/DataTable'
+import type { DataColumnDef } from '@/shared/ui/tables/features'
 import { useContactMessages, useMarkContactMessageRead } from '../api/contact-messages.queries'
 import type { ContactMessage } from '../model/types'
 
@@ -68,7 +68,7 @@ export function ContactMessagesPage() {
     [markReadMutation, t],
   )
 
-  const columns: ColumnDef<ContactMessage>[] = React.useMemo(
+  const columns: DataColumnDef<ContactMessage>[] = React.useMemo(
     () => [
       {
         accessorKey: 'email',
