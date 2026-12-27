@@ -33,3 +33,6 @@ overrides:
   glob@13: ^14.0.6
   postcss-selector-parser@6.0: ^6.1.6
   '@esbuild-kit/core-utils>esbuild': ^0.28.2
+  # 3.7.2 again drops an earlier leading-* when a font size follows, which Tailwind v4 does not do;
+  # it changes line heights here (form labels grew from 14 to 20 px).
+  tailwind-merge: 3.7.1
