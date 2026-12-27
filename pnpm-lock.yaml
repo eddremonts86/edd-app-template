@@ -269,6 +269,9 @@ importers:
       '@tanstack/pacer':
         specifier: ^0.23.1
         version: 0.23.1
+      '@tanstack/query-db-collection':
+        specifier: 1.4.8
+        version: 1.4.8(@tanstack/query-core@5.108.9)(typescript@6.0.3)
       '@tanstack/react-db':
         specifier: ^0.5.12
         version: 0.5.12(react@19.3.1)(typescript@6.0.3)
@@ -4176,6 +4179,12 @@ packages:
 
   '@tanstack/query-core@5.108.9':
     resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+
+  '@tanstack/query-db-collection@1.4.8':
+    resolution: {integrity: sha512-ysoX+BSYt6fbp0dPb/+vIe7wLlhPVXP0GKUP1sJ9FnbP2FkgxOzPzk2JDQsqlJweFl7P3z4kNViAyREJfbfc4w==}
+    peerDependencies:
+      '@tanstack/query-core': ^5.90.15
+      typescript: '>=4.7'
 
   '@tanstack/query-devtools@5.108.9':
     resolution: {integrity: sha512-cEFjN67tCiIZnEZF+DxtBJPzcgmbkoC4MTe841uyyTsEAbeY2XvPNc808oUETRsLXLrOCSOsVe5P5MyU/TXakA==}
@@ -12443,6 +12452,13 @@ snapshots:
       '@tanstack/store': 0.11.3
 
   '@tanstack/query-core@5.108.9': {}
+
+  '@tanstack/query-db-collection@1.4.8(@tanstack/query-core@5.108.9)(typescript@6.0.3)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@tanstack/db': 0.15.2(typescript@6.0.3)
+      '@tanstack/query-core': 5.108.9
+      typescript: 6.0.3
 
   '@tanstack/query-devtools@5.108.9':
     dependencies:
