@@ -1,4 +1,9 @@
-import { type LoadSubsetOptions, parseOrderByExpression, parseWhereExpression } from '@tanstack/db'
+import {
+  type LoadSubsetOptions,
+  parseOrderByExpression,
+  parseWhereExpression,
+  type SyncConfig,
+} from '@tanstack/db'
 import { queryCollectionOptions } from '@tanstack/query-db-collection'
 import { BasicIndex, createCollection } from '@tanstack/react-db'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
@@ -55,6 +60,43 @@ export function toTableQuery(
     offset: options?.offset ?? 0,
     limit: Math.min(options?.limit ?? MAX_PAGE, MAX_PAGE),
   }
+}
+
+/**
+ * Keep the rows of the page being left until the requests in flight have answered. Dropping them
+ * first makes the new live query lose rows it already shows before it has any of its own: the library
+ * then asks for every matching row at once and the table can end up empty.
+ */
+function releaseAfterLoads<TRow extends object, TOptions>(
+  options: TOptions & { sync: SyncConfig<TRow, string | number> },
+) {
+  const { sync } = options.sync
+  options.sync.sync = (params) => {
+    const result = sync(params)
+    if (!result || typeof result === 'function' || !result.loadSubset) return result
+    const { loadSubset, unloadSubset } = result
+    const inFlight = new Set<Promise<void>>()
+    return {
+      ...result,
+      loadSubset: (subset) => {
+        const loaded = loadSubset(subset)
+        if (loaded instanceof Promise) {
+          const settled: Promise<void> = loaded.then(
+            () => void inFlight.delete(settled),
+            () => void inFlight.delete(settled),
+          )
+          inFlight.add(settled)
+        }
+        return loaded
+      },
+      unloadSubset: (subset) => {
+        if (inFlight.size === 0) unloadSubset?.(subset)
+        // A task later, so the library has taken note of the answer first.
+        else void Promise.all(inFlight).then(() => setTimeout(() => unloadSubset?.(subset)))
+      },
+    }
+  }
+  return options
 }
 
 /** Collections hold server data, so there is one per QueryClient (and so one per SSR request). */
@@ -121,24 +163,23 @@ export function createRemoteCollection<TRow extends { id: string }>({
   fetchRows: (query: TableQuery) => Promise<TRow[]>
   defaultSort: Pick<TableQuery, 'sort' | 'direction'>
 }) {
-  return createCollection(
-    queryCollectionOptions<TRow>({
-      id: JSON.stringify(config.queryKey),
-      queryKey: config.queryKey,
-      queryClient: config.queryClient,
-      getKey: (row) => row.id,
-      syncMode: 'on-demand',
-      autoIndex: 'eager',
-      defaultIndexType: BasicIndex,
-      // Match `collate "C"` on the server: see `sortKey`.
-      defaultStringCollation: { stringSort: 'lexical' },
-      queryFn: async (context) => {
-        const query = toTableQuery(context.meta?.loadSubsetOptions, defaultSort)
-        return query ? fetchRows(query) : []
-      },
-      ...mutationHandlers(config),
-    }),
-  )
+  const options = queryCollectionOptions<TRow>({
+    id: JSON.stringify(config.queryKey),
+    queryKey: config.queryKey,
+    queryClient: config.queryClient,
+    getKey: (row) => row.id,
+    syncMode: 'on-demand',
+    autoIndex: 'eager',
+    defaultIndexType: BasicIndex,
+    // Match `collate "C"` on the server: see `sortKey`.
+    defaultStringCollation: { stringSort: 'lexical' },
+    queryFn: async (context) => {
+      const query = toTableQuery(context.meta?.loadSubsetOptions, defaultSort)
+      return query ? fetchRows(query) : []
+    },
+    ...mutationHandlers(config),
+  })
+  return createCollection(releaseAfterLoads(options))
 }
 
 /** A short list loaded whole: search, filters and order happen in the browser. */

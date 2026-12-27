@@ -176,3 +176,28 @@ describe('DataTable', () => {
     await waitFor(() => expect(names()).toHaveLength(3), { timeout: 3000 })
   })
 })
+
+describe('DataTable changing what it asks a slow server', () => {
+  it('keeps its rows through a search and a sort, without asking for everything', async () => {
+    viewport.rows = 10
+    const server = fakeServer(people(500))
+    const answer = server.fetchPage.getMockImplementation()!
+    server.fetchPage.mockImplementation(async (query) => {
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      return answer(query)
+    })
+    renderTable({ server })
+    await waitFor(() => expect(count()).toBe('30 / 500'))
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'person' } })
+    await waitFor(() =>
+      expect(server.fetchPage.mock.calls.some(([q]) => q.search && q.sort)).toBe(true),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    fireEvent.click(screen.getByRole('button', { name: /Team/ }))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+
+    expect(count()).toBe('30 / 500')
+    expect(server.fetchPage.mock.calls.filter(([q]) => q.limit > 31)).toEqual([])
+  })
+})
