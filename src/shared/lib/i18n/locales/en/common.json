@@ -1362,16 +1362,13 @@
   },
   "dataTable": {
     "selected": "selected",
-    "searchByColumn": "Search by {{column}}...",
-    "searchAll": "Search in all columns...",
-    "advancedFilters": "Advanced filters",
     "groupBy": "Group by",
     "export": "Export",
     "selectAllRows": "Select all rows",
     "selectRow": "Select row",
     "all": "All",
-    "filterBy": "Filter by ",
-    "columns": "Columns"
+    "columns": "Columns",
+    "exportError": "The export failed. Please try again."
   },
   "databaseAdmin": {
     "title": "Database administration",
@@ -1397,7 +1394,8 @@
     "profiles": {
       "title": "Connection profiles",
       "subtitle": "Define alternative databases. Activate one to hot-swap without restarting.",
-      "empty": "No profiles yet"
+      "empty": "No profiles yet",
+      "deleted": "Profile deleted"
     },
     "fields": {
       "label": "Label",
@@ -1484,7 +1482,10 @@
       "provider": "Provider",
       "querySnippet": "Query Snippet",
       "timestamp": "Timestamp"
-    }
+    },
+    "title": "Language Enforcement Audit",
+    "description": "Monitor and control AI language compliance in real time.",
+    "forceLanguage": "Force language:"
   },
   "widgets": {
     "configure": "Widgets",

@@ -1362,16 +1362,13 @@
   },
   "dataTable": {
     "selected": "seleccionados",
-    "searchByColumn": "Buscar por {{column}}...",
-    "searchAll": "Buscar en todas las columnas...",
-    "advancedFilters": "Filtros avanzados",
     "groupBy": "Agrupar",
     "export": "Exportar",
     "selectAllRows": "Seleccionar todas las filas",
     "selectRow": "Seleccionar fila",
     "all": "Todos",
-    "filterBy": "Filtrar por ",
-    "columns": "Columnas"
+    "columns": "Columnas",
+    "exportError": "La exportación falló. Inténtalo de nuevo."
   },
   "databaseAdmin": {
     "title": "Administración de base de datos",
@@ -1397,7 +1394,8 @@
     "profiles": {
       "title": "Perfiles de conexión",
       "subtitle": "Define bases de datos alternativas. Activa una para hacer hot-swap sin reiniciar.",
-      "empty": "Sin perfiles aún"
+      "empty": "Sin perfiles aún",
+      "deleted": "Perfil eliminado"
     },
     "fields": {
       "label": "Etiqueta",
@@ -1484,7 +1482,10 @@
       "provider": "Proveedor",
       "querySnippet": "Fragmento de consulta",
       "timestamp": "Fecha y hora"
-    }
+    },
+    "title": "Auditoría de idioma",
+    "description": "Supervisa y controla en tiempo real el idioma de las respuestas de IA.",
+    "forceLanguage": "Forzar idioma:"
   },
   "widgets": {
     "configure": "Widgets",

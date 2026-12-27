@@ -1,0 +1,154 @@
+import { type LoadSubsetOptions, parseOrderByExpression, parseWhereExpression } from '@tanstack/db'
+import { queryCollectionOptions } from '@tanstack/query-db-collection'
+import { BasicIndex, createCollection } from '@tanstack/react-db'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import type { TableQuery } from '@/shared/lib/table/query'
+
+/** Rows asked from the server in one request when the collection does not say how many. */
+const MAX_PAGE = 200
+
+interface Where {
+  search?: string
+  filters: Record<string, string>
+  tieProbe?: boolean
+}
+
+const mergeWhere = (a: Where, b: Where): Where => ({
+  search: a.search ?? b.search,
+  filters: { ...a.filters, ...b.filters },
+  tieProbe: a.tieProbe || b.tieProbe,
+})
+
+/**
+ * Translate what a live query asks of an on-demand collection into a server request.
+ * Returns `null` when there is nothing to ask for.
+ */
+export function toTableQuery(
+  options: LoadSubsetOptions | undefined,
+  defaultSort: Pick<TableQuery, 'sort' | 'direction'>,
+): TableQuery | null {
+  const where = parseWhereExpression<Where>(options?.where, {
+    handlers: {
+      and: (...parts: Where[]) => parts.reduce(mergeWhere),
+      // The only `or` a table builds is one search term over several columns.
+      or: (first: Where) => first,
+      eq: (field: string[], value: unknown): Where =>
+        field[0] === '_sort'
+          ? { filters: {}, tieProbe: true }
+          : { filters: { [field[0]]: String(value) } },
+      ilike: (_field: string[], pattern: string): Where => ({
+        search: pattern.slice(1, -1),
+        filters: {},
+      }),
+    },
+  }) ?? { filters: {} }
+
+  // The collection asks for the rows tied with the last one it holds. Sort keys are unique.
+  if (where.tieProbe) return null
+
+  const [order] = parseOrderByExpression(options?.orderBy)
+  return {
+    search: where.search,
+    filters: where.filters,
+    sort: order ? String(order.field[order.field.length - 1]) : defaultSort.sort,
+    direction: order ? order.direction : defaultSort.direction,
+    offset: options?.offset ?? 0,
+    limit: Math.min(options?.limit ?? MAX_PAGE, MAX_PAGE),
+  }
+}
+
+/** Collections hold server data, so there is one per QueryClient (and so one per SSR request). */
+export function perQueryClient<TResult>(
+  create: (queryClient: QueryClient, key: string) => TResult,
+) {
+  const cache = new WeakMap<QueryClient, Map<string, TResult>>()
+  return (queryClient: QueryClient, key = '') => {
+    let byKey = cache.get(queryClient)
+    if (!byKey) {
+      byKey = new Map()
+      cache.set(queryClient, byKey)
+    }
+    let value = byKey.get(key)
+    if (value === undefined) {
+      value = create(queryClient, key)
+      byKey.set(key, value)
+    }
+    return value
+  }
+}
+
+interface CollectionConfig<TRow extends object> {
+  queryClient: QueryClient
+  /** Prefix it with the module's query key so that invalidating the module refetches the table. */
+  queryKey: QueryKey
+  /** Persist an optimistic `collection.update`. Throwing rolls it back. */
+  update?: (row: TRow) => Promise<unknown>
+  /** Persist an optimistic `collection.delete`. Throwing rolls it back. */
+  remove?: (key: string) => Promise<unknown>
+}
+
+function mutationHandlers<TRow extends object>({ update, remove }: CollectionConfig<TRow>) {
+  return {
+    onUpdate: update
+      ? async ({ transaction }: { transaction: { mutations: Array<{ modified: TRow }> } }) => {
+          await Promise.all(transaction.mutations.map((m) => update(m.modified)))
+        }
+      : undefined,
+    onDelete: remove
+      ? async ({ transaction }: { transaction: { mutations: Array<{ key: unknown }> } }) => {
+          await Promise.all(transaction.mutations.map((m) => remove(String(m.key))))
+        }
+      : undefined,
+  }
+}
+
+/** Server-paged rows: search, filters, order and paging are all answered by `fetchRows`. */
+export function createRemoteCollection<TRow extends { id: string }>({
+  fetchRows,
+  defaultSort,
+  ...config
+}: CollectionConfig<TRow> & {
+  fetchRows: (query: TableQuery) => Promise<TRow[]>
+  defaultSort: Pick<TableQuery, 'sort' | 'direction'>
+}) {
+  return createCollection(
+    queryCollectionOptions<TRow>({
+      id: JSON.stringify(config.queryKey),
+      queryKey: config.queryKey,
+      queryClient: config.queryClient,
+      getKey: (row) => row.id,
+      syncMode: 'on-demand',
+      autoIndex: 'eager',
+      defaultIndexType: BasicIndex,
+      // Match `collate "C"` on the server: see `sortKey`.
+      defaultStringCollation: { stringSort: 'lexical' },
+      queryFn: async (context) => {
+        const query = toTableQuery(context.meta?.loadSubsetOptions, defaultSort)
+        return query ? fetchRows(query) : []
+      },
+      ...mutationHandlers(config),
+    }),
+  )
+}
+
+/** A short list loaded whole: search, filters and order happen in the browser. */
+export function createLocalCollection<TRow extends { id: string }>({
+  fetchRows,
+  refetchInterval,
+  ...config
+}: CollectionConfig<TRow> & {
+  fetchRows: () => Promise<TRow[]>
+  refetchInterval?: number
+}) {
+  return createCollection(
+    queryCollectionOptions<TRow>({
+      id: JSON.stringify(config.queryKey),
+      queryKey: config.queryKey,
+      queryClient: config.queryClient,
+      getKey: (row) => row.id,
+      queryFn: fetchRows,
+      refetchInterval,
+      ...mutationHandlers(config),
+    }),
+  )
+}

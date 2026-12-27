@@ -1362,16 +1362,13 @@
   },
   "dataTable": {
     "selected": "valgt",
-    "searchByColumn": "Søg efter {{column}}...",
-    "searchAll": "Søg i alle kolonner...",
-    "advancedFilters": "Avancerede filtre",
     "groupBy": "Gruppér",
     "export": "Eksportér",
     "selectAllRows": "Vælg alle rækker",
     "selectRow": "Vælg række",
     "all": "Alle",
-    "filterBy": "Filtrér efter ",
-    "columns": "Kolonner"
+    "columns": "Kolonner",
+    "exportError": "Eksporten mislykkedes. Prøv igen."
   },
   "databaseAdmin": {
     "title": "Databaseadministration",
@@ -1397,7 +1394,8 @@
     "profiles": {
       "title": "Forbindelsesprofiler",
       "subtitle": "Definér alternative databaser. Aktivér én for hot-swap uden genstart.",
-      "empty": "Ingen profiler endnu"
+      "empty": "Ingen profiler endnu",
+      "deleted": "Profil slettet"
     },
     "fields": {
       "label": "Etiket",
@@ -1484,7 +1482,10 @@
       "provider": "Udbyder",
       "querySnippet": "Forespørgselsuddrag",
       "timestamp": "Tidsstempel"
-    }
+    },
+    "title": "Sprogrevision",
+    "description": "Overvåg og styr AI-svarenes sprog i realtid.",
+    "forceLanguage": "Gennemtving sprog:"
   },
   "widgets": {
     "configure": "Widgets",

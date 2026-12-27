@@ -1,52 +1,35 @@
 import {
-  type CellData,
   type ColumnDef,
   type RowData,
   aggregationFns,
-  columnFilteringFeature,
   columnGroupingFeature,
-  columnSizingFeature,
   columnVisibilityFeature,
   createExpandedRowModel,
-  createFilteredRowModel,
   createGroupedRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
-  filterFns,
-  globalFilteringFeature,
   rowAggregationFeature,
   rowExpandingFeature,
-  rowPaginationFeature,
   rowSelectionFeature,
-  rowSortingFeature,
-  sortFns,
   tableFeatures,
 } from '@tanstack/react-table'
 
-/** Every table feature the shared tables use. TanStack Table 9 only ships what is listed here. */
 export const dataTableFeatures = tableFeatures({
-  columnFilteringFeature,
-  globalFilteringFeature,
   columnGroupingFeature,
+  columnVisibilityFeature,
   rowAggregationFeature,
   rowExpandingFeature,
-  rowPaginationFeature,
   rowSelectionFeature,
-  rowSortingFeature,
-  columnSizingFeature,
-  columnVisibilityFeature,
-  filteredRowModel: createFilteredRowModel(),
-  sortedRowModel: createSortedRowModel(),
   groupedRowModel: createGroupedRowModel(),
   expandedRowModel: createExpandedRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
-  filterFns,
-  sortFns,
   aggregationFns,
 })
 
-export type DataColumnDef<TData extends RowData, TValue extends CellData = CellData> = ColumnDef<
+export type DataColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<
   typeof dataTableFeatures,
   TData,
   TValue
->
+> & {
+  /** Set on a column to let the header sort by it; the value is the accessor key. */
+  sortable?: boolean
+  /** Width and alignment of the column, e.g. `w-[30%]`. */
+  className?: string
+}

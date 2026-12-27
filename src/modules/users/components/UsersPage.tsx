@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { ClientOnly } from '@tanstack/react-router'
 import { UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,8 +17,10 @@ import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
 import { Sheet } from '@/components/ui/sheet'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
-import { TableEmptyState, TableErrorState, TableSkeleton } from '@/shared/ui/tables'
-import { useCreateUser, useDeleteUser, useUsers, useUpdateUser } from '../api/users.queries'
+import { toast } from '@/shared/lib/toast'
+import { TableSkeleton, useTableTotal } from '@/shared/ui/tables'
+import { useCreateUser, useUpdateUser } from '../api/users.queries'
+import { usersCollection, usersSource } from '../api/users.table'
 import type { User } from '../model/types'
 import { UserForm } from './UserForm'
 import { UserTable } from './UserTable'
@@ -28,12 +32,11 @@ export function UsersPage() {
   const [deletingUser, setDeletingUser] = React.useState<User | null>(null)
   const { user: currentUser } = useAppAuth()
 
-  const { data: allUsers, isLoading, isError } = useUsers(1000)
-  const users = React.useMemo(() => allUsers ?? [], [allUsers])
+  const queryClient = useQueryClient()
+  const totalCount = useTableTotal(usersSource).data?.totalCount ?? 0
 
   const createMutation = useCreateUser()
   const updateMutation = useUpdateUser()
-  const deleteMutation = useDeleteUser()
 
   // Deleting a user is irreversible, so it gets a focus-trapped modal that names
   // the account — not a transient toast in the opposite corner that never says
@@ -45,18 +48,6 @@ export function UsersPage() {
     !!deletingUser &&
     !!currentUser &&
     (deletingUser.authUserId === currentUser.id || deletingUser.email === currentUser.email)
-
-  if (isError) {
-    return (
-      <TableErrorState
-        titleKey="users.error.title"
-        descriptionKey="users.error.description"
-        retryKey="users.error.retry"
-      />
-    )
-  }
-
-  const totalCount = allUsers?.length ?? 0
 
   return (
     <div className="flex flex-col h-full gap-5 animate-in fade-in duration-500">
@@ -78,13 +69,9 @@ export function UsersPage() {
         </Button>
       </div>
 
-      {isLoading ? (
-        <TableSkeleton rows={5} />
-      ) : totalCount === 0 ? (
-        <TableEmptyState isSearchActive={false} onClearSearch={() => {}} />
-      ) : (
-        <UserTable users={users} onEdit={setEditingUser} onDelete={handleDelete} />
-      )}
+      <ClientOnly fallback={<TableSkeleton rows={5} />}>
+        <UserTable onEdit={setEditingUser} onDelete={handleDelete} />
+      </ClientOnly>
 
       <Sheet open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <CrudSheetContent className="bg-background/95 shadow-2xl backdrop-blur-xl sm:max-w-2xl">
@@ -147,11 +134,16 @@ export function UsersPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={isSelf || deleteMutation.isPending}
+              disabled={isSelf}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 if (!deletingUser || isSelf) return
-                deleteMutation.mutate(deletingUser.id)
+                // Optimistic: the row goes now and comes back if the server refuses.
+                usersCollection(queryClient)
+                  .delete(deletingUser.id)
+                  .isPersisted.promise.catch((error: unknown) =>
+                    toast.error(error instanceof Error ? error.message : t('common.unknownError')),
+                  )
                 setDeletingUser(null)
               }}
             >

@@ -1,123 +1,139 @@
 import { IconAlertCircle, IconCheck } from '@tabler/icons-react'
+import { useLiveQuery } from '@tanstack/react-db'
+import { useQueryClient } from '@tanstack/react-query'
+import { ClientOnly } from '@tanstack/react-router'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { useDbAuditLog } from '../api/db-admin.queries'
+import { type DataColumnDef, DataTable, TableSkeleton, useTableData } from '@/shared/ui/tables'
+import { type AuditRow, auditCollection } from '../api/db-admin.tables'
+
+const SEARCH_FIELDS = ['actor', 'action', 'message']
+const DEFAULT_SORT = { column: 'timestamp', direction: 'desc' } as const
+
+function renderDiff(entry: AuditRow) {
+  if (!entry.diff) return null
+  return (
+    <pre className="text-xs whitespace-pre-wrap break-all font-mono">
+      {JSON.stringify(JSON.parse(entry.diff), null, 2)}
+    </pre>
+  )
+}
+
+function AuditTable() {
+  const { t } = useTranslation()
+  const collection = auditCollection(useQueryClient())
+  const table = useTableData<AuditRow>({
+    collection,
+    searchFields: SEARCH_FIELDS,
+    defaultSort: DEFAULT_SORT,
+  })
+  const { data: entries } = useLiveQuery((q) => q.from({ entry: collection }))
+
+  const filters = React.useMemo(
+    () => [
+      {
+        id: 'action',
+        label: t('databaseAdmin.audit.action'),
+        options: [...new Set(entries.map((entry) => entry.action))]
+          .sort()
+          .map((value) => ({ value, label: value })),
+      },
+      {
+        id: 'result',
+        label: t('databaseAdmin.audit.result'),
+        options: [
+          { value: 'ok', label: 'OK' },
+          { value: 'error', label: 'ERROR' },
+        ],
+      },
+    ],
+    [entries, t],
+  )
+
+  const columns: DataColumnDef<AuditRow>[] = React.useMemo(
+    () => [
+      {
+        accessorKey: 'timestamp',
+        header: t('databaseAdmin.audit.when'),
+        sortable: true,
+        className: 'w-44',
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {new Date(row.original.timestamp).toLocaleString()}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'actor',
+        header: t('databaseAdmin.audit.actor'),
+        sortable: true,
+        cell: ({ row }) => <span className="block truncate">{row.original.actor}</span>,
+      },
+      {
+        accessorKey: 'action',
+        header: t('databaseAdmin.audit.action'),
+        sortable: true,
+        className: 'w-44',
+        cell: ({ row }) => (
+          <Badge variant="outline" className="font-mono text-xs">
+            {row.original.action}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: 'result',
+        header: t('databaseAdmin.audit.result'),
+        sortable: true,
+        className: 'w-28',
+        cell: ({ row }) =>
+          row.original.result === 'ok' ? (
+            <Badge variant="secondary" className="gap-1">
+              <IconCheck className="h-3 w-3 text-green-600" /> OK
+            </Badge>
+          ) : (
+            <Badge variant="destructive" className="gap-1">
+              <IconAlertCircle className="h-3 w-3" /> ERROR
+            </Badge>
+          ),
+      },
+      {
+        accessorKey: 'message',
+        header: t('databaseAdmin.audit.details'),
+        cell: ({ row }) => (
+          <span className="block truncate text-xs text-muted-foreground">
+            {row.original.message ?? '—'}
+          </span>
+        ),
+      },
+    ],
+    [t],
+  )
+
+  return (
+    <DataTable
+      table={table}
+      columns={columns}
+      filters={filters}
+      renderExpanded={renderDiff}
+      minWidth={900}
+      exportFileName="database-audit.csv"
+    />
+  )
+}
 
 export function AuditTab() {
   const { t } = useTranslation()
-  const { data: entries, isLoading } = useDbAuditLog()
-  const [expanded, setExpanded] = React.useState<string | null>(null)
-
-  const hasEntries = entries && entries.length > 0
-
-  let body: React.ReactNode
-  if (isLoading) {
-    body = (
-      <TableRow>
-        <TableCell colSpan={5} className="text-center py-6 text-muted-foreground">
-          {t('common.loading')}
-        </TableCell>
-      </TableRow>
-    )
-  } else if (hasEntries) {
-    body = entries.map((entry) => {
-      const isOpen = expanded === entry.id
-      return (
-        <React.Fragment key={entry.id}>
-          <TableRow
-            className="cursor-pointer"
-            onClick={() => setExpanded(isOpen ? null : entry.id)}
-          >
-            <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-              {new Date(entry.timestamp).toLocaleString()}
-            </TableCell>
-            <TableCell className="text-sm">
-              {entry.actorEmail ?? entry.actorUserId ?? '—'}
-            </TableCell>
-            <TableCell>
-              <Badge variant="outline" className="font-mono text-xs">
-                {entry.action}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              {entry.result === 'ok' ? (
-                <Badge variant="secondary" className="gap-1">
-                  <IconCheck className="h-3 w-3 text-green-600" /> OK
-                </Badge>
-              ) : (
-                <Badge variant="destructive" className="gap-1">
-                  <IconAlertCircle className="h-3 w-3" /> ERROR
-                </Badge>
-              )}
-            </TableCell>
-            <TableCell className="text-xs text-muted-foreground max-w-md truncate">
-              {entry.message ?? '—'}
-            </TableCell>
-          </TableRow>
-          {isOpen && entry.diff ? (
-            <TableRow>
-              <TableCell colSpan={5} className="bg-muted/40">
-                <pre className="text-xs whitespace-pre-wrap font-mono">
-                  {(() => {
-                    try {
-                      return JSON.stringify(JSON.parse(entry.diff), null, 2)
-                    } catch {
-                      return entry.diff
-                    }
-                  })()}
-                </pre>
-              </TableCell>
-            </TableRow>
-          ) : null}
-        </React.Fragment>
-      )
-    })
-  } else {
-    body = (
-      <TableRow>
-        <TableCell colSpan={5} className="text-center py-6 text-muted-foreground">
-          {t('databaseAdmin.audit.empty', 'No audit entries yet')}
-        </TableCell>
-      </TableRow>
-    )
-  }
 
   return (
     <div className="space-y-3">
       <div>
-        <h2 className="text-lg font-semibold">{t('databaseAdmin.audit.title', 'Audit log')}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            'databaseAdmin.audit.subtitle',
-            'Last 500 sensitive operations. Newest first. Passwords are never logged.',
-          )}
-        </p>
+        <h2 className="text-lg font-semibold">{t('databaseAdmin.audit.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t('databaseAdmin.audit.subtitle')}</p>
       </div>
-
-      <ScrollArea className="h-[60vh] rounded-md border">
-        <Table>
-          <TableHeader className="sticky top-0 bg-background z-10">
-            <TableRow>
-              <TableHead>{t('databaseAdmin.audit.when', 'When')}</TableHead>
-              <TableHead>{t('databaseAdmin.audit.actor', 'Actor')}</TableHead>
-              <TableHead>{t('databaseAdmin.audit.action', 'Action')}</TableHead>
-              <TableHead>{t('databaseAdmin.audit.result', 'Result')}</TableHead>
-              <TableHead>{t('databaseAdmin.audit.details', 'Details')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>{body}</TableBody>
-        </Table>
-      </ScrollArea>
+      <ClientOnly fallback={<TableSkeleton rows={6} />}>
+        <AuditTable />
+      </ClientOnly>
     </div>
   )
 }

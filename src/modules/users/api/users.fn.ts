@@ -1,11 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm'
+import { and, count, eq, ilike, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
+import { orderBySortKey, sortKey } from '@/shared/lib/db/table-query'
+import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
   canDeleteUser,
@@ -106,28 +108,41 @@ async function setUserRole(
 }
 
 export interface UserListResponse {
-  data: UserType[]
+  data: Array<UserType & { _sort: Record<string, string> }>
   totalCount: number
-  nextPage: number | null
 }
+
+const userListSchema = tableQuerySchema.extend({
+  sort: z.enum(['name', 'roleKey', 'provider', 'createdAt']).default('createdAt'),
+  filters: z
+    .object({
+      roleKey: z.enum(['super_admin', 'admin', 'user']).optional(),
+      provider: z.enum(['local', 'clerk', 'better-auth']).optional(),
+    })
+    .default({}),
+  // Higher than a table page: `useUsers` loads the directory for lookups.
+  limit: z.number().int().min(1).max(1000).default(30),
+})
+
+export type UserListInput = z.input<typeof userListSchema>
 
 // ---------------------------------------------------------------------------
 // Get Users (paginated)
 // ---------------------------------------------------------------------------
 
 export const getUsersFn = createServerFn({ method: 'GET' })
-  .validator(
-    z.object({
-      limit: z.number().default(10),
-      search: z.string().optional(),
-      pageParam: z.number().optional(),
-    }),
-  )
+  .validator(userListSchema)
   .handler(async ({ data, context }): Promise<UserListResponse> => {
     await requirePermission(context, 'users.read')
     const db = await loadDb()
-    const { limit, search, pageParam = 1 } = data
-    const offset = (pageParam - 1) * limit
+    const { limit, offset, search, filters, sort, direction } = data
+
+    const sortKeys = {
+      name: sortKey(users.name, users.id),
+      roleKey: sortKey(users.role, users.id),
+      provider: sortKey(users.provider, users.id),
+      createdAt: sortKey(users.createdAt, users.id, 'time'),
+    }
 
     const conditions = []
     if (search?.trim()) {
@@ -135,28 +150,31 @@ export const getUsersFn = createServerFn({ method: 'GET' })
         or(ilike(users.name, `%${search.trim()}%`), ilike(users.email, `%${search.trim()}%`)),
       )
     }
+    if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
+    if (filters.provider) conditions.push(eq(users.provider, filters.provider))
 
-    const where = conditions.length > 0 ? conditions[0] : undefined
+    const where = and(...conditions)
 
     const [rows, [{ total }]] = await Promise.all([
       db
         .select({
           user: users,
           authRole: authUsers.role,
+          _sort: sortKeys,
         })
         .from(users)
         .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
         .where(where)
-        .orderBy(desc(users.createdAt))
+        .orderBy(orderBySortKey(sortKeys[sort], direction))
         .limit(limit)
         .offset(offset),
       db.select({ total: count() }).from(users).where(where),
     ])
 
     const totalCount = Number(total) || 0
-    const nextPage = offset + rows.length < totalCount ? pageParam + 1 : null
 
-    const mapped: UserType[] = rows.map(({ user, authRole }) => ({
+    const mapped = rows.map(({ user, authRole, _sort }) => ({
+      _sort,
       id: user.id,
       name: user.name,
       email: user.email,
@@ -168,7 +186,7 @@ export const getUsersFn = createServerFn({ method: 'GET' })
       updatedAt: user.updatedAt.toISOString(),
     }))
 
-    return { data: mapped, totalCount, nextPage }
+    return { data: mapped, totalCount }
   })
 
 // ---------------------------------------------------------------------------

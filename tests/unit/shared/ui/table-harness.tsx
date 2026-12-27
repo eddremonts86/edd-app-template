@@ -1,0 +1,113 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import * as React from 'react'
+import { vi } from 'vitest'
+import type { TableQuery } from '@/shared/lib/table/query'
+import { createLocalCollection, createRemoteCollection } from '@/shared/ui/tables/collections'
+import { DataTable, type DataTableFilter } from '@/shared/ui/tables/DataTable'
+import type { DataColumnDef } from '@/shared/ui/tables/features'
+import { useTableData } from '@/shared/ui/tables/useTableData'
+
+export interface Person {
+  id: string
+  name: string
+  team: string
+  _sort?: Record<string, string>
+}
+
+export const people = (count: number): Person[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: String(index).padStart(3, '0'),
+    name: `Person ${String(index).padStart(3, '0')}`,
+    team: index % 3 === 0 ? 'Red' : 'Blue',
+  }))
+
+const columns: DataColumnDef<Person>[] = [
+  { accessorKey: 'name', header: 'Name', sortable: true },
+  { accessorKey: 'team', header: 'Team', sortable: true },
+]
+
+const filters: DataTableFilter[] = [
+  {
+    id: 'team',
+    label: 'Team',
+    options: [
+      { label: 'Red', value: 'Red' },
+      { label: 'Blue', value: 'Blue' },
+    ],
+  },
+]
+
+const SEARCH_FIELDS = ['name']
+const DEFAULT_SORT = { column: 'name', direction: 'asc' } as const
+
+/** A server over an in-memory list, answering the way the server functions do. */
+export function fakeServer(rows: Person[]) {
+  const data = [...rows]
+  const fetchPage = vi.fn(async (query: TableQuery) => {
+    const sort = (query.sort ?? 'name') as 'name' | 'team'
+    const key = (row: Person, column: 'name' | 'team') =>
+      `${row[column].toLowerCase()}\u0001${row.id}`
+    const matching = data
+      .filter((row) => !query.search || row.name.toLowerCase().includes(query.search.toLowerCase()))
+      .filter((row) => !query.filters.team || row.team === query.filters.team)
+      .sort((a, b) => (key(a, sort) < key(b, sort) ? -1 : 1))
+    if (query.direction === 'desc') matching.reverse()
+    return {
+      data: matching
+        .slice(query.offset, query.offset + query.limit)
+        .map((row) => ({ ...row, _sort: { name: key(row, 'name'), team: key(row, 'team') } })),
+      totalCount: matching.length,
+    }
+  })
+  return { fetchPage, data }
+}
+
+export function renderTable(
+  source: { rows: Person[] } | { server: ReturnType<typeof fakeServer> },
+  props: { renderExpanded?: (row: Person) => React.ReactNode } = {},
+  remove?: (key: string | number) => Promise<unknown>,
+) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const server = 'server' in source ? source.server : undefined
+  const collection = server
+    ? createRemoteCollection<Person>({
+        queryClient,
+        queryKey: ['people'],
+        defaultSort: { sort: 'name', direction: 'asc' },
+        fetchRows: async (query) => (await server.fetchPage(query)).data,
+        remove,
+      })
+    : createLocalCollection<Person>({
+        queryClient,
+        queryKey: ['people'],
+        fetchRows: async () => (source as { rows: Person[] }).rows,
+      })
+  const remote = server ? { totalKey: ['people-total'], fetchPage: server.fetchPage } : undefined
+
+  function Harness() {
+    const table = useTableData<Person>({
+      collection,
+      searchFields: SEARCH_FIELDS,
+      defaultSort: DEFAULT_SORT,
+      remote,
+    })
+    return (
+      <DataTable
+        table={table}
+        columns={columns}
+        filters={filters}
+        exportFileName="people.csv"
+        {...props}
+      />
+    )
+  }
+
+  const ui = () => (
+    <QueryClientProvider client={queryClient}>
+      <Harness />
+    </QueryClientProvider>
+  )
+  const view = render(ui())
+  return { collection, rerender: () => view.rerender(ui()) }
+}

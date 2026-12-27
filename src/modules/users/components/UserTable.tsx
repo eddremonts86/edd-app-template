@@ -1,29 +1,39 @@
-import { Pencil, Trash2, Mail } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Mail, Pencil, Trash2 } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { UnifiedDataTable } from '@/shared/ui/tables/DataTable'
-import type { DataColumnDef } from '@/shared/ui/tables/features'
+import { type DataColumnDef, DataTable, RowActions, useTableData } from '@/shared/ui/tables'
+import { type UserRow, usersCollection, usersSource } from '../api/users.table'
 import type { User } from '../model/types'
 
 interface UserTableProps {
-  users: User[]
   onEdit: (user: User) => void
   onDelete: (user: User) => void
 }
 
-export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
+const SEARCH_FIELDS = ['name', 'email']
+const DEFAULT_SORT = { column: 'createdAt', direction: 'desc' } as const
+
+export function UserTable({ onEdit, onDelete }: UserTableProps) {
   const { t } = useTranslation()
+  const table = useTableData<UserRow>({
+    collection: usersCollection(useQueryClient()),
+    searchFields: SEARCH_FIELDS,
+    defaultSort: DEFAULT_SORT,
+    remote: usersSource,
+  })
 
   // TanStack Table rebuilds its entire column model whenever this array
   // changes identity. Keep it stable.
-  const columns: DataColumnDef<User>[] = React.useMemo(
+  const columns: DataColumnDef<UserRow>[] = React.useMemo(
     () => [
       {
         accessorKey: 'name',
-        header: t('users.table.user', 'User'),
+        header: t('users.table.user'),
+        sortable: true,
+        className: 'w-[36%]',
         cell: ({ row }) => {
           const user = row.original
           return (
@@ -47,8 +57,8 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
                   )}
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground flex items-center gap-1 truncate font-mono">
-                  <Mail className="h-3 w-3" />
-                  {user.email}
+                  <Mail className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{user.email}</span>
                 </p>
               </div>
             </div>
@@ -57,7 +67,9 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
       },
       {
         accessorKey: 'roleKey',
-        header: t('users.table.role', 'Role / Access'),
+        header: t('users.table.role'),
+        sortable: true,
+        className: 'w-[18%]',
         cell: ({ row }) => {
           const role = row.original.roleKey ?? 'user'
           const labelKeyMap = {
@@ -75,52 +87,42 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
       },
       {
         accessorKey: 'provider',
-        header: t('users.filters.provider', 'Provider'),
-        cell: ({ row }) => {
-          const provider = row.original.provider ?? 'local'
-          return <span className="text-xs capitalize">{provider}</span>
-        },
+        header: t('users.filters.provider'),
+        sortable: true,
+        className: 'w-[16%]',
+        cell: ({ row }) => (
+          <span className="text-xs capitalize">{row.original.provider ?? 'local'}</span>
+        ),
       },
       {
         accessorKey: 'createdAt',
-        header: t('users.table.joined', 'Joined'),
-        cell: ({ row }) => {
-          const date = row.original.createdAt
-          return (
-            <span className="text-xs text-muted-foreground font-mono">
-              {date ? new Date(date).toLocaleDateString() : '-'}
-            </span>
-          )
-        },
+        header: t('users.table.joined'),
+        sortable: true,
+        className: 'w-[16%]',
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground font-mono">
+            {new Date(row.original.createdAt).toLocaleDateString()}
+          </span>
+        ),
       },
       {
         id: 'actions',
-        header: () => <div className="text-right">{t('common.actions.label', 'Actions')}</div>,
-        cell: ({ row }) => {
-          const user = row.original
-          return (
-            <div className="flex items-center justify-end gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                onClick={() => onEdit(user)}
-                title={t('common.edit')}
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                onClick={() => onDelete(user)}
-                title={t('common.delete')}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          )
-        },
+        header: () => <div className="text-right">{t('common.actions.label')}</div>,
+        className: 'w-28',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <RowActions
+            actions={[
+              { label: t('common.edit'), icon: Pencil, onClick: () => onEdit(row.original) },
+              {
+                label: t('common.delete'),
+                icon: Trash2,
+                destructive: true,
+                onClick: () => onDelete(row.original),
+              },
+            ]}
+          />
+        ),
       },
     ],
     [t, onEdit, onDelete],
@@ -129,19 +131,17 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
   const filters = React.useMemo(
     () => [
       {
-        columnId: 'roleKey',
-        label: t('users.filters.role', 'Role'),
-        type: 'select' as const,
+        id: 'roleKey',
+        label: t('users.filters.role'),
         options: [
-          { label: t('users.form.roleUser', 'User'), value: 'user' },
-          { label: t('users.form.roleAdmin', 'Admin'), value: 'admin' },
-          { label: t('users.form.roleSuperAdmin', 'Super Admin'), value: 'super_admin' },
+          { label: t('users.form.roleUser'), value: 'user' },
+          { label: t('users.form.roleAdmin'), value: 'admin' },
+          { label: t('users.form.roleSuperAdmin'), value: 'super_admin' },
         ],
       },
       {
-        columnId: 'provider',
-        label: t('users.filters.provider', 'Provider'),
-        type: 'select' as const,
+        id: 'provider',
+        label: t('users.filters.provider'),
         options: [
           { label: 'Local', value: 'local' },
           { label: 'Clerk', value: 'clerk' },
@@ -153,19 +153,11 @@ export function UserTable({ users, onEdit, onDelete }: UserTableProps) {
   )
 
   return (
-    <div className="w-full">
-      <UnifiedDataTable
-        columns={columns}
-        data={users}
-        filterColumn="name"
-        filters={filters}
-        enableSelection={false}
-        enableGrouping={false}
-        enablePagination={true}
-        enableExport={true}
-        exportFileName="users-export.csv"
-        initialPageSize={10}
-      />
-    </div>
+    <DataTable
+      table={table}
+      columns={columns}
+      filters={filters}
+      exportFileName="users-export.csv"
+    />
   )
 }

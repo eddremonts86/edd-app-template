@@ -1,4 +1,7 @@
 import { IconCheck, IconPlayerPlay, IconRefresh, IconX } from '@tabler/icons-react'
+import { useLiveQuery } from '@tanstack/react-db'
+import { useQueryClient } from '@tanstack/react-query'
+import { ClientOnly } from '@tanstack/react-router'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -11,23 +14,176 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { toast } from '@/shared/lib/toast'
+import { type DataColumnDef, DataTable, TableSkeleton, useTableData } from '@/shared/ui/tables'
 import {
   useDbAdminStatus,
-  useDbMigrations,
   useDbProfiles,
   useDryRunDbMigrations,
   useRunDbMigrations,
 } from '../api/db-admin.queries'
+import { type MigrationRow, migrationsCollection } from '../api/db-admin.tables'
 import type { MigrationRunReport } from '../model/migration'
+
+const SEARCH_FIELDS = ['file']
+const DEFAULT_SORT = { column: 'file', direction: 'asc' } as const
+
+function MigrationsTable({ profileId }: Readonly<{ profileId: string | null }>) {
+  const { t } = useTranslation()
+  const table = useTableData<MigrationRow>({
+    collection: migrationsCollection(useQueryClient(), profileId ?? ''),
+    searchFields: SEARCH_FIELDS,
+    defaultSort: DEFAULT_SORT,
+  })
+
+  const columns: DataColumnDef<MigrationRow>[] = React.useMemo(
+    () => [
+      {
+        accessorKey: 'file',
+        header: t('databaseAdmin.migrations.file'),
+        sortable: true,
+        className: 'w-[50%]',
+        cell: ({ row }) => (
+          <span className="block truncate font-mono text-xs">{row.original.file}</span>
+        ),
+      },
+      {
+        accessorKey: 'state',
+        header: t('databaseAdmin.migrations.status'),
+        sortable: true,
+        cell: ({ row }) =>
+          row.original.applied ? (
+            <Badge variant="secondary" className="gap-1">
+              <IconCheck className="h-3 w-3" />
+              {t('databaseAdmin.migrations.applied')}
+            </Badge>
+          ) : (
+            <Badge variant="default">{t('databaseAdmin.migrations.pending')}</Badge>
+          ),
+      },
+      {
+        accessorKey: 'appliedAt',
+        header: t('databaseAdmin.migrations.appliedAt'),
+        sortable: true,
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">
+            {row.original.appliedAt ? new Date(row.original.appliedAt).toLocaleString() : '—'}
+          </span>
+        ),
+      },
+    ],
+    [t],
+  )
+
+  const filters = React.useMemo(
+    () => [
+      {
+        id: 'state',
+        label: t('databaseAdmin.migrations.status'),
+        options: [
+          { value: 'applied', label: t('databaseAdmin.migrations.applied') },
+          { value: 'pending', label: t('databaseAdmin.migrations.pending') },
+        ],
+      },
+    ],
+    [t],
+  )
+
+  return (
+    <DataTable table={table} columns={columns} filters={filters} exportFileName="migrations.csv" />
+  )
+}
+
+/** Counts and actions read the same collection as the table. */
+function useMigrationCounts(profileId: string | null) {
+  const collection = migrationsCollection(useQueryClient(), profileId ?? '')
+  const { data } = useLiveQuery({
+    queryKey: ['migration-counts', profileId],
+    query: (q) => q.from({ migration: collection }),
+  })
+  const pending = data.filter((migration) => !migration.applied).length
+  return {
+    pending,
+    applied: data.length - pending,
+    refresh: () => void collection.utils.refetch(),
+  }
+}
+
+function MigrationsPanel({
+  profileId,
+  label,
+}: Readonly<{ profileId: string | null; label: string }>) {
+  const { t } = useTranslation()
+  const { pending, applied, refresh } = useMigrationCounts(profileId)
+  const dryRun = useDryRunDbMigrations()
+  const runMutation = useRunDbMigrations()
+  const [report, setReport] = React.useState<MigrationRunReport | null>(null)
+
+  const handleDryRun = async () => {
+    const result = await dryRun.mutateAsync(profileId)
+    setReport(result)
+    if (result.error) {
+      toast.error(t('databaseAdmin.migrations.dryRunFail'), { description: result.error })
+    } else {
+      toast.success(t('databaseAdmin.migrations.dryRunOk', { n: result.files.length }))
+    }
+  }
+
+  const handleRun = () => {
+    toast.warning(t('databaseAdmin.migrations.confirmTitle', { label }), {
+      description: t('databaseAdmin.migrations.confirmBody'),
+      action: {
+        label: t('databaseAdmin.actions.apply'),
+        onClick: async () => {
+          const result = await runMutation.mutateAsync(profileId)
+          setReport(result)
+          refresh()
+        },
+      },
+      duration: 15000,
+    })
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 text-sm">
+        <Badge variant="secondary">
+          {t('databaseAdmin.migrations.applied')}: {applied}
+        </Badge>
+        <Badge variant={pending > 0 ? 'default' : 'secondary'}>
+          {t('databaseAdmin.migrations.pending')}: {pending}
+        </Badge>
+        <Button
+          variant="outline"
+          size="icon"
+          className="ml-auto"
+          aria-label={t('common.actions.refresh')}
+          onClick={refresh}
+        >
+          <IconRefresh className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <MigrationsTable profileId={profileId} />
+
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={handleDryRun} disabled={dryRun.isPending || !pending}>
+          {dryRun.isPending
+            ? t('databaseAdmin.actions.testing')
+            : t('databaseAdmin.actions.dryRun')}
+        </Button>
+        <Button onClick={handleRun} disabled={runMutation.isPending || !pending} className="gap-2">
+          <IconPlayerPlay className="h-4 w-4" />
+          {runMutation.isPending
+            ? t('databaseAdmin.actions.applying')
+            : t('databaseAdmin.actions.apply')}
+        </Button>
+      </div>
+
+      {report ? <MigrationReportCard report={report} /> : null}
+    </div>
+  )
+}
 
 export function MigrationsTab() {
   const { t } = useTranslation()
@@ -36,181 +192,46 @@ export function MigrationsTab() {
   const [target, setTarget] = React.useState<string>('__env__')
 
   const profileId = target === '__env__' ? null : target
-  const { data: migrations, isLoading, refetch } = useDbMigrations(profileId)
-  const dryRun = useDryRunDbMigrations()
-  const runMutation = useRunDbMigrations()
-
-  const [report, setReport] = React.useState<MigrationRunReport | null>(null)
-
-  const handleDryRun = async () => {
-    const result = await dryRun.mutateAsync(profileId)
-    setReport(result)
-    if (result.error) {
-      toast.error(t('databaseAdmin.migrations.dryRunFail', 'Dry-run failed'), {
-        description: result.error,
-      })
-    } else {
-      const pendingCount = result.files.length
-      toast.success(
-        t('databaseAdmin.migrations.dryRunOk', 'Dry-run OK — {{n}} pending file(s)', {
-          n: pendingCount,
-        }),
-      )
-    }
-  }
-
-  const handleRun = () => {
-    const label =
-      target === '__env__'
-        ? t('databaseAdmin.envProfile', '.env DATABASE_URL')
-        : (profiles?.find((p) => p.id === target)?.label ?? target)
-    toast.warning(
-      t('databaseAdmin.migrations.confirmTitle', 'Apply migrations on {{label}}?', { label }),
-      {
-        description: t(
-          'databaseAdmin.migrations.confirmBody',
-          'Writes will be committed per file. Failed files roll back and abort the run.',
-        ),
-        action: {
-          label: t('databaseAdmin.actions.apply', 'Apply now'),
-          onClick: async () => {
-            const result = await runMutation.mutateAsync(profileId)
-            setReport(result)
-            refetch()
-          },
-        },
-        duration: 15000,
-      },
-    )
-  }
-
-  const pending = migrations?.filter((m) => !m.applied).length ?? 0
-  const applied = migrations?.filter((m) => m.applied).length ?? 0
-  const hasMigrations = migrations && migrations.length > 0
-
-  let migrationRows: React.ReactNode
-  if (isLoading) {
-    migrationRows = (
-      <TableRow>
-        <TableCell colSpan={3} className="text-center py-6 text-muted-foreground">
-          {t('common.loading')}
-        </TableCell>
-      </TableRow>
-    )
-  } else if (hasMigrations) {
-    migrationRows = migrations.map((m) => (
-      <TableRow key={m.file}>
-        <TableCell className="font-mono text-xs">{m.file}</TableCell>
-        <TableCell>
-          {m.applied ? (
-            <Badge variant="secondary" className="gap-1">
-              <IconCheck className="h-3 w-3" />
-              {t('databaseAdmin.migrations.applied', 'Applied')}
-            </Badge>
-          ) : (
-            <Badge variant="default">{t('databaseAdmin.migrations.pending', 'Pending')}</Badge>
-          )}
-        </TableCell>
-        <TableCell className="text-sm text-muted-foreground">
-          {m.appliedAt ? new Date(m.appliedAt).toLocaleString() : '—'}
-        </TableCell>
-      </TableRow>
-    ))
-  } else {
-    migrationRows = (
-      <TableRow>
-        <TableCell colSpan={3} className="text-center py-6 text-muted-foreground">
-          {t('databaseAdmin.migrations.empty', 'No migrations on disk')}
-        </TableCell>
-      </TableRow>
-    )
-  }
+  const label =
+    target === '__env__'
+      ? t('databaseAdmin.envProfile')
+      : (profiles?.find((p) => p.id === target)?.label ?? target)
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">
-            {t('databaseAdmin.migrations.title', 'Drizzle migrations')}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'databaseAdmin.migrations.subtitle',
-              'Run pending migrations against any saved profile or the current .env connection.',
-            )}
-          </p>
+          <h2 className="text-lg font-semibold">{t('databaseAdmin.migrations.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('databaseAdmin.migrations.subtitle')}</p>
         </div>
-        <div className="flex items-end gap-2">
-          <div className="space-y-1 min-w-56">
-            <label className="text-xs text-muted-foreground">
-              {t('databaseAdmin.migrations.target', 'Target connection')}
-            </label>
-            <Select value={target} onValueChange={setTarget}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__env__">
-                  {t('databaseAdmin.envProfile', '.env DATABASE_URL')}
-                  {status?.activeProfileId ? '' : ' (active)'}
+        <div className="space-y-1 min-w-56">
+          <label className="text-xs text-muted-foreground">
+            {t('databaseAdmin.migrations.target')}
+          </label>
+          <Select value={target} onValueChange={setTarget}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__env__">
+                {t('databaseAdmin.envProfile')}
+                {status?.activeProfileId ? '' : ' (active)'}
+              </SelectItem>
+              {profiles?.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.label}
+                  {p.id === status?.activeProfileId ? ' (active)' : ''}
                 </SelectItem>
-                {profiles?.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.label}
-                    {p.id === status?.activeProfileId ? ' (active)' : ''}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('common.actions.refresh')}
-            onClick={() => refetch()}
-          >
-            <IconRefresh className="h-4 w-4" />
-          </Button>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      <div className="flex gap-3 text-sm">
-        <Badge variant="secondary">
-          {t('databaseAdmin.migrations.applied', 'Applied')}: {applied}
-        </Badge>
-        <Badge variant={pending > 0 ? 'default' : 'secondary'}>
-          {t('databaseAdmin.migrations.pending', 'Pending')}: {pending}
-        </Badge>
-      </div>
-
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('databaseAdmin.migrations.file', 'File')}</TableHead>
-              <TableHead>{t('databaseAdmin.migrations.status', 'Status')}</TableHead>
-              <TableHead>{t('databaseAdmin.migrations.appliedAt', 'Applied at')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>{migrationRows}</TableBody>
-        </Table>
-      </div>
-
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={handleDryRun} disabled={dryRun.isPending || !pending}>
-          {dryRun.isPending
-            ? t('databaseAdmin.actions.testing', 'Testing…')
-            : t('databaseAdmin.actions.dryRun', 'Dry-run')}
-        </Button>
-        <Button onClick={handleRun} disabled={runMutation.isPending || !pending} className="gap-2">
-          <IconPlayerPlay className="h-4 w-4" />
-          {runMutation.isPending
-            ? t('databaseAdmin.actions.applying', 'Applying…')
-            : t('databaseAdmin.actions.apply', 'Apply pending')}
-        </Button>
-      </div>
-
-      {report ? <MigrationReportCard report={report} /> : null}
+      <ClientOnly fallback={<TableSkeleton rows={6} />}>
+        {/* Keyed so that changing the target starts from a clean table and report. */}
+        <MigrationsPanel key={target} profileId={profileId} label={label} />
+      </ClientOnly>
     </div>
   )
 }

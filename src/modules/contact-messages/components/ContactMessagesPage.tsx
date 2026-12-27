@@ -1,5 +1,6 @@
-import { Link } from '@tanstack/react-router'
-import { Mail, RefreshCcw, AlertTriangle } from 'lucide-react'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
+import { ClientOnly, Link } from '@tanstack/react-router'
+import { AlertTriangle, Mail, MailOpen, MailPlus, RefreshCcw, ScrollText } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -16,10 +17,20 @@ import {
   Separator,
 } from '@/components/ui'
 import { toast } from '@/shared/lib/toast'
-import { TableSkeleton } from '@/shared/ui/tables'
-import { UnifiedDataTable } from '@/shared/ui/tables/DataTable'
-import type { DataColumnDef } from '@/shared/ui/tables/features'
-import { useContactMessages, useMarkContactMessageRead } from '../api/contact-messages.queries'
+import {
+  type DataColumnDef,
+  DataTable,
+  RowActions,
+  TableSkeleton,
+  useTableData,
+  useTableTotal,
+} from '@/shared/ui/tables'
+import { contactMessageKeys } from '../api/contact-messages.queries'
+import {
+  type ContactMessageRow,
+  contactMessagesCollection,
+  contactMessagesSource,
+} from '../api/contact-messages.table'
 import type { ContactMessage } from '../model/types'
 
 // The detail panel now acts on the message, so it needs its id and read state.
@@ -28,14 +39,149 @@ type SelectedMessage = Pick<
   'id' | 'email' | 'projectType' | 'createdAt' | 'message' | 'status'
 >
 
+const SEARCH_FIELDS = ['email', 'message']
+const DEFAULT_SORT = { column: 'createdAt', direction: 'desc' } as const
+
+function ContactMessagesTable({
+  onOpen,
+  onMarkRead,
+}: {
+  onOpen: (message: SelectedMessage) => void
+  onMarkRead: (id: string, read: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const table = useTableData<ContactMessageRow>({
+    collection: contactMessagesCollection(useQueryClient()),
+    searchFields: SEARCH_FIELDS,
+    defaultSort: DEFAULT_SORT,
+    remote: contactMessagesSource,
+  })
+
+  const columns: DataColumnDef<ContactMessageRow>[] = React.useMemo(
+    () => [
+      {
+        accessorKey: 'email',
+        header: t('contactMessages.table.email'),
+        sortable: true,
+        className: 'w-[22%]',
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2">
+            <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate font-medium text-foreground">{row.original.email}</span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'createdAt',
+        header: t('contactMessages.table.createdAt'),
+        sortable: true,
+        className: 'w-44',
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground font-mono">
+            {new Date(row.original.createdAt).toLocaleString()}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'projectType',
+        header: t('contactMessages.table.projectType'),
+        sortable: true,
+        className: 'w-36',
+        cell: ({ row }) => <span className="capitalize">{row.original.projectType}</span>,
+      },
+      {
+        accessorKey: 'message',
+        header: t('contactMessages.table.message'),
+        cell: ({ row }) => (
+          <p className="line-clamp-2 text-muted-foreground">
+            {row.original.message || t('contactMessages.table.emptyMessage')}
+          </p>
+        ),
+      },
+      {
+        accessorKey: 'status',
+        header: t('contactMessages.table.status'),
+        sortable: true,
+        className: 'w-28',
+        cell: ({ row }) => (
+          <Badge variant={row.original.status === 'new' ? 'default' : 'outline'}>
+            {row.original.status === 'new'
+              ? t('contactMessages.filters.statusNew')
+              : t('contactMessages.filters.statusRead')}
+          </Badge>
+        ),
+      },
+      {
+        id: 'actions',
+        header: () => <div className="text-right">{t('contactMessages.table.actions')}</div>,
+        className: 'w-28',
+        enableHiding: false,
+        cell: ({ row }) => {
+          const unread = row.original.status === 'new'
+          return (
+            <RowActions
+              actions={[
+                {
+                  label: t('contactMessages.actions.readFull'),
+                  icon: ScrollText,
+                  onClick: () => onOpen(row.original),
+                },
+                {
+                  label: unread
+                    ? t('contactMessages.actions.markRead')
+                    : t('contactMessages.actions.markNew'),
+                  icon: unread ? MailOpen : MailPlus,
+                  onClick: () => onMarkRead(row.original.id, unread),
+                },
+              ]}
+            />
+          )
+        },
+      },
+    ],
+    [t, onOpen, onMarkRead],
+  )
+
+  const filters = React.useMemo(
+    () => [
+      {
+        id: 'status',
+        label: t('contactMessages.filters.status'),
+        options: [
+          { label: t('contactMessages.filters.statusNew'), value: 'new' },
+          { label: t('contactMessages.filters.statusRead'), value: 'read' },
+        ],
+      },
+      {
+        id: 'projectType',
+        label: t('contactMessages.table.projectType'),
+        options: [
+          { label: 'SaaS', value: 'saas' },
+          { label: 'Landing', value: 'landing' },
+          { label: 'Webapp', value: 'webapp' },
+        ],
+      },
+    ],
+    [t],
+  )
+
+  return (
+    <DataTable
+      table={table}
+      columns={columns}
+      filters={filters}
+      exportFileName="contact-messages.csv"
+    />
+  )
+}
+
 export function ContactMessagesPage() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const [selectedMessage, setSelectedMessage] = React.useState<SelectedMessage | null>(null)
 
-  const { data, error, isLoading, isError, isFetching, refetch } = useContactMessages(100)
-  const markReadMutation = useMarkContactMessageRead()
-
-  const rows = React.useMemo(() => data?.data ?? [], [data])
+  const { data, error, isError } = useTableTotal(contactMessagesSource)
+  const isFetching = useIsFetching({ queryKey: contactMessageKeys.all }) > 0
 
   const isForbiddenError = React.useMemo(() => {
     if (!error) return false
@@ -50,120 +196,29 @@ export function ContactMessagesPage() {
     return /forbidden|unauthorized|401|403/i.test(message)
   }, [error])
 
+  // Optimistic: the row changes now and reverts if the server refuses.
   const handleMarkRead = React.useCallback(
-    async (id: string, read: boolean) => {
-      try {
-        await markReadMutation.mutateAsync({ id, read })
-        toast.success(
-          read
-            ? t('contactMessages.messages.markReadSuccess')
-            : t('contactMessages.messages.markNewSuccess'),
-        )
-      } catch (err) {
-        toast.error(t('contactMessages.messages.markError'), {
-          description: err instanceof Error ? err.message : t('common.unknownError'),
+    (id: string, read: boolean) => {
+      const status = read ? 'read' : 'new'
+      contactMessagesCollection(queryClient)
+        .update(id, (draft) => {
+          draft.status = status
         })
-      }
+        .isPersisted.promise.then(() =>
+          toast.success(
+            read
+              ? t('contactMessages.messages.markReadSuccess')
+              : t('contactMessages.messages.markNewSuccess'),
+          ),
+        )
+        .catch((err: unknown) =>
+          toast.error(t('contactMessages.messages.markError'), {
+            description: err instanceof Error ? err.message : t('common.unknownError'),
+          }),
+        )
+      setSelectedMessage((current) => (current?.id === id ? { ...current, status } : current))
     },
-    [markReadMutation, t],
-  )
-
-  const columns: DataColumnDef<ContactMessage>[] = React.useMemo(
-    () => [
-      {
-        accessorKey: 'email',
-        header: t('contactMessages.table.email'),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <p className="font-medium text-foreground truncate">{row.original.email}</p>
-              <p className="text-xs text-muted-foreground font-mono">
-                {new Date(row.original.createdAt).toLocaleString()}
-              </p>
-            </div>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'projectType',
-        header: t('contactMessages.table.projectType'),
-        cell: ({ row }) => <span className="capitalize text-sm">{row.original.projectType}</span>,
-      },
-      {
-        accessorKey: 'message',
-        header: t('contactMessages.table.message'),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <p className="line-clamp-2 max-w-sm text-sm text-muted-foreground">
-            {row.original.message || t('contactMessages.table.emptyMessage')}
-          </p>
-        ),
-      },
-      {
-        id: 'view',
-        header: t('contactMessages.table.view'),
-        enableSorting: false,
-        enableHiding: false,
-        cell: ({ row }) => (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setSelectedMessage(row.original)}
-          >
-            {t('contactMessages.actions.readFull')}
-          </Button>
-        ),
-      },
-      {
-        accessorKey: 'status',
-        header: t('contactMessages.table.status'),
-        cell: ({ row }) => (
-          <Badge variant={row.original.status === 'new' ? 'default' : 'outline'}>
-            {row.original.status === 'new'
-              ? t('contactMessages.filters.statusNew')
-              : t('contactMessages.filters.statusRead')}
-          </Badge>
-        ),
-      },
-      {
-        id: 'actions',
-        header: () => <div className="text-right">{t('contactMessages.table.actions')}</div>,
-        enableSorting: false,
-        enableHiding: false,
-        cell: ({ row }) => (
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              variant={row.original.status === 'new' ? 'default' : 'outline'}
-              disabled={markReadMutation.isPending}
-              onClick={() => handleMarkRead(row.original.id, row.original.status !== 'read')}
-            >
-              {row.original.status === 'new'
-                ? t('contactMessages.actions.markRead')
-                : t('contactMessages.actions.markNew')}
-            </Button>
-          </div>
-        ),
-      },
-    ],
-    [t, markReadMutation.isPending, handleMarkRead],
-  )
-
-  const statusFilters = React.useMemo(
-    () => [
-      {
-        columnId: 'status',
-        label: t('contactMessages.filters.status'),
-        type: 'select' as const,
-        options: [
-          { label: t('contactMessages.filters.statusNew'), value: 'new' },
-          { label: t('contactMessages.filters.statusRead'), value: 'read' },
-        ],
-      },
-    ],
-    [t],
+    [queryClient, t],
   )
 
   if (isError) {
@@ -233,26 +288,6 @@ export function ContactMessagesPage() {
     )
   }
 
-  let content: React.ReactNode
-  if (isLoading) {
-    content = <TableSkeleton rows={6} />
-  } else {
-    content = (
-      <UnifiedDataTable
-        columns={columns}
-        data={rows}
-        filterColumn="email"
-        filters={statusFilters}
-        enableSelection={false}
-        enableGrouping={false}
-        enablePagination={true}
-        enableExport={false}
-        initialPageSize={10}
-        emptyStateLabel={t('contactMessages.empty.noData', 'No messages found')}
-      />
-    )
-  }
-
   return (
     <div className="flex h-full flex-col gap-5 animate-in fade-in duration-500">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -276,7 +311,7 @@ export function ContactMessagesPage() {
             variant="outline"
             size="sm"
             disabled={isFetching}
-            onClick={() => refetch()}
+            onClick={() => queryClient.refetchQueries({ queryKey: contactMessageKeys.all })}
             className="gap-2"
           >
             <RefreshCcw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
@@ -285,7 +320,9 @@ export function ContactMessagesPage() {
         </div>
       </div>
 
-      {content}
+      <ClientOnly fallback={<TableSkeleton rows={6} />}>
+        <ContactMessagesTable onOpen={setSelectedMessage} onMarkRead={handleMarkRead} />
+      </ClientOnly>
 
       <Sheet
         open={Boolean(selectedMessage)}
@@ -342,7 +379,6 @@ export function ContactMessagesPage() {
               <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
                 <Button
                   variant={selectedMessage.status === 'new' ? 'default' : 'outline'}
-                  disabled={markReadMutation.isPending}
                   onClick={() =>
                     handleMarkRead(selectedMessage.id, selectedMessage.status === 'new')
                   }

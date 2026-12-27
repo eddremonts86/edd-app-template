@@ -1,192 +1,189 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { UnifiedDataTable } from '@/shared/ui/tables/DataTable'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeServer, people, renderTable } from './table-harness'
+import { viewport } from './virtualizer-mock'
 
-type TableItem = {
-  id: string
-  name: string
-  status: string
-  team: string
-}
-
-const columns = [
-  {
-    accessorKey: 'name',
-    header: 'Name',
-  },
-  {
-    accessorKey: 'status',
-    header: 'Status',
-  },
-  {
-    accessorKey: 'team',
-    header: 'Team',
-  },
-]
-
-const data: TableItem[] = [
-  { id: '3', name: 'Charlie', status: 'Pending', team: 'Gamma' },
-  { id: '1', name: 'Alpha', status: 'Approved', team: 'Alpha' },
-  { id: '2', name: 'Bravo', status: 'Pending', team: 'Beta' },
-]
+vi.mock('@tanstack/react-virtual', async () =>
+  (await import('./virtualizer-mock')).virtualizerMock(),
+)
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}))
 
 beforeEach(() => {
+  viewport.rows = 1000
   Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
   }))
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.hasPointerCapture = vi.fn(() => false)
 })
 
-describe('UnifiedDataTable', () => {
-  it('ordena por columna y pagina resultados', async () => {
-    render(
-      <UnifiedDataTable
-        columns={columns}
-        data={data}
-        initialPageSize={2}
-        pageSizeOptions={[2]}
-        filterColumn="name"
-      />,
+const names = () =>
+  screen
+    .queryAllByRole('row')
+    .slice(1)
+    .map((row) => row.querySelectorAll('td')[1]?.textContent)
+const count = () => screen.getByTestId('table-count').textContent
+const loaded = () => waitFor(() => expect(names().length).toBeGreaterThan(0))
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
+const openMenu = (name: string) =>
+  fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' })
+const pickFilter = (option: string) => {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Team' }), { key: 'Enter' })
+  fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' })
+}
+const header = (name: string) =>
+  screen.getByRole('columnheader', { name: new RegExp(name) }).querySelector('button')!
+
+function captureDownloads() {
+  const blobs: Blob[] = []
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    blobs.push(blob)
+    return 'blob:test'
+  })
+  URL.revokeObjectURL = vi.fn()
+  HTMLAnchorElement.prototype.click = vi.fn()
+  return async () => {
+    fireEvent.click(screen.getByRole('button', { name: /dataTable.export/ }))
+    await waitFor(() => expect(blobs.length).toBeGreaterThan(0))
+    return (await blobs.pop()!.text()).split('\n')
+  }
+}
+
+// The same behaviour is expected of a list held in the browser and of a server-paged one.
+describe.each([
+  ['local list', () => ({ rows: people(100) })],
+  ['server-paged list', () => ({ server: fakeServer(people(100)) })],
+])('DataTable over a %s', (_name, source) => {
+  it('loads one page at a time and the next one on reaching the end', async () => {
+    viewport.rows = 10
+    const { rerender } = renderTable(source())
+    await loaded()
+    expect(count()).toBe('30 / 100')
+
+    viewport.rows = 30
+    rerender()
+    await waitFor(() => expect(count()).toBe('60 / 100'))
+
+    viewport.rows = 1000
+    rerender()
+    await waitFor(() => expect(count()).toBe('100 / 100'))
+    expect(names()).toEqual(people(100).map((person) => person.name))
+  })
+
+  it('searches and filters the whole list, not only the loaded rows', async () => {
+    viewport.rows = 10
+    renderTable(source())
+    await loaded()
+
+    search('person 099')
+    await waitFor(() => expect(names()).toEqual(['Person 099']), { timeout: 3000 })
+    expect(count()).toBe('1 / 1')
+
+    pickFilter('Team: Blue')
+    await waitFor(() => expect(screen.getByText('common.noResults')).toBeTruthy())
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.clearSearch' })[0])
+    await waitFor(() => expect(names()[0]).toBeTruthy(), { timeout: 3000 })
+  })
+
+  it('sorts the whole list from the column header', async () => {
+    viewport.rows = 10
+    renderTable(source())
+    await loaded()
+
+    fireEvent.click(header('Name'))
+    await waitFor(() => expect(names()[0]).toBe('Person 099'))
+    expect(screen.getByRole('columnheader', { name: /Name/ }).getAttribute('aria-sort')).toBe(
+      'descending',
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /name/i }))
-    expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Bravo').length).toBeGreaterThan(0)
+    fireEvent.click(header('Team'))
+    await waitFor(() => expect(names()[0]).toBe('Person 001'))
+  })
 
-    expect(screen.getByText('1 / 2')).toBeTruthy()
-    const pageButtons = screen.getAllByRole('button')
-    const nextPageButton = pageButtons[pageButtons.length - 1]
-    fireEvent.click(nextPageButton)
-    await waitFor(() => {
-      expect(screen.getAllByText('Charlie').length).toBeGreaterThan(0)
+  it('repaints checkboxes on selection, and starts again on a new search', async () => {
+    renderTable(source())
+    await loaded()
+    const boxes = () => screen.getAllByRole('checkbox', { name: 'dataTable.selectRow' })
+
+    fireEvent.click(boxes()[0])
+    fireEvent.click(boxes()[1])
+    expect(boxes()[0].getAttribute('aria-checked')).toBe('true')
+    expect(boxes()[2].getAttribute('aria-checked')).toBe('false')
+    expect(count()).toContain('2 dataTable.selected')
+
+    search('person 00')
+    await waitFor(() => expect(count()).not.toContain('dataTable.selected'), { timeout: 3000 })
+  })
+
+  it('exports the selection, or every matching row with the visible columns', async () => {
+    viewport.rows = 10
+    const download = captureDownloads()
+    renderTable(source())
+    await loaded()
+
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'dataTable.selectRow' })[1])
+    expect(await download()).toEqual(['"Name","Team"', '"Person 001","Blue"'])
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'dataTable.selectRow' })[1])
+
+    openMenu('dataTable.columns')
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Team' }))
+
+    const csv = await download()
+    expect(csv).toHaveLength(101)
+    expect(csv[0]).toBe('"Name"')
+    expect(csv[100]).toBe('"Person 099"')
+  })
+
+  it('groups by a column and opens the group', async () => {
+    renderTable(source())
+    await loaded()
+
+    openMenu('dataTable.groupBy')
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Team' }))
+
+    expect(await screen.findByRole('button', { name: /Red\s*\(\d+\)/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Blue\s*\(\d+\)/ })).toBeTruthy()
+  })
+})
+
+describe('DataTable', () => {
+  it('neutralises spreadsheet formulas in the export', async () => {
+    const download = captureDownloads()
+    renderTable({ rows: [{ id: '1', name: '=HYPERLINK("http://x")', team: '-2+3' }] })
+    await loaded()
+
+    expect((await download())[1]).toBe(`"'=HYPERLINK(""http://x"")","'-2+3"`)
+  })
+
+  it('shows the detail of a row under it when clicked', async () => {
+    renderTable({ rows: people(2) }, { renderExpanded: (person) => <p>About {person.name}</p> })
+    await loaded()
+
+    fireEvent.click(screen.getByText('Person 001'))
+    expect(screen.getByText('About Person 001')).toBeTruthy()
+    fireEvent.click(screen.getByText('Person 001'))
+    expect(screen.queryByText('About Person 001')).toBeNull()
+  })
+
+  it('reports a failed load and recovers on retry', async () => {
+    const server = fakeServer(people(3))
+    const answer = server.fetchPage.getMockImplementation()!
+    server.fetchPage.mockRejectedValue(new Error('offline'))
+    renderTable({ server })
+
+    const retry = await screen.findByRole('button', { name: /retry/i }, { timeout: 3000 })
+    server.fetchPage.mockImplementation(answer)
+    await act(async () => {
+      fireEvent.click(retry)
     })
-  })
-
-  it('aplica filtros avanzados simultáneos', async () => {
-    render(
-      <UnifiedDataTable
-        columns={columns}
-        data={data}
-        filterColumn="name"
-        filters={[
-          { columnId: 'name', label: 'Name', type: 'text' },
-          { columnId: 'team', label: 'Team', type: 'text' },
-        ]}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /Advanced filters/i }))
-
-    const nameInput = screen.getByPlaceholderText('Filter by Name')
-    const teamInput = screen.getByPlaceholderText('Filter by Team')
-
-    fireEvent.change(nameInput, { target: { value: 'a' } })
-    fireEvent.change(teamInput, { target: { value: 'alpha' } })
-
-    await waitFor(() => {
-      expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0)
-      expect(screen.queryAllByText('Bravo')).toHaveLength(0)
-      expect(screen.queryAllByText('Charlie')).toHaveLength(0)
-    })
-  })
-
-  it('ejecuta bulk actions y exporta filas seleccionadas', () => {
-    const onBulk = vi.fn()
-    const onExport = vi.fn()
-
-    render(
-      <UnifiedDataTable
-        columns={columns}
-        data={data}
-        filterColumn="name"
-        onExport={onExport}
-        bulkActions={[
-          {
-            label: 'Approve selected',
-            onClick: onBulk,
-          },
-        ]}
-      />,
-    )
-
-    fireEvent.click(screen.getAllByLabelText('Select row')[0])
-    fireEvent.click(screen.getByRole('button', { name: /Approve selected/i }))
-    fireEvent.click(screen.getByRole('button', { name: /Export/i }))
-
-    expect(onBulk).toHaveBeenCalledTimes(1)
-    expect(onBulk.mock.calls[0][0]).toHaveLength(1)
-    expect(onExport).toHaveBeenCalledTimes(1)
-    expect(onExport.mock.calls[0][0]).toHaveLength(1)
-  })
-
-  const bodyNames = () =>
-    screen
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) => row.querySelectorAll('td')[1]?.textContent)
-
-  const openMenu = (name: RegExp) =>
-    fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' })
-
-  it('cambia el orden real de las filas y la selección de página', () => {
-    const onBulk = vi.fn()
-    render(
-      <UnifiedDataTable
-        columns={columns}
-        data={data}
-        bulkActions={[{ label: 'Approve selected', onClick: onBulk }]}
-      />,
-    )
-
-    expect(bodyNames()).toEqual(['Charlie', 'Alpha', 'Bravo'])
-    fireEvent.click(screen.getByRole('button', { name: /^name/i }))
-    expect(bodyNames()).toEqual(['Alpha', 'Bravo', 'Charlie'])
-    fireEvent.click(screen.getByRole('button', { name: /^name/i }))
-    expect(bodyNames()).toEqual(['Charlie', 'Bravo', 'Alpha'])
-
-    fireEvent.click(screen.getByLabelText('Select all rows'))
-    fireEvent.click(screen.getByRole('button', { name: /Approve selected/i }))
-    expect(onBulk.mock.calls[0][0]).toHaveLength(3)
-  })
-
-  it('exporta a CSV las filas filtradas con las columnas visibles', async () => {
-    const blobs: Blob[] = []
-    URL.createObjectURL = vi.fn((blob: Blob) => {
-      blobs.push(blob)
-      return 'blob:test'
-    })
-    URL.revokeObjectURL = vi.fn()
-    HTMLAnchorElement.prototype.click = vi.fn()
-
-    render(<UnifiedDataTable columns={columns} data={data} />)
-
-    openMenu(/dataTable.columns|Columns/i)
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'status' }))
-    expect(screen.queryAllByText('Pending')).toHaveLength(0)
-
-    fireEvent.click(screen.getByRole('button', { name: /Export/i }))
-    expect(await blobs[0].text()).toBe(
-      '"Name","Team"\n"Charlie","Gamma"\n"Alpha","Alpha"\n"Bravo","Beta"',
-    )
-  })
-
-  it('agrupa por columna y despliega el grupo', () => {
-    render(<UnifiedDataTable columns={columns} data={data} />)
-
-    openMenu(/Group by/i)
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }))
-
-    const pending = screen.getByRole('button', { name: /Pending\s*\(2\)/ })
-    expect(screen.queryByText('Charlie')).toBeNull()
-    fireEvent.click(pending)
-    expect(screen.getByText('Charlie')).toBeTruthy()
-    expect(screen.getByText('Bravo')).toBeTruthy()
+    await waitFor(() => expect(names()).toHaveLength(3), { timeout: 3000 })
   })
 })

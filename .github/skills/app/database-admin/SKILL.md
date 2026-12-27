@@ -173,7 +173,6 @@ import {
   useDbAdminStatus, // { encryptionAvailable, activeProfileId, profileCount }
   useListDbProfiles, // DbProfile[] (passwords redacted)
   useSaveDbProfile, // mutation: create or update a profile
-  useDeleteDbProfile, // mutation: remove a profile
   useActivateDbProfile, // mutation: set activeProfileId
   useTestDbConnection, // mutation: SELECT 1 against a profile
   useListMigrations, // MigrationFile[] (applied + pending)
@@ -182,6 +181,9 @@ import {
   useListAuditEntries, // AuditEntry[] (last 500, newest first)
 } from '@/modules/database-admin/api/db-admin.queries'
 ```
+
+The three tables (profiles, migrations, audit) read the collections in
+`api/db-admin.tables.ts`; deleting a profile is `profilesCollection(queryClient).delete(id)`.
 
 ---
 

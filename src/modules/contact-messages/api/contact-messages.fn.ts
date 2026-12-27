@@ -6,6 +6,8 @@ import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authUsers, contactMessages, notifications, users } from '@/shared/lib/db/schema'
+import { orderBySortKey, sortKey } from '@/shared/lib/db/table-query'
+import { tableQuerySchema } from '@/shared/lib/table/query'
 import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
 
 const ADMIN_FALLBACK_IDENTIFIERS = ['edd_remonts', 'edd_admin']
@@ -136,41 +138,53 @@ export const createContactMessageFn = createServerFn({ method: 'POST' })
     }
   })
 
+const contactMessageListSchema = tableQuerySchema.extend({
+  sort: z.enum(['email', 'projectType', 'status', 'createdAt']).default('createdAt'),
+  filters: z
+    .object({
+      status: z.enum(['new', 'read']).optional(),
+      projectType: contactMessageInputSchema.shape.projectType.optional(),
+    })
+    .default({}),
+})
+
+export type ContactMessageListInput = z.input<typeof contactMessageListSchema>
+
 export const getContactMessagesFn = createServerFn({ method: 'GET' })
-  .validator(
-    z.object({
-      limit: z.number().default(50),
-      search: z.string().optional(),
-      status: z.enum(['new', 'read', 'all']).default('all'),
-    }),
-  )
+  .validator(contactMessageListSchema)
   .handler(async ({ data, context }): Promise<ContactMessagesListResponse> => {
     await requirePermission(context, 'contact_messages.read')
     const db = await loadDb()
+    const { search, filters, sort, direction, offset, limit } = data
 
-    const filters = []
-    if (data.search?.trim()) {
-      const query = `%${data.search.trim()}%`
-      filters.push(or(ilike(contactMessages.email, query), ilike(contactMessages.message, query)))
-    }
-    if (data.status !== 'all') {
-      filters.push(eq(contactMessages.status, data.status))
+    const sortKeys = {
+      email: sortKey(contactMessages.email, contactMessages.id),
+      projectType: sortKey(contactMessages.projectType, contactMessages.id),
+      status: sortKey(contactMessages.status, contactMessages.id),
+      createdAt: sortKey(contactMessages.createdAt, contactMessages.id, 'time'),
     }
 
-    let where = undefined
-    if (filters.length === 1) {
-      where = filters[0]
-    } else if (filters.length > 1) {
-      where = and(...filters)
+    const conditions = []
+    if (search?.trim()) {
+      const query = `%${search.trim()}%`
+      conditions.push(
+        or(ilike(contactMessages.email, query), ilike(contactMessages.message, query)),
+      )
     }
+    if (filters.status) conditions.push(eq(contactMessages.status, filters.status))
+    if (filters.projectType) {
+      conditions.push(eq(contactMessages.projectType, filters.projectType))
+    }
+    const where = and(...conditions)
 
     const [rows, [{ total }], [{ unreadTotal }]] = await Promise.all([
       db
-        .select()
+        .select({ message: contactMessages, _sort: sortKeys })
         .from(contactMessages)
         .where(where)
-        .orderBy(desc(contactMessages.createdAt))
-        .limit(Math.max(1, Math.min(data.limit, 200))),
+        .orderBy(orderBySortKey(sortKeys[sort], direction))
+        .limit(limit)
+        .offset(offset),
       db.select({ total: count() }).from(contactMessages).where(where),
       db
         .select({ unreadTotal: count() })
@@ -179,7 +193,8 @@ export const getContactMessagesFn = createServerFn({ method: 'GET' })
     ])
 
     return {
-      data: rows.map((row) => ({
+      data: rows.map(({ message: row, _sort }) => ({
+        _sort,
         id: row.id,
         email: row.email,
         projectType: row.projectType,

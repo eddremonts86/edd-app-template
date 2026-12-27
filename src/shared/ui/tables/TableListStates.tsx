@@ -53,12 +53,15 @@ interface TableErrorStateProps {
   descriptionKey?: string
   /** i18n key for retry button (default: 'common.retry') */
   retryKey?: string
+  /** Default: reload the page */
+  onRetry?: () => void
 }
 
 export function TableErrorState({
   titleKey = 'common.error.title',
   descriptionKey = 'common.error.description',
   retryKey = 'common.retry',
+  onRetry = () => window.location.reload(),
 }: TableErrorStateProps) {
   const { t } = useTranslation()
 
@@ -72,7 +75,7 @@ export function TableErrorState({
           <h2 className="text-xl font-bold tracking-tight">{t(titleKey)}</h2>
           <p className="text-muted-foreground text-sm">{t(descriptionKey)}</p>
         </div>
-        <Button variant="outline" onClick={() => window.location.reload()}>
+        <Button variant="outline" onClick={onRetry}>
           {t(retryKey)}
         </Button>
       </div>

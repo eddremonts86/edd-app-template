@@ -1,0 +1,193 @@
+import type { Collection, InitialQueryBuilder } from '@tanstack/react-db'
+import { eq, ilike, or, useLiveInfiniteQuery, useLiveQuery } from '@tanstack/react-db'
+import type { QueryKey } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { useDebounce } from '@uidotdev/usehooks'
+import * as React from 'react'
+import type { TableQuery } from '@/shared/lib/table/query'
+import { SEARCH_DEBOUNCE_MS, TABLE_PAGE_SIZE } from './constants'
+
+export interface TableSort {
+  column: string
+  direction: 'asc' | 'desc'
+}
+
+/** Given for server-paged collections; without it the collection holds the whole list. */
+export interface RemoteSource<TRow> {
+  /** A query key under the module's own, so that invalidating the module refreshes the count. */
+  totalKey: QueryKey
+  fetchPage: (query: TableQuery) => Promise<{ data: TRow[]; totalCount: number }>
+}
+
+const EXPORT_PAGE = 200
+
+/**
+ * How many rows match, plus whatever else the list response carries. Components asking for the same
+ * search and filters share one request.
+ */
+export function useTableTotal<TResponse extends { totalCount: number }>(
+  remote: { totalKey: QueryKey; fetchPage: (query: TableQuery) => Promise<TResponse> } | undefined,
+  search = '',
+  filters: Record<string, string> = {},
+) {
+  return useQuery({
+    queryKey: [...(remote?.totalKey ?? ['table-total']), search, filters],
+    queryFn: () =>
+      remote!.fetchPage({
+        search: search || undefined,
+        filters,
+        offset: 0,
+        limit: 1,
+      }),
+    enabled: Boolean(remote),
+    placeholderData: (previous) => previous,
+  })
+}
+
+interface UseTableDataOptions<TRow extends object> {
+  collection: Collection<TRow, string | number>
+  searchFields: string[]
+  defaultSort: TableSort
+  remote?: RemoteSource<TRow>
+}
+
+export interface TableData<TRow> {
+  rows: TRow[]
+  total: number
+  hasNextPage: boolean
+  isFetchingNextPage: boolean
+  fetchNextPage: () => void
+  isLoading: boolean
+  error: unknown
+  retry: () => void
+  search: string
+  setSearch: (value: string) => void
+  filters: Record<string, string>
+  setFilter: (id: string, value: string | undefined) => void
+  isFiltered: boolean
+  clearFilters: () => void
+  sort: TableSort
+  toggleSort: (column: string) => void
+  /** Changes when the set of rows being looked at changes. */
+  queryId: string
+  getAllRows: () => Promise<TRow[]>
+}
+
+type Expression = Parameters<typeof ilike>[0]
+
+/** A field of the row chosen at run time, which the builder's static types cannot express. */
+const field = (row: unknown, ...path: string[]) =>
+  path.reduce((value, key) => (value as Record<string, unknown>)[key], row) as Expression
+
+/** Collections made by this module's factories carry their load error on `utils`. */
+const utilsOf = (collection: object) =>
+  (collection as { utils?: { lastError?: unknown; clearError?: () => unknown } }).utils
+
+export function useTableData<TRow extends object>({
+  collection,
+  searchFields,
+  defaultSort,
+  remote,
+}: UseTableDataOptions<TRow>): TableData<TRow> {
+  const [searchInput, setSearch] = React.useState('')
+  // Backslashes are an escape character to Postgres and not to the browser-side match.
+  const search = useDebounce(searchInput, SEARCH_DEBOUNCE_MS).replaceAll('\\', '').trim()
+  const [filters, setFilters] = React.useState<Record<string, string>>({})
+  const [sort, setSort] = React.useState<TableSort>(defaultSort)
+
+  const matching = (q: InitialQueryBuilder) => {
+    let query = q.from({ row: collection as unknown as Collection<object, string | number> })
+    if (search) {
+      query = query.where(({ row }) => {
+        const [first, second, ...rest] = searchFields.map((name) =>
+          ilike(field(row, name), `%${search}%`),
+        )
+        return second ? or(first, second, ...rest) : first
+      })
+    }
+    for (const [name, value] of Object.entries(filters)) {
+      query = query.where(({ row }) => eq(field(row, name), value))
+    }
+    return query
+  }
+
+  const count = useTableTotal(remote, search, filters)
+  const [attempt, setAttempt] = React.useState(0)
+  const queryId = JSON.stringify([collection.id, search, filters])
+  const sortPath = remote ? ['_sort', sort.column] : [sort.column]
+
+  const page = useLiveInfiniteQuery(
+    (q) => matching(q).orderBy(({ row }) => field(row, ...sortPath), sort.direction),
+    {
+      pageSize: TABLE_PAGE_SIZE,
+      queryKey: ['table', queryId, sort.column, sort.direction, attempt],
+    },
+  )
+  // A server-paged collection must never be queried without a limit: that loads the whole table.
+  const everything = useLiveQuery({
+    queryKey: ['table-all', queryId, Boolean(remote), attempt],
+    query: (q) => (remote ? undefined : matching(q)),
+  }) as { data?: TRow[] }
+
+  const rows = page.data as TRow[]
+  const total = remote ? (count.data?.totalCount ?? rows.length) : (everything.data?.length ?? 0)
+
+  return {
+    rows,
+    total,
+    hasNextPage: page.hasNextPage,
+    isFetchingNextPage: page.isFetchingNextPage,
+    fetchNextPage: page.fetchNextPage,
+    isLoading: page.isLoading,
+    error: count.error ?? page.error ?? utilsOf(collection)?.lastError,
+    retry: () => {
+      if (remote) void count.refetch()
+      // A live query that failed stays failed: clear the source, then ask again with a new one.
+      void Promise.resolve(utilsOf(collection)?.clearError?.())
+        .catch(() => undefined)
+        .then(() => setAttempt((value) => value + 1))
+    },
+    search: searchInput,
+    setSearch,
+    filters,
+    setFilter: (id, value) =>
+      setFilters(({ [id]: _previous, ...others }) =>
+        value === undefined ? others : { ...others, [id]: value },
+      ),
+    isFiltered: Boolean(searchInput) || Object.keys(filters).length > 0,
+    clearFilters: () => {
+      setSearch('')
+      setFilters({})
+    },
+    sort,
+    toggleSort: (column) =>
+      setSort((current) => ({
+        column,
+        direction: current.column === column && current.direction === 'asc' ? 'desc' : 'asc',
+      })),
+    queryId: JSON.stringify([queryId, sort]),
+    getAllRows: async () => {
+      if (!remote) return inOrder(everything.data ?? [], sort)
+      const all: TRow[] = []
+      for (let offset = 0; ; offset += EXPORT_PAGE) {
+        const { data } = await remote.fetchPage({
+          search: search || undefined,
+          filters,
+          sort: sort.column,
+          direction: sort.direction,
+          offset,
+          limit: EXPORT_PAGE,
+        })
+        all.push(...data)
+        if (data.length < EXPORT_PAGE) return all
+      }
+    },
+  }
+}
+
+/** The unlimited query is unordered; export follows the order on screen. */
+function inOrder<TRow>(rows: TRow[], { column, direction }: TableSort): TRow[] {
+  const value = (row: TRow) => String((row as Record<string, unknown>)[column] ?? '')
+  const sign = direction === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => sign * value(a).localeCompare(value(b)))
+}
