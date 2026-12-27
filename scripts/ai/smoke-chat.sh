@@ -9,8 +9,10 @@ PROMPT="${1:-Responde solo con una frase corta en español confirmando que el ch
 echo "[smoke-ai-chat] target: $URL"
 echo "[smoke-ai-chat] prompt: $PROMPT"
 
+COOKIE="$(node --env-file-if-exists=.env scripts/ai/session-cookie.mjs "$BASE_URL")"
+
 TMP_FILE="$(mktemp)"
-HTTP_CODE="$(curl -sS -N --max-time 45 -o "$TMP_FILE" -w "%{http_code}" -X POST "$URL" -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"$PROMPT\"}]}")"
+HTTP_CODE="$(curl -sS -N --max-time 45 -H "Cookie: $COOKIE" -o "$TMP_FILE" -w "%{http_code}" -X POST "$URL" -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"$PROMPT\"}]}")"
 
 if [ "$HTTP_CODE" != "200" ]; then
 	echo "[smoke-ai-chat] request failed with status: $HTTP_CODE"

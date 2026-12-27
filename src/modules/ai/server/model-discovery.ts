@@ -1,6 +1,7 @@
 import type { AiConfigFormData, AiProviderId } from '@/modules/ai/config'
 import { getAllAiConfigs } from '@/modules/ai/config/store'
 import { discoverProviderModels } from '@/modules/ai/providers'
+import { restoreKeys } from './secrets'
 
 export async function discoverConfiguredProviderModels(requestedProviderId?: string | null) {
   const store = await getAllAiConfigs()
@@ -13,5 +14,6 @@ export async function discoverConfiguredProviderModels(requestedProviderId?: str
 }
 
 export async function discoverModelsFromConfig(config: AiConfigFormData) {
-  return discoverProviderModels(config)
+  const saved = (await getAllAiConfigs()).providers[config.provider]
+  return discoverProviderModels(restoreKeys(config, saved, saved?.baseUrl))
 }

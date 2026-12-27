@@ -25,6 +25,8 @@ export {
 } from './config-store'
 export { getErrorDetails, getErrorMessage } from './errors'
 export { createJsonErrorResponse, createJsonResponse } from './http'
+export { refuseAccess } from './access'
+export { isAllowedProviderUrl, KEY_MASK, maskKeys, restoreKeys } from './secrets'
 export {
   consolidateChatMessages,
   findLastUserQuery,

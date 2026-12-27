@@ -1,3 +1,5 @@
+import { maskKeys } from './secrets'
+
 async function loadNodeModules() {
   const fsModule = 'node:fs/promises'
   const [{ default: fs }, { resolveAiDataFilePath }] = await Promise.all([
@@ -38,7 +40,7 @@ export async function readAuditData(): Promise<{
 
     return {
       logs: Array.isArray(logs) ? logs : [],
-      settings,
+      settings: maskKeys(settings),
     }
   } catch {
     return {
@@ -62,7 +64,8 @@ export async function writeAuditSettings(
     current = {}
   }
 
-  const updated = { ...current, ...partialSettings }
+  // The settings file is versioned: a key typed in the form must not end up in it.
+  const updated = maskKeys({ ...current, ...partialSettings })
   await fs.writeFile(settingsPath, JSON.stringify(updated, null, 2))
   return updated
 }
