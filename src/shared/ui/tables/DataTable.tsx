@@ -44,10 +44,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
-import { toast } from '@/shared/lib/toast'
+import { formatCount } from '@/shared/lib/table/query'
 import { cn } from '@/shared/lib/utils'
 import { VIRTUAL_OVERSCAN, VIRTUAL_ROW_HEIGHT } from './constants'
-import { downloadCsv, toCsvCell } from './csv'
+import { downloadCsv, downloadUrl, toCsvCell } from './csv'
 import { type DataColumnDef, dataTableFeatures } from './features'
 import { TableEmptyState, TableErrorState, TableSkeleton } from './TableListStates'
 import type { TableData } from './useTableData'
@@ -99,12 +99,11 @@ export function DataTable<TData extends RowData>({
   className = 'max-h-[65vh]',
   minWidth = 640,
 }: DataTableProps<TData>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>({})
   const [expanded, setExpanded] = React.useState<string | null>(null)
-  const [exporting, setExporting] = React.useState(false)
   // Selection belongs to the rows on screen: a new search, filter or order starts it again.
   const [selectionState, setSelectionState] = React.useState<{
     queryId: string
@@ -193,24 +192,19 @@ export function DataTable<TData extends RowData>({
   const hideable = table.getAllLeafColumns().filter((c) => byKey.has(c.id) && c.getCanHide())
   const selected = table.getSelectedRowModel().rows
 
-  const handleExport = async () => {
-    setExporting(true)
-    try {
-      const exported = selected.length
-        ? selected.map((row) => row.original)
-        : await data.getAllRows()
-      const exportable = table.getVisibleLeafColumns().filter((c) => c.accessorFn)
-      downloadCsv(exportFileName, [
-        exportable.map((c) => toCsvCell(label(c.id))),
-        ...exported.map((row, index) =>
-          exportable.map((c) => toCsvCell(c.accessorFn?.(row, index))),
-        ),
-      ])
-    } catch {
-      toast.error(t('dataTable.exportError'))
-    } finally {
-      setExporting(false)
+  const handleExport = () => {
+    const exportable = table.getVisibleLeafColumns().filter((c) => c.accessorFn)
+    // Every match of a server-paged table can be millions of rows: the server streams that file
+    // and the browser writes it to disk, so it never has to fit in this page.
+    if (!selected.length && data.exportUrl) {
+      downloadUrl(data.exportUrl(exportable.map((c) => ({ id: c.id, label: label(c.id) }))))
+      return
     }
+    const exported = selected.length ? selected.map((row) => row.original) : data.getAllRows()
+    downloadCsv(exportFileName, [
+      exportable.map((c) => toCsvCell(label(c.id))),
+      ...exported.map((row, index) => exportable.map((c) => toCsvCell(c.accessorFn?.(row, index)))),
+    ])
   }
 
   const toggleExpanded = (id: string) => {
@@ -452,13 +446,9 @@ export function DataTable<TData extends RowData>({
           variant="outline"
           className={toolbarButton}
           onClick={handleExport}
-          disabled={exporting || !rows.length}
+          disabled={!rows.length}
         >
-          {exporting ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Download className="w-4 h-4" />
-          )}
+          <Download className="w-4 h-4" />
           {t('dataTable.export')}
         </Button>
         <div
@@ -467,7 +457,7 @@ export function DataTable<TData extends RowData>({
           role="status"
         >
           {selected.length > 0 && `${selected.length} ${t('dataTable.selected')} · `}
-          {data.rows.length} / {data.total}
+          {data.rows.length} / {formatCount(data.total, i18n.language)}
         </div>
       </div>
 
@@ -483,6 +473,11 @@ export function DataTable<TData extends RowData>({
           <div className="flex shrink-0 justify-center gap-2 border-t border-border/40 py-3 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin text-primary" />
             {t('common.loadingMore')}
+          </div>
+        )}
+        {data.isCapped && (
+          <div className="shrink-0 border-t border-border/40 py-3 px-4 text-center text-sm text-muted-foreground">
+            {t('dataTable.capped', { count: data.rows.length })}
           </div>
         )}
         {Boolean(data.error) && data.rows.length > 0 && (

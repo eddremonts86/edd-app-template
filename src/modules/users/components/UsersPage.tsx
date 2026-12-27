@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
 import { Sheet } from '@/components/ui/sheet'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
+import { formatCount } from '@/shared/lib/table/query'
 import { toast } from '@/shared/lib/toast'
 import { TableSkeleton, useTableTotal } from '@/shared/ui/tables'
 import { useCreateUser, useUpdateUser } from '../api/users.queries'
@@ -26,7 +27,7 @@ import { UserForm } from './UserForm'
 import { UserTable } from './UserTable'
 
 export function UsersPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
   const [editingUser, setEditingUser] = React.useState<User | null>(null)
   const [deletingUser, setDeletingUser] = React.useState<User | null>(null)
@@ -57,7 +58,7 @@ export function UsersPage() {
             {t('users.title')}
             {totalCount > 0 && (
               <span className="ml-2 text-muted-foreground font-normal text-2xl">
-                ({totalCount})
+                ({formatCount(totalCount, i18n.language)})
               </span>
             )}
           </h1>

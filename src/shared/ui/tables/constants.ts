@@ -1,6 +1,9 @@
 /** Rows added each time a table scrolls to its end */
 export const TABLE_PAGE_SIZE = 30
 
+/** Where a server-paged table stops loading more rows as it scrolls. */
+export const MAX_LOADED_ROWS = 5_000
+
 /** Estimated row height (px) for useVirtualizer */
 export const VIRTUAL_ROW_HEIGHT = 57
 

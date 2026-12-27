@@ -1367,7 +1367,7 @@
     "selectRow": "Vælg række",
     "all": "Alle",
     "columns": "Kolonner",
-    "exportError": "Eksporten mislykkedes. Prøv igen."
+    "capped": "Viser de første {{count}} rækker. Søg eller filtrer for at nå resten."
   },
   "databaseAdmin": {
     "title": "Databaseadministration",

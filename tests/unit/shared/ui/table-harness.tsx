@@ -12,7 +12,8 @@ export interface Person {
   id: string
   name: string
   team: string
-  _sort?: Record<string, string>
+  /** Filled by the fake server; the browser-held lists ignore it. */
+  _sort: Record<string, string>
 }
 
 export const people = (count: number): Person[] =>
@@ -20,6 +21,7 @@ export const people = (count: number): Person[] =>
     id: String(index).padStart(3, '0'),
     name: `Person ${String(index).padStart(3, '0')}`,
     team: index % 3 === 0 ? 'Red' : 'Blue',
+    _sort: {},
   }))
 
 const columns: DataColumnDef<Person>[] = [
@@ -53,9 +55,13 @@ export function fakeServer(rows: Person[]) {
       .filter((row) => !query.filters.team || row.team === query.filters.team)
       .sort((a, b) => (key(a, sort) < key(b, sort) ? -1 : 1))
     if (query.direction === 'desc') matching.reverse()
+    const { after } = query
+    const past = (row: Person) =>
+      !after || (query.direction === 'desc' ? key(row, sort) < after : key(row, sort) > after)
     return {
       data: matching
-        .slice(query.offset, query.offset + query.limit)
+        .filter(past)
+        .slice(0, query.limit)
         .map((row) => ({ ...row, _sort: { name: key(row, 'name'), team: key(row, 'team') } })),
       totalCount: matching.length,
     }
@@ -83,7 +89,9 @@ export function renderTable(
         queryKey: ['people'],
         fetchRows: async () => (source as { rows: Person[] }).rows,
       })
-  const remote = server ? { totalKey: ['people-total'], fetchPage: server.fetchPage } : undefined
+  const remote = server
+    ? { totalKey: ['people-total'], fetchPage: server.fetchPage, exportPath: '/people.csv' }
+    : undefined
 
   function Harness() {
     const table = useTableData<Person>({

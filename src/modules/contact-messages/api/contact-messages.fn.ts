@@ -1,12 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, count, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { requireCurrentAppUser } from '@/modules/users/api/current-user.server'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authUsers, contactMessages, notifications, users } from '@/shared/lib/db/schema'
-import { orderBySortKey, sortKey } from '@/shared/lib/db/table-query'
+import { cappedCount, keyset } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
 
@@ -138,7 +138,7 @@ export const createContactMessageFn = createServerFn({ method: 'POST' })
     }
   })
 
-const contactMessageListSchema = tableQuerySchema.extend({
+export const contactMessageListSchema = tableQuerySchema.extend({
   sort: z.enum(['email', 'projectType', 'status', 'createdAt']).default('createdAt'),
   filters: z
     .object({
@@ -149,63 +149,72 @@ const contactMessageListSchema = tableQuerySchema.extend({
 })
 
 export type ContactMessageListInput = z.input<typeof contactMessageListSchema>
+export type ContactMessageListQuery = z.output<typeof contactMessageListSchema>
+
+/** One page of the inbox. Permission is the caller's business. */
+export async function listContactMessages(
+  query: ContactMessageListQuery,
+): Promise<ContactMessagesListResponse> {
+  const db = await loadDb()
+  const { search, filters, sort, direction, after, limit, withTotal } = query
+
+  const keys = {
+    email: keyset(contactMessages.email, contactMessages.id),
+    projectType: keyset(contactMessages.projectType, contactMessages.id),
+    status: keyset(contactMessages.status, contactMessages.id),
+    createdAt: keyset(contactMessages.createdAt, contactMessages.id, 'time'),
+  }
+
+  const conditions = []
+  if (search?.trim()) {
+    const term = `%${search.trim()}%`
+    conditions.push(or(ilike(contactMessages.email, term), ilike(contactMessages.message, term)))
+  }
+  if (filters.status) conditions.push(eq(contactMessages.status, filters.status))
+  if (filters.projectType) {
+    conditions.push(eq(contactMessages.projectType, filters.projectType))
+  }
+
+  const [rows, totalCount, unreadCount] = await Promise.all([
+    db
+      .select({
+        message: contactMessages,
+        _sort: {
+          email: keys.email.key,
+          projectType: keys.projectType.key,
+          status: keys.status.key,
+          createdAt: keys.createdAt.key,
+        },
+      })
+      .from(contactMessages)
+      .where(and(...conditions, keys[sort].after(after, direction)))
+      .orderBy(...keys[sort].orderBy(direction))
+      .limit(limit),
+    withTotal ? cappedCount(db, contactMessages, and(...conditions)) : 0,
+    withTotal ? cappedCount(db, contactMessages, eq(contactMessages.status, 'new')) : 0,
+  ])
+
+  return {
+    data: rows.map(({ message: row, _sort }) => ({
+      _sort,
+      id: row.id,
+      email: row.email,
+      projectType: row.projectType,
+      message: row.message,
+      status: row.status as 'new' | 'read',
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    })),
+    totalCount,
+    unreadCount,
+  }
+}
 
 export const getContactMessagesFn = createServerFn({ method: 'GET' })
   .validator(contactMessageListSchema)
   .handler(async ({ data, context }): Promise<ContactMessagesListResponse> => {
     await requirePermission(context, 'contact_messages.read')
-    const db = await loadDb()
-    const { search, filters, sort, direction, offset, limit } = data
-
-    const sortKeys = {
-      email: sortKey(contactMessages.email, contactMessages.id),
-      projectType: sortKey(contactMessages.projectType, contactMessages.id),
-      status: sortKey(contactMessages.status, contactMessages.id),
-      createdAt: sortKey(contactMessages.createdAt, contactMessages.id, 'time'),
-    }
-
-    const conditions = []
-    if (search?.trim()) {
-      const query = `%${search.trim()}%`
-      conditions.push(
-        or(ilike(contactMessages.email, query), ilike(contactMessages.message, query)),
-      )
-    }
-    if (filters.status) conditions.push(eq(contactMessages.status, filters.status))
-    if (filters.projectType) {
-      conditions.push(eq(contactMessages.projectType, filters.projectType))
-    }
-    const where = and(...conditions)
-
-    const [rows, [{ total }], [{ unreadTotal }]] = await Promise.all([
-      db
-        .select({ message: contactMessages, _sort: sortKeys })
-        .from(contactMessages)
-        .where(where)
-        .orderBy(orderBySortKey(sortKeys[sort], direction))
-        .limit(limit)
-        .offset(offset),
-      db.select({ total: count() }).from(contactMessages).where(where),
-      db
-        .select({ unreadTotal: count() })
-        .from(contactMessages)
-        .where(eq(contactMessages.status, 'new')),
-    ])
-
-    return {
-      data: rows.map(({ message: row, _sort }) => ({
-        _sort,
-        id: row.id,
-        email: row.email,
-        projectType: row.projectType,
-        message: row.message,
-        status: row.status as 'new' | 'read',
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      })),
-      totalCount: Number(total) || 0,
-      unreadCount: Number(unreadTotal) || 0,
-    }
+    return listContactMessages(data)
   })
 
 export const markContactMessageReadFn = createServerFn({ method: 'POST' })
@@ -241,12 +250,9 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
       const limit = Math.max(1, Math.min(data.limit, 25))
 
       if (canSeeGlobalNotifications) {
-        const [rows, [{ unreadTotal }]] = await Promise.all([
+        const [rows, unreadCount] = await Promise.all([
           db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt)).limit(limit),
-          db
-            .select({ unreadTotal: count() })
-            .from(contactMessages)
-            .where(eq(contactMessages.status, 'new')),
+          cappedCount(db, contactMessages, eq(contactMessages.status, 'new')),
         ])
 
         return {
@@ -259,7 +265,7 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
             isRead: row.status === 'read',
             createdAt: row.createdAt.toISOString(),
           })),
-          unreadCount: Number(unreadTotal) || 0,
+          unreadCount,
         }
       }
 
@@ -279,14 +285,14 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
           )
         : and(eq(notifications.recipientUserId, appUser.id), eq(notifications.isRead, false))
 
-      const [rows, [{ unreadTotal }]] = await Promise.all([
+      const [rows, unreadCount] = await Promise.all([
         db
           .select()
           .from(notifications)
           .where(visibilityWhere)
           .orderBy(desc(notifications.createdAt))
           .limit(limit),
-        db.select({ unreadTotal: count() }).from(notifications).where(unreadWhere),
+        cappedCount(db, notifications, unreadWhere),
       ])
 
       return {
@@ -299,7 +305,7 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
           isRead: row.isRead,
           createdAt: row.createdAt.toISOString(),
         })),
-        unreadCount: Number(unreadTotal) || 0,
+        unreadCount,
       }
     },
   )

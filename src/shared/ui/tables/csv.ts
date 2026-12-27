@@ -15,15 +15,21 @@ export function toCsvCell(value: unknown) {
   return `"${safe.replaceAll('"', '""')}"`
 }
 
+/** Save what a same-origin URL answers with; the server names the file. */
+export function downloadUrl(url: string, fileName = '') {
+  if (typeof window === 'undefined') return
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.append(link)
+  link.click()
+  link.remove()
+}
+
 export function downloadCsv(fileName: string, lines: string[][]) {
   if (typeof window === 'undefined') return
   const content = lines.map((cells) => cells.join(',')).join('\n')
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8;' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName.endsWith('.csv') ? fileName : `${fileName}.csv`
-  document.body.append(link)
-  link.click()
-  link.remove()
+  downloadUrl(url, fileName.endsWith('.csv') ? fileName : `${fileName}.csv`)
   URL.revokeObjectURL(url)
 }

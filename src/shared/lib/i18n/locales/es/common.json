@@ -1367,7 +1367,7 @@
     "selectRow": "Seleccionar fila",
     "all": "Todos",
     "columns": "Columnas",
-    "exportError": "La exportación falló. Inténtalo de nuevo."
+    "capped": "Mostrando las primeras {{count}} filas. Busca o filtra para llegar al resto."
   },
   "databaseAdmin": {
     "title": "Administración de base de datos",

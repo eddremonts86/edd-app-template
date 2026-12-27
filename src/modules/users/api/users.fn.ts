@@ -1,12 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
-import { and, count, eq, ilike, or } from 'drizzle-orm'
+import { and, eq, ilike, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
-import { orderBySortKey, sortKey } from '@/shared/lib/db/table-query'
+import { cappedCount, keyset } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
@@ -109,10 +109,11 @@ async function setUserRole(
 
 export interface UserListResponse {
   data: Array<UserType & { _sort: Record<string, string> }>
+  /** Only with `withTotal`, and never above `COUNT_CAP + 1`. */
   totalCount: number
 }
 
-const userListSchema = tableQuerySchema.extend({
+export const userListSchema = tableQuerySchema.extend({
   sort: z.enum(['name', 'roleKey', 'provider', 'createdAt']).default('createdAt'),
   filters: z
     .object({
@@ -130,63 +131,70 @@ export type UserListInput = z.input<typeof userListSchema>
 // Get Users (paginated)
 // ---------------------------------------------------------------------------
 
+export type UserListQuery = z.output<typeof userListSchema>
+
+/** One page of the directory. Permission is the caller's business. */
+export async function listUsers(query: UserListQuery): Promise<UserListResponse> {
+  const db = await loadDb()
+  const { limit, after, search, filters, sort, direction, withTotal } = query
+
+  const keys = {
+    name: keyset(users.name, users.id),
+    roleKey: keyset(users.role, users.id),
+    provider: keyset(users.provider, users.id),
+    createdAt: keyset(users.createdAt, users.id, 'time'),
+  }
+
+  const conditions = []
+  if (search?.trim()) {
+    conditions.push(
+      or(ilike(users.name, `%${search.trim()}%`), ilike(users.email, `%${search.trim()}%`)),
+    )
+  }
+  if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
+  if (filters.provider) conditions.push(eq(users.provider, filters.provider))
+
+  const [rows, totalCount] = await Promise.all([
+    db
+      .select({
+        user: users,
+        authRole: authUsers.role,
+        _sort: {
+          name: keys.name.key,
+          roleKey: keys.roleKey.key,
+          provider: keys.provider.key,
+          createdAt: keys.createdAt.key,
+        },
+      })
+      .from(users)
+      .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
+      .where(and(...conditions, keys[sort].after(after, direction)))
+      .orderBy(...keys[sort].orderBy(direction))
+      .limit(limit),
+    withTotal ? cappedCount(db, users, and(...conditions)) : 0,
+  ])
+
+  const mapped = rows.map(({ user, authRole, _sort }) => ({
+    _sort,
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar,
+    authUserId: user.authUserId,
+    provider: toProvider(user.provider),
+    roleKey: resolveRoleKey(user.role, authRole, [user.name, user.email, user.authUserId]),
+    createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+  }))
+
+  return { data: mapped, totalCount }
+}
+
 export const getUsersFn = createServerFn({ method: 'GET' })
   .validator(userListSchema)
   .handler(async ({ data, context }): Promise<UserListResponse> => {
     await requirePermission(context, 'users.read')
-    const db = await loadDb()
-    const { limit, offset, search, filters, sort, direction } = data
-
-    const sortKeys = {
-      name: sortKey(users.name, users.id),
-      roleKey: sortKey(users.role, users.id),
-      provider: sortKey(users.provider, users.id),
-      createdAt: sortKey(users.createdAt, users.id, 'time'),
-    }
-
-    const conditions = []
-    if (search?.trim()) {
-      conditions.push(
-        or(ilike(users.name, `%${search.trim()}%`), ilike(users.email, `%${search.trim()}%`)),
-      )
-    }
-    if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
-    if (filters.provider) conditions.push(eq(users.provider, filters.provider))
-
-    const where = and(...conditions)
-
-    const [rows, [{ total }]] = await Promise.all([
-      db
-        .select({
-          user: users,
-          authRole: authUsers.role,
-          _sort: sortKeys,
-        })
-        .from(users)
-        .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-        .where(where)
-        .orderBy(orderBySortKey(sortKeys[sort], direction))
-        .limit(limit)
-        .offset(offset),
-      db.select({ total: count() }).from(users).where(where),
-    ])
-
-    const totalCount = Number(total) || 0
-
-    const mapped = rows.map(({ user, authRole, _sort }) => ({
-      _sort,
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      avatar: user.avatar,
-      authUserId: user.authUserId,
-      provider: toProvider(user.provider),
-      roleKey: resolveRoleKey(user.role, authRole, [user.name, user.email, user.authUserId]),
-      createdAt: user.createdAt.toISOString(),
-      updatedAt: user.updatedAt.toISOString(),
-    }))
-
-    return { data: mapped, totalCount }
+    return listUsers(data)
   })
 
 // ---------------------------------------------------------------------------

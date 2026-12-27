@@ -15,6 +15,7 @@ export const contactMessagesSource = {
   totalKey: [...contactMessageKeys.lists(), 'total'],
   fetchPage: (query: TableQuery) =>
     getContactMessagesFn({ data: query as ContactMessageListInput }),
+  exportPath: '/api/contact-messages/export',
 }
 
 export const contactMessagesCollection = perQueryClient((queryClient: QueryClient) =>

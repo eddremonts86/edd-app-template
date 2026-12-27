@@ -1367,7 +1367,7 @@
     "selectRow": "Select row",
     "all": "All",
     "columns": "Columns",
-    "exportError": "The export failed. Please try again."
+    "capped": "Showing the first {{count}} rows. Search or filter to reach the rest."
   },
   "databaseAdmin": {
     "title": "Database administration",

@@ -1,24 +1,71 @@
-import { type SQL, asc, desc, sql } from 'drizzle-orm'
-import type { AnyPgColumn } from 'drizzle-orm/pg-core'
+import { type SQL, asc, count, desc, sql } from 'drizzle-orm'
+import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
+import { COUNT_CAP } from '../table/query'
+import type { loadDb } from './load'
 
 /**
- * A unique, byte-comparable ordering key for one column, returned with each row as `_sort.<column>`.
- *
- * The browser keeps the loaded rows in a TanStack DB collection and orders them itself, so it has to
- * agree exactly with `ORDER BY`. Database collations and JavaScript's text comparison do not; this key
- * under `collate "C"` does. The id suffix removes ties: without it the collection fetches every row
- * that shares the last value (the whole table when sorting by a role or a status).
+ * Accented letters sort with their base letter. `å`, `æ` and `ø` are left alone: in Danish they are
+ * letters of their own, after `z`.
  */
-export function sortKey(
-  column: AnyPgColumn,
-  id: AnyPgColumn,
-  kind: 'text' | 'time' = 'text',
-): SQL<string> {
-  const value =
-    kind === 'time' ? sql`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.US')` : sql`lower(${column})`
-  return sql<string>`${value} || chr(1) || ${id}`
+const ACCENTED = 'áàâäãéèêëíìîïóòôöõúùûüçñýÿ'
+const PLAIN = 'aaaaaeeeeiiiiooooouuuucnyy'
+
+const literal = (value: string) => sql.raw(`'${value}'`)
+
+/**
+ * The text a column is ordered by. Indexes are built on exactly this expression (see `schema.ts`),
+ * with immutable functions only, so that Postgres can read a page straight from the index.
+ */
+export function textOrder(column: AnyPgColumn): SQL {
+  return sql`(translate(lower(${column}), ${literal(ACCENTED)}, ${literal(PLAIN)}) collate "C")`
 }
 
-export function orderBySortKey(key: SQL, direction: 'asc' | 'desc') {
-  return (direction === 'asc' ? asc : desc)(sql`(${key}) collate "C"`)
+/** Ids break ties, byte by byte like the rest of the key. */
+export function idOrder(id: AnyPgColumn): SQL {
+  return sql`(${id} collate "C")`
+}
+
+/**
+ * Keyset paging over one column plus the id.
+ *
+ * Each row carries `_sort.<column>`, the value and the id joined by `\x01`. The browser keeps the
+ * loaded rows in a TanStack DB collection and orders them itself by that string, so it agrees exactly
+ * with `ORDER BY`; the next page is the rows after the last one's key, so page 10,000 costs the same
+ * as page 1.
+ */
+export function keyset(column: AnyPgColumn, id: AnyPgColumn, kind: 'text' | 'time' = 'text') {
+  const value = kind === 'time' ? sql`${column}` : textOrder(column)
+  const shown =
+    kind === 'time' ? sql`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.US')` : textOrder(column)
+  return {
+    key: sql<string>`${shown} || chr(1) || ${id}`,
+    orderBy: (direction: 'asc' | 'desc') => {
+      const order = direction === 'asc' ? asc : desc
+      return [order(value), order(idOrder(id))]
+    },
+    after: (cursor: string | undefined, direction: 'asc' | 'desc'): SQL | undefined => {
+      if (!cursor) return undefined
+      const split = cursor.lastIndexOf('\u0001')
+      const last = cursor.slice(0, split)
+      const bound = kind === 'time' ? sql`${last}::timestamp` : sql`${last}`
+      const operator = sql.raw(direction === 'asc' ? '>' : '<')
+      return sql`(${value}, ${idOrder(id)}) ${operator} (${bound}, ${cursor.slice(split + 1)})`
+    },
+  }
+}
+
+/** How many rows match, counted no further than one past `COUNT_CAP`. */
+export async function cappedCount(
+  db: Awaited<ReturnType<typeof loadDb>>,
+  table: PgTable,
+  where: SQL | undefined,
+): Promise<number> {
+  const matches = db
+    .select({ one: sql`1`.as('one') })
+    .from(table)
+    .where(where)
+    .limit(COUNT_CAP + 1)
+    .as('matches')
+  const [{ total }] = await db.select({ total: count() }).from(matches)
+  return Number(total) || 0
 }

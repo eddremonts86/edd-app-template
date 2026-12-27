@@ -10,6 +10,7 @@ export type UserRow = User & { _sort: Record<string, string> }
 export const usersSource: RemoteSource<UserRow> = {
   totalKey: [...userKeys.lists(), 'total'],
   fetchPage: (query: TableQuery) => getUsersFn({ data: query as UserListInput }),
+  exportPath: '/api/users/export',
 }
 
 export const usersCollection = perQueryClient((queryClient: QueryClient) =>

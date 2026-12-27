@@ -6,8 +6,16 @@ import { viewport } from './virtualizer-mock'
 vi.mock('@tanstack/react-virtual', async () =>
   (await import('./virtualizer-mock')).virtualizerMock(),
 )
+// The real cap is thousands of rows; a test lowers it instead of rendering them all.
+const cap = vi.hoisted(() => ({ rows: 5_000 }))
+vi.mock('@/shared/ui/tables/constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/ui/tables/constants')>()),
+  get MAX_LOADED_ROWS() {
+    return cap.rows
+  },
+}))
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }))
 
 beforeEach(() => {
@@ -41,6 +49,9 @@ const pickFilter = (option: string) => {
 const header = (name: string) =>
   screen.getByRole('columnheader', { name: new RegExp(name) }).querySelector('button')!
 
+/** The addresses of the links the table clicked to start a download. */
+const clicked: string[] = []
+
 function captureDownloads() {
   const blobs: Blob[] = []
   URL.createObjectURL = vi.fn((blob: Blob) => {
@@ -48,7 +59,10 @@ function captureDownloads() {
     return 'blob:test'
   })
   URL.revokeObjectURL = vi.fn()
-  HTMLAnchorElement.prototype.click = vi.fn()
+  clicked.length = 0
+  HTMLAnchorElement.prototype.click = vi.fn(function (this: HTMLAnchorElement) {
+    clicked.push(this.getAttribute('href')!)
+  })
   return async () => {
     fireEvent.click(screen.getByRole('button', { name: /dataTable.export/ }))
     await waitFor(() => expect(blobs.length).toBeGreaterThan(0))
@@ -126,7 +140,8 @@ describe.each([
   it('exports the selection, or every matching row with the visible columns', async () => {
     viewport.rows = 10
     const download = captureDownloads()
-    renderTable(source())
+    const list = source()
+    renderTable(list)
     await loaded()
 
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'dataTable.selectRow' })[1])
@@ -135,6 +150,19 @@ describe.each([
 
     openMenu('dataTable.columns')
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Team' }))
+
+    // A server-paged table has not loaded every match: the server is asked for the file.
+    if ('server' in list) {
+      fireEvent.click(screen.getByRole('button', { name: /dataTable.export/ }))
+      const url = new URL(clicked.at(-1)!, 'http://localhost')
+      expect(url.pathname).toBe('/people.csv')
+      expect([...url.searchParams]).toEqual([
+        ['sort', 'name'],
+        ['direction', 'asc'],
+        ['column', 'name:Name'],
+      ])
+      return
+    }
 
     const csv = await download()
     expect(csv).toHaveLength(101)
@@ -146,7 +174,9 @@ describe.each([
 describe('DataTable', () => {
   it('neutralises spreadsheet formulas in the export', async () => {
     const download = captureDownloads()
-    renderTable({ rows: [{ id: '1', name: '=HYPERLINK("http://x")', team: '-2+3' }] })
+    renderTable({
+      rows: [{ id: '1', name: '=HYPERLINK("http://x")', team: '-2+3', _sort: {} }],
+    })
     await loaded()
 
     expect((await download())[1]).toBe(`"'=HYPERLINK(""http://x"")","'-2+3"`)
@@ -174,5 +204,18 @@ describe('DataTable', () => {
       fireEvent.click(retry)
     })
     await waitFor(() => expect(names()).toHaveLength(3), { timeout: 3000 })
+  })
+})
+
+describe('DataTable over a very long list', () => {
+  it('stops loading at the cap and says so', async () => {
+    cap.rows = 90
+    renderTable({ server: fakeServer(people(200)) })
+
+    await waitFor(() => expect(screen.getByText('dataTable.capped')).toBeTruthy(), {
+      timeout: 3000,
+    })
+    expect(count()).toBe('90 / 200')
+    cap.rows = 5_000
   })
 })

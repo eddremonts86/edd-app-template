@@ -4,7 +4,7 @@ import { BasicIndex, createCollection } from '@tanstack/react-db'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import type { TableQuery } from '@/shared/lib/table/query'
 
-/** Rows asked from the server in one request when the collection does not say how many. */
+/** The most rows one request to the server may ask for. */
 const MAX_PAGE = 200
 
 interface Where {
@@ -52,9 +52,36 @@ export function toTableQuery(
     filters: where.filters,
     sort: order ? String(order.field[order.field.length - 1]) : defaultSort.sort,
     direction: order ? order.direction : defaultSort.direction,
-    offset: options?.offset ?? 0,
-    limit: Math.min(options?.limit ?? MAX_PAGE, MAX_PAGE),
+    after: cursorOf(options),
+    limit: options?.limit ?? MAX_PAGE,
   }
+}
+
+/** The collection says where a page starts as `_sort.<column> > last` (or `<`). */
+function cursorOf(options: LoadSubsetOptions | undefined): string | undefined {
+  const value = (_field: string[], last: unknown) => String(last)
+  return (
+    parseWhereExpression<string>(options?.cursor?.whereFrom, {
+      handlers: { gt: value, lt: value },
+    }) ?? undefined
+  )
+}
+
+/** A request for more than one page (a refresh of everything loaded) is read page by page. */
+export async function fetchInPages<TRow extends { _sort: Record<string, string> }>(
+  query: TableQuery,
+  fetchRows: (query: TableQuery) => Promise<TRow[]>,
+) {
+  const rows: TRow[] = []
+  let after = query.after
+  while (rows.length < query.limit) {
+    const limit = Math.min(query.limit - rows.length, MAX_PAGE)
+    const page = await fetchRows({ ...query, after, limit })
+    rows.push(...page)
+    if (page.length < limit) break
+    after = page[page.length - 1]._sort[query.sort!]
+  }
+  return rows
 }
 
 /** Collections hold server data, so there is one per QueryClient (and so one per SSR request). */
@@ -113,7 +140,7 @@ function mutationHandlers<TRow extends object>({
 }
 
 /** Server-paged rows: search, filters, order and paging are all answered by `fetchRows`. */
-export function createRemoteCollection<TRow extends { id: string }>({
+export function createRemoteCollection<TRow extends { id: string; _sort: Record<string, string> }>({
   fetchRows,
   defaultSort,
   ...config
@@ -134,7 +161,7 @@ export function createRemoteCollection<TRow extends { id: string }>({
       defaultStringCollation: { stringSort: 'lexical' },
       queryFn: async (context) => {
         const query = toTableQuery(context.meta?.loadSubsetOptions, defaultSort)
-        return query ? fetchRows(query) : []
+        return query ? fetchInPages(query, fetchRows) : []
       },
       ...mutationHandlers(config),
     }),

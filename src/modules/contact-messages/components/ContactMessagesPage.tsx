@@ -16,6 +16,7 @@ import {
   AlertDescription,
   Separator,
 } from '@/components/ui'
+import { formatCount } from '@/shared/lib/table/query'
 import { toast } from '@/shared/lib/toast'
 import {
   type DataColumnDef,
@@ -176,7 +177,7 @@ function ContactMessagesTable({
 }
 
 export function ContactMessagesPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const [selectedMessage, setSelectedMessage] = React.useState<SelectedMessage | null>(null)
 
@@ -296,7 +297,7 @@ export function ContactMessagesPage() {
             {t('contactMessages.title')}
             {data && (
               <span className="ml-2 text-2xl font-normal text-muted-foreground">
-                ({data.totalCount})
+                ({formatCount(data.totalCount, i18n.language)})
               </span>
             )}
           </h1>
@@ -305,7 +306,9 @@ export function ContactMessagesPage() {
 
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="px-3 py-1 text-xs">
-            {t('contactMessages.unreadBadge', { count: data?.unreadCount ?? 0 })}
+            {t('contactMessages.unreadBadge', {
+              count: formatCount(data?.unreadCount ?? 0, i18n.language),
+            })}
           </Badge>
           <Button
             variant="outline"

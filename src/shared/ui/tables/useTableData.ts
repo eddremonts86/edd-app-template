@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import * as React from 'react'
 import type { TableQuery } from '@/shared/lib/table/query'
-import { SEARCH_DEBOUNCE_MS, TABLE_PAGE_SIZE } from './constants'
+import { MAX_LOADED_ROWS, SEARCH_DEBOUNCE_MS, TABLE_PAGE_SIZE } from './constants'
 
 export interface TableSort {
   column: string
@@ -17,9 +17,15 @@ export interface RemoteSource<TRow> {
   /** A query key under the module's own, so that invalidating the module refreshes the count. */
   totalKey: QueryKey
   fetchPage: (query: TableQuery) => Promise<{ data: TRow[]; totalCount: number }>
+  /** Where every match can be downloaded as a CSV the server streams. */
+  exportPath: string
 }
 
-const EXPORT_PAGE = 200
+/** The header cell and the row field of one exported column. */
+export interface ExportColumn {
+  id: string
+  label: string
+}
 
 /**
  * How many rows match, plus whatever else the list response carries. Components asking for the same
@@ -36,8 +42,8 @@ export function useTableTotal<TResponse extends { totalCount: number }>(
       remote!.fetchPage({
         search: search || undefined,
         filters,
-        offset: 0,
         limit: 1,
+        withTotal: true,
       }),
     enabled: Boolean(remote),
     placeholderData: (previous) => previous,
@@ -70,7 +76,12 @@ export interface TableData<TRow> {
   toggleSort: (column: string) => void
   /** Changes when the set of rows being looked at changes. */
   queryId: string
-  getAllRows: () => Promise<TRow[]>
+  /** The table stopped loading although more rows match: the search or filters need narrowing. */
+  isCapped: boolean
+  /** Server-paged tables: the URL that streams every match as CSV. */
+  exportUrl?: (columns: ExportColumn[]) => string
+  /** Browser-held tables: every matching row, in the order on screen. */
+  getAllRows: () => TRow[]
 }
 
 type Expression = Parameters<typeof ilike>[0]
@@ -132,10 +143,15 @@ export function useTableData<TRow extends object>({
   const rows = page.data as TRow[]
   const total = remote ? (count.data?.totalCount ?? rows.length) : (everything.data?.length ?? 0)
 
+  // ponytail: a hard stop keeps the browser's memory flat over millions of rows; a sliding window
+  // that drops old pages is the upgrade if anyone needs to scroll past it.
+  const isCapped = Boolean(remote) && rows.length >= MAX_LOADED_ROWS && page.hasNextPage
+
   return {
     rows,
     total,
-    hasNextPage: page.hasNextPage,
+    isCapped,
+    hasNextPage: page.hasNextPage && !isCapped,
     isFetchingNextPage: page.isFetchingNextPage,
     fetchNextPage: page.fetchNextPage,
     isLoading: page.isLoading,
@@ -166,22 +182,19 @@ export function useTableData<TRow extends object>({
         direction: current.column === column && current.direction === 'asc' ? 'desc' : 'asc',
       })),
     queryId: JSON.stringify([queryId, sort]),
-    getAllRows: async () => {
-      if (!remote) return inOrder(everything.data ?? [], sort)
-      const all: TRow[] = []
-      for (let offset = 0; ; offset += EXPORT_PAGE) {
-        const { data } = await remote.fetchPage({
-          search: search || undefined,
-          filters,
-          sort: sort.column,
-          direction: sort.direction,
-          offset,
-          limit: EXPORT_PAGE,
-        })
-        all.push(...data)
-        if (data.length < EXPORT_PAGE) return all
-      }
-    },
+    exportUrl: remote
+      ? (columns) => {
+          const params = new URLSearchParams({
+            ...filters,
+            sort: sort.column,
+            direction: sort.direction,
+          })
+          if (search) params.set('search', search)
+          for (const column of columns) params.append('column', `${column.id}:${column.label}`)
+          return `${remote.exportPath}?${params}`
+        }
+      : undefined,
+    getAllRows: () => inOrder(everything.data ?? [], sort),
   }
 }
 
