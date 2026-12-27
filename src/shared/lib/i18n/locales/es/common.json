@@ -1362,7 +1362,6 @@
   },
   "dataTable": {
     "selected": "seleccionados",
-    "groupBy": "Agrupar",
     "export": "Exportar",
     "selectAllRows": "Seleccionar todas las filas",
     "selectRow": "Seleccionar fila",

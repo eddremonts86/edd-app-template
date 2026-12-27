@@ -1362,7 +1362,6 @@
   },
   "dataTable": {
     "selected": "valgt",
-    "groupBy": "Gruppér",
     "export": "Eksportér",
     "selectAllRows": "Vælg alle rækker",
     "selectRow": "Vælg række",

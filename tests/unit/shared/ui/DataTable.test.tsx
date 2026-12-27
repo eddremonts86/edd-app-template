@@ -141,17 +141,6 @@ describe.each([
     expect(csv[0]).toBe('"Name"')
     expect(csv[100]).toBe('"Person 099"')
   })
-
-  it('groups by a column and opens the group', async () => {
-    renderTable(source())
-    await loaded()
-
-    openMenu('dataTable.groupBy')
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Team' }))
-
-    expect(await screen.findByRole('button', { name: /Red\s*\(\d+\)/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Blue\s*\(\d+\)/ })).toBeTruthy()
-  })
 })
 
 describe('DataTable', () => {

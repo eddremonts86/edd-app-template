@@ -1,7 +1,5 @@
 import {
-  type Cell,
   type ColumnVisibilityState,
-  type GroupingState,
   type Row,
   type RowData,
   type RowSelectionState,
@@ -11,11 +9,9 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   ChevronsUpDown,
   Download,
-  Layers3,
   Loader2,
   Search,
   SlidersHorizontal,
@@ -90,31 +86,9 @@ const bodyCell = 'py-3 px-4 text-sm border-b border-border/40 align-middle overf
 const columnKey = <TData extends RowData>(column: DataColumnDef<TData>) =>
   String(column.id ?? (column as { accessorKey?: string }).accessorKey)
 
-function CellContent<TData extends RowData>({ cell }: { cell: Cell<Features, TData, unknown> }) {
-  if (cell.getIsGrouped()) {
-    return (
-      <Button
-        variant="ghost"
-        className="h-auto p-0 font-medium"
-        onClick={cell.row.getToggleExpandedHandler()}
-      >
-        {cell.row.getIsExpanded() ? (
-          <ChevronDown className="mr-2 h-4 w-4" />
-        ) : (
-          <ChevronRight className="mr-2 h-4 w-4" />
-        )}
-        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-        <span className="ml-2 text-xs text-muted-foreground">({cell.row.subRows.length})</span>
-      </Button>
-    )
-  }
-  if (cell.getIsAggregated() || cell.getIsPlaceholder()) return null
-  return flexRender(cell.column.columnDef.cell, cell.getContext())
-}
-
 /**
  * The one table of the app: search, filters, sorting, selection, column visibility, CSV export,
- * grouping and infinite, virtualised scrolling. Cards on small screens.
+ * infinite, virtualised scrolling. Cards on small screens.
  */
 export function DataTable<TData extends RowData>({
   table: data,
@@ -129,7 +103,6 @@ export function DataTable<TData extends RowData>({
   const isMobile = useIsMobile()
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>({})
-  const [grouping, setGrouping] = React.useState<GroupingState>([])
   const [expanded, setExpanded] = React.useState<string | null>(null)
   const [exporting, setExporting] = React.useState(false)
   // Selection belongs to the rows on screen: a new search, filter or order starts it again.
@@ -173,9 +146,8 @@ export function DataTable<TData extends RowData>({
     data: data.rows,
     columns: allColumns,
     getRowId: (row) => String((row as { id: string }).id),
-    state: { columnVisibility, grouping, rowSelection, expanded: true },
+    state: { columnVisibility, rowSelection },
     onColumnVisibilityChange: setColumnVisibility,
-    onGroupingChange: setGrouping,
     onRowSelectionChange: (updater) =>
       setSelectionState({
         queryId: data.queryId,
@@ -219,8 +191,7 @@ export function DataTable<TData extends RowData>({
     return typeof header === 'string' ? header : id
   }
   const hideable = table.getAllLeafColumns().filter((c) => byKey.has(c.id) && c.getCanHide())
-  const groupable = table.getAllLeafColumns().filter((c) => byKey.has(c.id) && c.accessorFn)
-  const selected = table.getSelectedRowModel().rows.filter((row) => !row.getIsGrouped())
+  const selected = table.getSelectedRowModel().rows
 
   const handleExport = async () => {
     setExporting(true)
@@ -313,7 +284,7 @@ export function DataTable<TData extends RowData>({
                         {byKey.has(cell.column.id) ? label(cell.column.id) : ''}
                       </span>
                       <div className="min-w-0 text-right text-sm">
-                        <CellContent cell={cell} />
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </div>
                     </div>
                   ))}
@@ -389,7 +360,7 @@ export function DataTable<TData extends RowData>({
                     key={cell.id}
                     className={cn(bodyCell, byKey.get(cell.column.id)?.className)}
                   >
-                    <CellContent cell={cell} />
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
               </TableRow>
@@ -456,31 +427,6 @@ export function DataTable<TData extends RowData>({
             </SelectContent>
           </Select>
         ))}
-        {groupable.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className={toolbarButton}>
-                <Layers3 className="w-4 h-4" />
-                {t('dataTable.groupBy')}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl">
-              {groupable.map((column) => (
-                <DropdownMenuCheckboxItem
-                  key={column.id}
-                  checked={grouping.includes(column.id)}
-                  onCheckedChange={(checked) =>
-                    setGrouping((current) =>
-                      checked ? [...current, column.id] : current.filter((id) => id !== column.id),
-                    )
-                  }
-                >
-                  {label(column.id)}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className={toolbarButton}>
