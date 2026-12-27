@@ -42,7 +42,7 @@ function MigrationsTable({ profileId }: Readonly<{ profileId: string | null }>) 
         accessorKey: 'file',
         header: t('databaseAdmin.migrations.file'),
         sortable: true,
-        className: 'w-[50%]',
+        className: 'w-[40%]',
         cell: ({ row }) => (
           <span className="block truncate font-mono text-xs">{row.original.file}</span>
         ),
@@ -66,7 +66,7 @@ function MigrationsTable({ profileId }: Readonly<{ profileId: string | null }>) 
         header: t('databaseAdmin.migrations.appliedAt'),
         sortable: true,
         cell: ({ row }) => (
-          <span className="text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {row.original.appliedAt ? new Date(row.original.appliedAt).toLocaleString() : '—'}
           </span>
         ),
