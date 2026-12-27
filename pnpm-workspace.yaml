@@ -27,3 +27,9 @@ overrides:
   # seroval via @clerk/tanstack-react-start's older TanStack Start); same major as before.
   fast-uri@3: ^3.1.9
   seroval: ^1.8.2
+  sharp: ^0.35.5
+  tar: ^8.1.10
+  minimatch@10: ^11.0.19
+  glob@13: ^14.0.6
+  postcss-selector-parser@6.0: ^6.1.6
+  '@esbuild-kit/core-utils>esbuild': ^0.28.2
