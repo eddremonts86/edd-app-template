@@ -39,6 +39,14 @@ async function recreateDatabase() {
   } finally {
     await admin.end({ timeout: 5 })
   }
+
+  // `drizzle-kit push` creates the trigram indexes but not the extension they need.
+  const db = postgres(databaseUrl, { max: 1, prepare: false })
+  try {
+    await db`CREATE EXTENSION IF NOT EXISTS pg_trgm`
+  } finally {
+    await db.end({ timeout: 5 })
+  }
 }
 
 function runMigrations() {

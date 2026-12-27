@@ -66,6 +66,9 @@ function previewStatement(stmt: string, max = 160): string {
  *   `__migrations`).
  * - Each migration file runs in its own transaction. A failure rolls back
  *   that file and aborts the run; previously applied files are kept.
+ * - A file starting with `-- migrate: no-transaction` runs statement by
+ *   statement instead (`CREATE INDEX CONCURRENTLY` requires it), so it must be
+ *   safe to run again.
  */
 export async function runMigrations(opts: {
   connectionUrl: string
@@ -133,12 +136,12 @@ export async function runMigrations(opts: {
       }
 
       try {
-        await sql.begin(async (tx) => {
+        const runStatements = async (run: (stmt: string) => PromiseLike<unknown>) => {
           for (let idx = 0; idx < statements.length; idx += 1) {
             const stmt = statements[idx]
             const stmtStart = Date.now()
             try {
-              await tx.unsafe(stmt)
+              await run(stmt)
               fileReport.statements.push({
                 index: idx,
                 total: statements.length,
@@ -159,8 +162,17 @@ export async function runMigrations(opts: {
               throw error
             }
           }
-          await tx`INSERT INTO __migrations (name) VALUES (${file})`
-        })
+        }
+
+        if (content.startsWith('-- migrate: no-transaction')) {
+          await runStatements((stmt) => sql.unsafe(stmt))
+          await sql`INSERT INTO __migrations (name) VALUES (${file})`
+        } else {
+          await sql.begin(async (tx) => {
+            await runStatements((stmt) => tx.unsafe(stmt))
+            await tx`INSERT INTO __migrations (name) VALUES (${file})`
+          })
+        }
         fileReport.appliedNow = true
         appliedCount += 1
       } catch (error) {
