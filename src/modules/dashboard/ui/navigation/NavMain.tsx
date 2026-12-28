@@ -1,5 +1,6 @@
 import { type Icon } from '@tabler/icons-react'
 import { Link, useLocation } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -23,6 +24,7 @@ export function NavMain({
     }[]
   }[]
 }) {
+  const { t } = useTranslation()
   const location = useLocation()
   const pathname = location.pathname
 
@@ -30,7 +32,9 @@ export function NavMain({
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.title}>
-          <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            {t(`sidebar.sections.${section.title.toLowerCase()}`, section.title)}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {section.items.map((item) => {

@@ -71,7 +71,7 @@
     }
   },
   "common": {
-    "loading": "Loading...",
+    "loading": "Cargando...",
     "loadingMore": "Cargando más...",
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -89,7 +89,7 @@
     "openMenu": "Abrir menú",
     "optional": "opcional",
     "pin": "Anclar",
-    "unpin": "Unpin",
+    "unpin": "Desfijar",
     "pinVisible": "Mantener visible",
     "stop": "Detener",
     "noResults": "No se encontraron resultados.",
@@ -105,17 +105,17 @@
     },
     "none": "Ninguno",
     "saving": "Guardando...",
-    "close": "Close",
+    "close": "Cerrar",
     "ping": "Ping",
     "ms": "ms",
-    "pinOpen": "Pin open",
-    "more": "More",
+    "pinOpen": "Fijar abierto",
+    "more": "Más",
     "datePicker": {
-      "placeholder": "Pick a date"
+      "placeholder": "Elige una fecha"
     },
     "auto": "Auto",
     "empty": {
-      "noResults": "No results found"
+      "noResults": "No se encontraron resultados"
     },
     "placeholders": {
       "url": "https://"
@@ -307,13 +307,13 @@
       },
       "rolePlaceholder": "Seleccionar rol",
       "avatarRandom": "Aleatorio",
-      "avatarPreview": "Avatar Preview",
-      "profileInfo": "Profile Information",
-      "profileInfoDesc": "Basic information about the user",
-      "accessPermissions": "Access Permissions",
-      "accessPermissionsDesc": "Role and access level settings",
-      "visualsCredentials": "Visuals & Credentials",
-      "visualsCredentialsDesc": "Avatar and login credentials",
+      "avatarPreview": "Vista previa del avatar",
+      "profileInfo": "Información del perfil",
+      "profileInfoDesc": "Datos básicos del usuario",
+      "accessPermissions": "Permisos de acceso",
+      "accessPermissionsDesc": "Rol y nivel de acceso",
+      "visualsCredentials": "Imagen y credenciales",
+      "visualsCredentialsDesc": "Avatar y credenciales de acceso",
       "avatarUrlPlaceholder": "https://example.com/avatar.jpg"
     },
     "table": {
@@ -404,7 +404,7 @@
       "empty": "No hay briefs sin leer por ahora.",
       "viewAll": "Abrir bandeja de contacto"
     },
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Volver al panel"
   },
   "sidebar": {
     "main": {
@@ -424,9 +424,13 @@
       "help": "Ayuda",
       "search": "Buscar"
     },
-    "title": "Sidebar",
-    "mobileDescription": "Displays the mobile sidebar.",
-    "toggle": "Toggle Sidebar"
+    "title": "Barra lateral",
+    "mobileDescription": "Muestra la barra lateral en el móvil.",
+    "toggle": "Mostrar u ocultar la barra lateral",
+    "sections": {
+      "core": "General",
+      "administration": "Administración"
+    }
   },
   "ai": {
     "search": {
@@ -476,19 +480,19 @@
       "previousDays": "Últimos 7 días",
       "older": "Más antiguos",
       "untitledConversation": "Nueva conversación",
-      "you": "You",
-      "aiAssistant": "AI Assistant",
-      "clickToPreviewImage": "Click to preview image",
-      "uploadedContent": "Uploaded content",
-      "user": "User",
-      "clearChat": "Clear Chat",
-      "settings": "Settings",
-      "fileDropZone": "File drop zone",
-      "uploadFiles": "Upload files",
-      "attachFile": "Attach file",
-      "closePreview": "Close preview",
-      "preview": "Preview",
-      "disclaimer": "AI can make mistakes. Verify important information.",
+      "you": "Tú",
+      "aiAssistant": "Asistente de IA",
+      "clickToPreviewImage": "Haz clic para ver la imagen",
+      "uploadedContent": "Contenido subido",
+      "user": "Usuario",
+      "clearChat": "Vaciar chat",
+      "settings": "Ajustes",
+      "fileDropZone": "Zona para soltar archivos",
+      "uploadFiles": "Subir archivos",
+      "attachFile": "Adjuntar archivo",
+      "closePreview": "Cerrar vista previa",
+      "preview": "Vista previa",
+      "disclaimer": "La IA puede equivocarse. Verifica la información importante.",
       "allChats": "Todos los chats",
       "data": "Datos:",
       "flow": "Flujo:",
@@ -671,8 +675,8 @@
       "amount": "Importe"
     },
     "acmeInc": "Acme Inc.",
-    "unpin": "Unpin",
-    "pinToRight": "Pin to right",
+    "unpin": "Desfijar",
+    "pinToRight": "Fijar a la derecha",
     "notifications": {
       "pending": "pendientes",
       "title": "Notificaciones",
@@ -1067,7 +1071,7 @@
       "description": "Selecciona tu idioma de visualización preferido. Los cambios se aplican inmediatamente."
     },
     "theme": {
-      "title": "Theme",
+      "title": "Tema",
       "description": "Elige tu esquema de color preferido para la interfaz.",
       "label": "Tema"
     },
@@ -1172,7 +1176,17 @@
           "anthropic": "Modelos Claude para empresa, centrados en seguridad, fiabilidad y contextos largos.",
           "minimax": "Modelos multimodales alojados por MiniMax, con API compatible con OpenAI y contextos largos."
         }
-      }
+      },
+      "modelCount": "{{count}} modelos",
+      "modelCount_one": "{{count}} modelo",
+      "modelCount_other": "{{count}} modelos",
+      "modelCount_zero": "Sin modelos"
+    },
+    "interface": {
+      "description": "Ajusta la visualización, el idioma de la aplicación y el tema de la interfaz."
+    },
+    "devTools": {
+      "description": "Controla las herramientas de desarrollo y depuración del entorno."
     }
   },
   "themeToggle": {
@@ -1524,5 +1538,13 @@
       "reset": "Restablecer",
       "title": "Gestionar widgets"
     }
+  },
+  "notifications": {
+    "empty": "No hay notificaciones"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "No encontramos la página que buscas. Puede que se haya eliminado, cambiado de nombre o que no exista.",
+    "backHome": "Volver al inicio"
   }
 }

@@ -10,7 +10,7 @@
     "signOut": "Log ud",
     "docs": "Dokumentation",
     "home": "Hjem",
-    "contact": "Support",
+    "contact": "Kontakt",
     "settings": "Indstillinger"
   },
   "auth": {
@@ -71,14 +71,14 @@
     }
   },
   "common": {
-    "loading": "Loading...",
+    "loading": "Indlæser...",
     "loadingMore": "Indlæser mere...",
     "save": "Gem",
     "cancel": "Annuller",
     "delete": "Slet",
     "edit": "Rediger",
     "search": "Søg",
-    "filter": "Filter",
+    "filter": "Filtrér",
     "actions": {
       "label": "Handlinger",
       "refresh": "Opdater",
@@ -101,21 +101,21 @@
       "description": "Der opstod en fejl under indlæsning af data. Prøv venligst igen."
     },
     "pin": "Fastgør",
-    "unpin": "Unpin",
+    "unpin": "Frigør",
     "pinVisible": "Pin synlig",
     "none": "Ingen",
     "saving": "Gemmer...",
-    "close": "Close",
+    "close": "Luk",
     "ping": "Ping",
     "ms": "ms",
-    "pinOpen": "Pin open",
-    "more": "More",
+    "pinOpen": "Fastgør åben",
+    "more": "Mere",
     "datePicker": {
-      "placeholder": "Pick a date"
+      "placeholder": "Vælg en dato"
     },
     "auto": "Auto",
     "empty": {
-      "noResults": "No results found"
+      "noResults": "Ingen resultater fundet"
     },
     "placeholders": {
       "url": "https://"
@@ -179,9 +179,13 @@
       "help": "Hjælp",
       "search": "Søg"
     },
-    "title": "Sidebar",
-    "mobileDescription": "Displays the mobile sidebar.",
-    "toggle": "Toggle Sidebar"
+    "title": "Sidepanel",
+    "mobileDescription": "Viser sidepanelet på mobil.",
+    "toggle": "Vis eller skjul sidepanelet",
+    "sections": {
+      "core": "Generelt",
+      "administration": "Administration"
+    }
   },
   "ai": {
     "search": {
@@ -231,19 +235,19 @@
       "welcome": "Hej! Hvordan kan jeg hjælpe dig i dag?",
       "clear": "Ryd chat",
       "stop": "Stop generering",
-      "you": "You",
-      "aiAssistant": "AI Assistant",
-      "clickToPreviewImage": "Click to preview image",
-      "uploadedContent": "Uploaded content",
-      "user": "User",
-      "clearChat": "Clear Chat",
-      "settings": "Settings",
-      "fileDropZone": "File drop zone",
-      "uploadFiles": "Upload files",
-      "attachFile": "Attach file",
-      "closePreview": "Close preview",
-      "preview": "Preview",
-      "disclaimer": "AI can make mistakes. Verify important information.",
+      "you": "Dig",
+      "aiAssistant": "AI-assistent",
+      "clickToPreviewImage": "Klik for at se billedet",
+      "uploadedContent": "Uploadet indhold",
+      "user": "Bruger",
+      "clearChat": "Ryd chat",
+      "settings": "Indstillinger",
+      "fileDropZone": "Område til at slippe filer",
+      "uploadFiles": "Upload filer",
+      "attachFile": "Vedhæft fil",
+      "closePreview": "Luk forhåndsvisning",
+      "preview": "Forhåndsvisning",
+      "disclaimer": "AI kan tage fejl. Tjek vigtige oplysninger.",
       "allChats": "Alle chats",
       "data": "Data:",
       "flow": "Flow:",
@@ -278,7 +282,7 @@
       "description": "Vælg dit foretrukne visningssprog. Ændringer træder i kraft med det samme."
     },
     "theme": {
-      "title": "Theme",
+      "title": "Tema",
       "description": "Vælg dit foretrukne farveskema til grænsefladen.",
       "label": "Tema"
     },
@@ -383,11 +387,21 @@
           "anthropic": "Claude-modeller til virksomheder med fokus på sikkerhed, pålidelighed og lange kontekster.",
           "minimax": "Multimodale modeller hostet af MiniMax med OpenAI-kompatibelt API og lange kontekster."
         }
-      }
+      },
+      "modelCount": "{{count}} modeller",
+      "modelCount_one": "{{count}} model",
+      "modelCount_other": "{{count}} modeller",
+      "modelCount_zero": "Ingen modeller"
     },
     "socialLinks": {
       "title": "Sociale Links",
       "subtitle": "Konfigurer links til sociale medier vist i sidefoden."
+    },
+    "interface": {
+      "description": "Tilpas visning, applikationens sprog og grænsefladens tema."
+    },
+    "devTools": {
+      "description": "Styr udviklerværktøjer og fejlfinding i miljøet."
     }
   },
   "dashboard": {
@@ -516,8 +530,8 @@
       "description": "Opgavefordeling på tværs af teammedlemmer."
     },
     "acmeInc": "Acme Inc.",
-    "unpin": "Unpin",
-    "pinToRight": "Pin to right",
+    "unpin": "Frigør",
+    "pinToRight": "Fastgør til højre",
     "notifications": {
       "pending": "afventer",
       "title": "Notifikationer",
@@ -814,13 +828,13 @@
         }
       },
       "generateAvatar": "Generer avatar",
-      "avatarPreview": "Avatar Preview",
-      "profileInfo": "Profile Information",
-      "profileInfoDesc": "Basic information about the user",
-      "accessPermissions": "Access Permissions",
-      "accessPermissionsDesc": "Role and access level settings",
-      "visualsCredentials": "Visuals & Credentials",
-      "visualsCredentialsDesc": "Avatar and login credentials",
+      "avatarPreview": "Forhåndsvisning af avatar",
+      "profileInfo": "Profiloplysninger",
+      "profileInfoDesc": "Grundlæggende oplysninger om brugeren",
+      "accessPermissions": "Adgangsrettigheder",
+      "accessPermissionsDesc": "Rolle og adgangsniveau",
+      "visualsCredentials": "Udseende og loginoplysninger",
+      "visualsCredentialsDesc": "Avatar og loginoplysninger",
       "avatarUrlPlaceholder": "https://example.com/avatar.jpg"
     },
     "table": {
@@ -915,7 +929,7 @@
       "empty": "Ingen ulæste henvendelser lige nu.",
       "viewAll": "Åbn kontaktindbakke"
     },
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Tilbage til oversigten"
   },
   "transactions": {
     "title": "Transaktioner",
@@ -1524,5 +1538,13 @@
       "reset": "Nulstil",
       "title": "Administrér widgets"
     }
+  },
+  "notifications": {
+    "empty": "Ingen notifikationer"
+  },
+  "notFound": {
+    "title": "Siden blev ikke fundet",
+    "description": "Vi kunne ikke finde den side, du leder efter. Den kan være fjernet, omdøbt, eller den findes ikke.",
+    "backHome": "Tilbage til forsiden"
   }
 }

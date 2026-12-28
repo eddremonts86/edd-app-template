@@ -267,7 +267,7 @@ function ProviderStatusCard({
 
       <div className="mt-auto w-full pt-3 border-t border-border/50 space-y-2">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium">
-          <span>{status?.modelCount ? `${status.modelCount} models` : 'No models'}</span>
+          <span>{t('settings.ai.modelCount', { count: status?.modelCount ?? 0 })}</span>
           {status?.message && !isAvailable && (
             <span
               className="text-red-700 dark:text-red-400 max-w-28 truncate"

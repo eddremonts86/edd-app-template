@@ -75,7 +75,7 @@ export function NotificationBell() {
         <DropdownMenuSeparator />
         {unreadItems.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-            No notifications
+            {t('notifications.empty')}
           </div>
         ) : (
           <div className="max-h-112 space-y-1 overflow-auto p-2">

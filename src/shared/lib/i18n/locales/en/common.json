@@ -181,7 +181,11 @@
     },
     "title": "Sidebar",
     "mobileDescription": "Displays the mobile sidebar.",
-    "toggle": "Toggle Sidebar"
+    "toggle": "Toggle Sidebar",
+    "sections": {
+      "core": "Core",
+      "administration": "Administration"
+    }
   },
   "ai": {
     "search": {
@@ -383,11 +387,21 @@
           "anthropic": "Enterprise-grade Claude models focused on safety, reliability, and large context windows.",
           "minimax": "Hosted multimodal models from MiniMax with OpenAI-compatible API and large context windows."
         }
-      }
+      },
+      "modelCount": "{{count}} models",
+      "modelCount_one": "{{count}} model",
+      "modelCount_other": "{{count}} models",
+      "modelCount_zero": "No models"
     },
     "socialLinks": {
       "title": "Social Links",
       "subtitle": "Configure social media links shown in the footer."
+    },
+    "interface": {
+      "description": "Adjust global display properties, application language, and user interface themes."
+    },
+    "devTools": {
+      "description": "Control developer tools and debugging utilities inside the environment."
     }
   },
   "dashboard": {
@@ -1524,5 +1538,13 @@
       "reset": "Reset",
       "title": "Manage Widgets"
     }
+  },
+  "notifications": {
+    "empty": "No notifications"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "Sorry, we couldn't find the page you're looking for. It might have been removed, renamed, or doesn't exist.",
+    "backHome": "Back to Home"
   }
 }
