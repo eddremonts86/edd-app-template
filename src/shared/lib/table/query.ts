@@ -9,6 +9,14 @@ export const COUNT_CAP = 10_000
 export const formatCount = (total: number, locale?: string) =>
   total > COUNT_CAP ? `${COUNT_CAP.toLocaleString(locale)}+` : String(total)
 
+/**
+ * The `ILIKE` patterns of a server-paged search, the same on the server and in the browser. Trigram
+ * indexes need three characters, so a shorter term only matches where a word starts: after a space
+ * or at the start of the field. The browser reads the term back from the first pattern.
+ */
+export const searchPatterns = (term: string): string[] =>
+  term.length < 3 ? [`% ${term}%`, `${term}%`] : [`%${term}%`]
+
 /** What a server-paged table asks for. Each server function adds its own `sort` and `filters`. */
 export const tableQuerySchema = z.object({
   search: z.string().max(200).optional(),

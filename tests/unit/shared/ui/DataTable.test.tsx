@@ -1,3 +1,4 @@
+import { createLiveQueryCollection } from '@tanstack/react-db'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, people, renderTable } from './table-harness'
@@ -69,6 +70,32 @@ function captureDownloads() {
     return (await blobs.pop()!.text()).split('\n')
   }
 }
+
+// The browser also holds rows the server would not return for a short term: it has to match alike.
+describe('a short search', () => {
+  const rows = () => {
+    const names = ['Anna Hansen', 'Bo Than', 'Hans Bo']
+    return people(3).map((person, index) => ({ ...person, name: names[index] }))
+  }
+
+  it.each([
+    ['local list', () => ({ rows: rows() }), ['Anna Hansen', 'Bo Than', 'Hans Bo']],
+    ['server-paged list', () => ({ server: fakeServer(rows()) }), ['Anna Hansen', 'Hans Bo']],
+  ])('in a %s', async (_name, source, expected) => {
+    const { collection } = renderTable(source())
+    await loaded()
+    // Another view holds every row, as rows loaded earlier stay in the collection.
+    await createLiveQueryCollection((q) =>
+      q
+        .from({ row: collection })
+        .orderBy(({ row }) => row.name)
+        .limit(50),
+    ).preload()
+
+    search('ha')
+    await waitFor(() => expect(names()).toEqual(expected), { timeout: 3000 })
+  })
+})
 
 // The same behaviour is expected of a list held in the browser and of a server-paged one.
 describe.each([

@@ -1,11 +1,11 @@
-import { gt } from '@tanstack/db'
+import { gt, ilike, or } from '@tanstack/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it, vi } from 'vitest'
 import { csvResponse } from '@/shared/lib/db/csv-response'
 import { poolOptions } from '@/shared/lib/db/index'
 import { users } from '@/shared/lib/db/schema'
-import { keyset } from '@/shared/lib/db/table-query'
-import { COUNT_CAP, formatCount } from '@/shared/lib/table/query'
+import { keyset, searchCondition } from '@/shared/lib/db/table-query'
+import { COUNT_CAP, formatCount, searchPatterns } from '@/shared/lib/table/query'
 import { fetchInPages, toTableQuery } from '@/shared/ui/tables/collections'
 
 const render = (chunk: Parameters<PgDialect['sqlToQuery']>[0]) => new PgDialect().sqlToQuery(chunk)
@@ -29,6 +29,26 @@ describe('keyset paging', () => {
 
   it('has no condition for the first page', () => {
     expect(keyset(users.name, users.id).after(undefined, 'asc')).toBeUndefined()
+  })
+})
+
+describe('search terms', () => {
+  it('matches anywhere from three letters, and only word starts below', () => {
+    expect(searchPatterns('ann')).toEqual(['%ann%'])
+    expect(searchPatterns('an')).toEqual(['% an%', 'an%'])
+    expect(searchPatterns('a')).toEqual(['% a%', 'a%'])
+  })
+
+  it('asks every column for every pattern', () => {
+    const { params } = render(searchCondition([users.name, users.email], 'an')!)
+    expect(params).toEqual(['% an%', 'an%', '% an%', 'an%'])
+  })
+
+  it.each(['an', 'ann'])('is read back from what the browser asks for: %s', (term) => {
+    const ref = { type: 'ref', path: ['name'] } as never
+    const [first, second = first] = searchPatterns(term).map((pattern) => ilike(ref, pattern))
+    const query = toTableQuery({ where: or(first, second) }, { sort: 'name', direction: 'asc' })
+    expect(query?.search).toBe(term)
   })
 })
 

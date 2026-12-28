@@ -42,7 +42,8 @@ export function toTableQuery(
           ? { filters: {}, tieProbe: true }
           : { filters: { [field[0]]: String(value) } },
       ilike: (_field: string[], pattern: string): Where => ({
-        search: pattern.slice(1, -1),
+        // `%term%`, or `% term%` for a short term: see `searchPatterns`.
+        search: pattern.slice(1, -1).trimStart(),
         filters: {},
       }),
     },

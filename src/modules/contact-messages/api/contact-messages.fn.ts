@@ -6,7 +6,7 @@ import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authUsers, contactMessages, notifications, users } from '@/shared/lib/db/schema'
-import { cappedCount, keyset } from '@/shared/lib/db/table-query'
+import { cappedCount, keyset, searchCondition } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
 
@@ -167,8 +167,9 @@ export async function listContactMessages(
 
   const conditions = []
   if (search?.trim()) {
-    const term = `%${search.trim()}%`
-    conditions.push(or(ilike(contactMessages.email, term), ilike(contactMessages.message, term)))
+    conditions.push(
+      searchCondition([contactMessages.email, contactMessages.message], search.trim()),
+    )
   }
   if (filters.status) conditions.push(eq(contactMessages.status, filters.status))
   if (filters.projectType) {

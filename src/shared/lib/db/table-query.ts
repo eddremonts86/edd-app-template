@@ -1,6 +1,6 @@
-import { type SQL, asc, count, desc, sql } from 'drizzle-orm'
+import { type SQL, asc, count, desc, ilike, or, sql } from 'drizzle-orm'
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
-import { COUNT_CAP } from '../table/query'
+import { COUNT_CAP, searchPatterns } from '../table/query'
 import type { loadDb } from './load'
 
 /**
@@ -23,6 +23,11 @@ export function textOrder(column: AnyPgColumn): SQL {
 /** Ids break ties, byte by byte like the rest of the key. */
 export function idOrder(id: AnyPgColumn): SQL {
   return sql`(${id} collate "C")`
+}
+
+/** Rows where any of the columns matches the search term. */
+export function searchCondition(columns: AnyPgColumn[], term: string): SQL | undefined {
+  return or(...columns.flatMap((column) => searchPatterns(term).map((p) => ilike(column, p))))
 }
 
 /**

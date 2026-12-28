@@ -4,7 +4,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import * as React from 'react'
-import type { TableQuery } from '@/shared/lib/table/query'
+import { searchPatterns, type TableQuery } from '@/shared/lib/table/query'
 import { MAX_LOADED_ROWS, SEARCH_DEBOUNCE_MS, TABLE_PAGE_SIZE } from './constants'
 
 export interface TableSort {
@@ -110,8 +110,10 @@ export function useTableData<TRow extends object>({
     let query = q.from({ row: collection as unknown as Collection<object, string | number> })
     if (search) {
       query = query.where(({ row }) => {
-        const [first, second, ...rest] = searchFields.map((name) =>
-          ilike(field(row, name), `%${search}%`),
+        // A server-paged table has to match as the server does.
+        const patterns = remote ? searchPatterns(search) : [`%${search}%`]
+        const [first, second, ...rest] = searchFields.flatMap((name) =>
+          patterns.map((pattern) => ilike(field(row, name), pattern)),
         )
         return second ? or(first, second, ...rest) : first
       })

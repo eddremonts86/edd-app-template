@@ -1,12 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
-import { and, eq, ilike, or } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
-import { cappedCount, keyset } from '@/shared/lib/db/table-query'
+import { cappedCount, keyset, searchCondition } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
@@ -147,9 +147,7 @@ export async function listUsers(query: UserListQuery): Promise<UserListResponse>
 
   const conditions = []
   if (search?.trim()) {
-    conditions.push(
-      or(ilike(users.name, `%${search.trim()}%`), ilike(users.email, `%${search.trim()}%`)),
-    )
+    conditions.push(searchCondition([users.name, users.email], search.trim()))
   }
   if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
   if (filters.provider) conditions.push(eq(users.provider, filters.provider))

@@ -46,12 +46,19 @@ const DEFAULT_SORT = { column: 'name', direction: 'asc' } as const
 /** A server over an in-memory list, answering the way the server functions do. */
 export function fakeServer(rows: Person[]) {
   const data = [...rows]
+  // Below three letters the real server only matches where a word starts.
+  const matches = (name: string, search = '') => {
+    const term = search.toLowerCase()
+    return term.length < 3
+      ? ` ${name.toLowerCase()}`.includes(term && ` ${term}`)
+      : name.toLowerCase().includes(term)
+  }
   const fetchPage = vi.fn(async (query: TableQuery) => {
     const sort = (query.sort ?? 'name') as 'name' | 'team'
     const key = (row: Person, column: 'name' | 'team') =>
       `${row[column].toLowerCase()}\u0001${row.id}`
     const matching = data
-      .filter((row) => !query.search || row.name.toLowerCase().includes(query.search.toLowerCase()))
+      .filter((row) => matches(row.name, query.search))
       .filter((row) => !query.filters.team || row.team === query.filters.team)
       .sort((a, b) => (key(a, sort) < key(b, sort) ? -1 : 1))
     if (query.direction === 'desc') matching.reverse()
