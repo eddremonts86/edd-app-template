@@ -44,6 +44,9 @@ vi.mock('@/modules/ai/rag/context', async () => {
 vi.mock('@/modules/ai/rag/retrieval', () => ({
   retrieveContext: vi.fn().mockResolvedValue(''),
 }))
+vi.mock('@/shared/lib/auth/server', () => ({
+  requireAuthUser: vi.fn().mockResolvedValue({ userId: 'user-1' }),
+}))
 vi.mock('@/modules/ai/audit', () => ({
   logAudit: vi.fn().mockResolvedValue(undefined),
 }))

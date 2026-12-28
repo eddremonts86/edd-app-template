@@ -14,27 +14,15 @@ import {
   type AppRoleKey,
 } from '../model/permissions'
 import type { User as UserType } from '../model/types'
-import { getCurrentAppUser } from './current-user.server'
-
-const ADMIN_FALLBACK_IDENTIFIERS = ['edd_admin', 'edd_remonts']
+import { getSessionIdentity, getCurrentAppUser } from './current-user.server'
 
 type UserProvider = NonNullable<UserType['provider']>
 const toProvider = (value: string | null | undefined): UserProvider =>
   (value as UserProvider) ?? 'local'
 
-function hasAdminFallbackIdentifier(values: Array<string | null | undefined>): boolean {
-  const normalized = values
-    .filter((value): value is string => Boolean(value))
-    .join(' ')
-    .toLowerCase()
-
-  return ADMIN_FALLBACK_IDENTIFIERS.some((identifier) => normalized.includes(identifier))
-}
-
 function resolveRoleKey(
   appRole: string | null | undefined,
   authRole: string | null | undefined,
-  fallbackValues: Array<string | null | undefined> = [],
 ): AppRoleKey {
   // 1) Explicit value in users table is the source of truth
   if (appRole === 'super_admin') return 'super_admin'
@@ -44,8 +32,6 @@ function resolveRoleKey(
   if (authRole === 'super_admin') return 'super_admin'
   if (authRole === 'admin') return 'admin'
   if (authRole === 'user') return 'user'
-  // 3) Last-resort identifier heuristic (legacy seed accounts)
-  if (hasAdminFallbackIdentifier(fallbackValues)) return 'admin'
   return 'user'
 }
 
@@ -163,7 +149,7 @@ export const getUsersFn = createServerFn({ method: 'GET' })
       avatar: user.avatar,
       authUserId: user.authUserId,
       provider: toProvider(user.provider),
-      roleKey: resolveRoleKey(user.role, authRole, [user.name, user.email, user.authUserId]),
+      roleKey: resolveRoleKey(user.role, authRole),
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString(),
     }))
@@ -197,11 +183,7 @@ export const getUserByIdFn = createServerFn({ method: 'GET' })
       avatar: result.user.avatar,
       authUserId: result.user.authUserId,
       provider: toProvider(result.user.provider),
-      roleKey: resolveRoleKey(result.user.role, result.authRole, [
-        result.user.name,
-        result.user.email,
-        result.user.authUserId,
-      ]),
+      roleKey: resolveRoleKey(result.user.role, result.authRole),
       createdAt: result.user.createdAt.toISOString(),
       updatedAt: result.user.updatedAt.toISOString(),
     }
@@ -287,7 +269,7 @@ export const createUserFn = createServerFn({ method: 'POST' })
       avatar: u.avatar,
       authUserId: u.authUserId,
       provider: toProvider(u.provider),
-      roleKey: resolveRoleKey(u.role, null, [u.name, u.email, u.authUserId]),
+      roleKey: resolveRoleKey(u.role, null),
       createdAt: u.createdAt.toISOString(),
       updatedAt: u.updatedAt.toISOString(),
     }
@@ -315,11 +297,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
         .where(eq(users.id, id))
         .limit(1)
       if (!targetRow) forbidden('Target user not found')
-      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole, [
-        targetRow.user.name,
-        targetRow.user.email,
-        targetRow.user.authUserId,
-      ])
+      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole)
       if (!canAssignRole(actorRole, targetRole, updates.roleKey)) {
         forbidden('Insufficient privileges to change this role')
       }
@@ -379,7 +357,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
       avatar: u.avatar,
       authUserId: u.authUserId,
       provider: toProvider(u.provider),
-      roleKey: resolveRoleKey(u.role, null, [u.name, u.email, u.authUserId]),
+      roleKey: resolveRoleKey(u.role, null),
       createdAt: u.createdAt.toISOString(),
       updatedAt: u.updatedAt.toISOString(),
     }
@@ -405,11 +383,7 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
       .where(eq(users.id, id))
       .limit(1)
     if (targetRow) {
-      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole, [
-        targetRow.user.name,
-        targetRow.user.email,
-        targetRow.user.authUserId,
-      ])
+      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole)
       if (!canDeleteUser(actorRole, targetRole)) {
         forbidden('Insufficient privileges to delete this user')
       }
@@ -424,16 +398,9 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
-  .validator(
-    z.object({
-      provider: z.enum(['better-auth', 'clerk']),
-      providerUserId: z.string(),
-      name: z.string(),
-      email: z.string().email(),
-      avatar: z.string().nullable().optional(),
-    }),
-  )
-  .handler(async ({ data }): Promise<UserType> => {
+  .validator(z.object({ name: z.string(), avatar: z.string().nullable().optional() }))
+  .handler(async ({ data: profile }): Promise<UserType> => {
+    const data = { ...profile, ...(await getSessionIdentity()) }
     const db = await loadDb()
 
     // Try to find existing user by authUserId
@@ -455,7 +422,7 @@ export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
         avatar: byAuth.avatar,
         authUserId: byAuth.authUserId,
         provider: toProvider(byAuth.provider),
-        roleKey: resolveRoleKey(byAuth.role, null, [byAuth.name, byAuth.email, byAuth.authUserId]),
+        roleKey: resolveRoleKey(byAuth.role, null),
         createdAt: byAuth.createdAt.toISOString(),
         updatedAt: byAuth.updatedAt.toISOString(),
       }
@@ -477,11 +444,7 @@ export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
           avatar: byEmail.avatar,
           authUserId: data.providerUserId,
           provider: data.provider,
-          roleKey: resolveRoleKey(byEmail.role, null, [
-            byEmail.name,
-            byEmail.email,
-            data.providerUserId,
-          ]),
+          roleKey: resolveRoleKey(byEmail.role, null),
           createdAt: byEmail.createdAt.toISOString(),
           updatedAt: byEmail.updatedAt.toISOString(),
         }
@@ -508,7 +471,7 @@ export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
       avatar: u.avatar,
       authUserId: u.authUserId,
       provider: toProvider(u.provider),
-      roleKey: resolveRoleKey(u.role, null, [u.name, u.email, u.authUserId]),
+      roleKey: resolveRoleKey(u.role, null),
       createdAt: u.createdAt.toISOString(),
       updatedAt: u.updatedAt.toISOString(),
     }
