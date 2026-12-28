@@ -1,4 +1,3 @@
-import { IconInnerShadowTop } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Navigation, Pin, PinOff, Search, WifiOff, X } from 'lucide-react'
 import * as React from 'react'
@@ -28,6 +27,7 @@ import { getSidebarNavigation } from '@/modules'
 import { useAiSearch } from '@/modules/ai'
 import { AiChatSurface, createChatConfig, welcomeTexts } from '@/modules/ai/chat'
 import { useCurrentUser } from '@/modules/users'
+import { AppLogo } from '@/shared/ui/brand/AppLogo'
 import { cn } from '@/shared/lib/utils'
 import { NavMain } from './NavMain'
 import { NavSecondary } from './NavSecondary'
@@ -114,8 +114,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={<a href="/" />}
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <IconInnerShadowTop className="size-5!" />
-              <span className="text-base font-semibold">{t('dashboard.acmeInc', 'Acme Inc.')}</span>
+              <AppLogo className="size-5!" />
+              <span className="text-base font-semibold">{t('app.brand')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
