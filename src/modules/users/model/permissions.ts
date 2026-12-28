@@ -74,6 +74,11 @@ export function canDeleteUser(actor: AppRoleKey, target: AppRoleKey): boolean {
   return true
 }
 
+/** Can the actor change `target`'s account at all: name, email, password or role? */
+export function canEditUser(actor: AppRoleKey, target: AppRoleKey): boolean {
+  return canDeleteUser(actor, target)
+}
+
 export function roleRank(roleKey: AppRoleKey): number {
   return ROLE_RANK[roleKey]
 }
