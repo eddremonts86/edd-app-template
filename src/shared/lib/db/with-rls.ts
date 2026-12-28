@@ -11,7 +11,8 @@ export async function withRls<T>(userId: string | null, run: (tx: DbTx) => Promi
   const db = await loadDb()
 
   return db.transaction(async (tx) => {
-    await tx.execute(sql`set local app.current_user_id = ${userId ?? ''}`)
+    // SET takes no bind parameters; set_config does, and `true` keeps it to this transaction.
+    await tx.execute(sql`select set_config('app.current_user_id', ${userId ?? ''}, true)`)
     return run(tx as DbTx)
   })
 }
