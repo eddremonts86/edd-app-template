@@ -189,23 +189,34 @@ export function AiLanguageAudit() {
     },
   })
 
+  const localeOptions = [
+    { value: 'auto', label: t('common.autoOs', 'Auto (OS Detected)') },
+    { value: 'en', label: t('common.langEnglish', 'English (en)') },
+    { value: 'es', label: t('common.langSpanish', 'Spanish (es)') },
+    { value: 'dk', label: t('common.langDanish', 'Danish (dk)') },
+  ]
+
   const actions = (
     <>
       <Label htmlFor="force-locale" className="whitespace-nowrap text-xs text-muted-foreground">
         {t('aiLanguageAudit.forceLanguage')}
       </Label>
       <Select
+        items={localeOptions}
         value={settings?.forceLocale || 'auto'}
-        onValueChange={(val) => mutation.mutate({ forceLocale: val === 'auto' ? undefined : val })}
+        onValueChange={(val) =>
+          val && mutation.mutate({ forceLocale: val === 'auto' ? undefined : val })
+        }
       >
         <SelectTrigger id="force-locale" className="w-auto min-w-44">
-          <SelectValue placeholder={t('common.auto', 'Auto')} />
+          <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">
-          <SelectItem value="auto">{t('common.autoOs', 'Auto (OS Detected)')}</SelectItem>
-          <SelectItem value="en">{t('common.langEnglish', 'English (en)')}</SelectItem>
-          <SelectItem value="es">{t('common.langSpanish', 'Spanish (es)')}</SelectItem>
-          <SelectItem value="dk">{t('common.langDanish', 'Danish (dk)')}</SelectItem>
+          {localeOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
       {/* `type="button"`: the Logs tab sits inside the AI configuration form. */}

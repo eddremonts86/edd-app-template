@@ -147,8 +147,8 @@ export function SelectField({
         {label}
       </FieldLabel>
       <Select
+        items={options}
         value={String(value || (options[0]?.value ?? ''))}
-        // Radix can report '' while the options of a new value are not there yet.
         onValueChange={(next) => next && (onValueChange ?? field.handleChange)(next)}
         disabled={disabled}
       >

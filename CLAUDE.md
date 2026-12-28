@@ -28,7 +28,7 @@ Always read SPEC.md and the relevant `docs/` page before changing behavior — t
 - **DB:** PostgreSQL via Drizzle ORM (`drizzle/` for migrations).
 - **Auth:** Better Auth + Clerk (dual mode). See [`docs/auth/flow-audit.md`](docs/auth/flow-audit.md).
 - **AI:** Custom multi-provider client (OpenAI, Anthropic, Ollama, LM Studio, llama.cpp) + RAG via ChromaDB. See [`docs/ai/architecture.md`](docs/ai/architecture.md).
-- **UI:** Tailwind v4 + shadcn/ui + Radix.
+- **UI:** Tailwind v4 + shadcn/ui on **Base UI** (`@base-ui/react`). No Radix; see Conventions.
 - **i18n:** i18next with EN + ES + DK.
 - **Testing:** Vitest (unit, via `vp test`) + Playwright (E2E).
 - **Toolchain:** [Vite+](https://viteplus.dev) (`vp`): dev, build, test, Oxlint, Oxfmt, script runner (`vpx`) and Git hooks. Lint, format and staged rules live in `vite.config.ts`. The version is pinned in `pnpm-workspace.yaml`; newer releases bundle Vite 8.4, which grew the entry chunk from 0.5 to 2.6 MB, so measure `pnpm build` before raising it.
@@ -94,6 +94,12 @@ The Vite+ hook in `.vite-hooks/pre-commit` runs `vp staged` (`vp check --fix` on
 - **Env access via the typed config object** — never `process.env.X` directly in components.
 - **Third-party integrations** follow [`docs/architecture/integration-conventions.md`](docs/architecture/integration-conventions.md) — absent is a supported state, modules own their tables and translations, and no vendor type escapes the module.
 - **Server functions** go in `module/server/` or `module/api/`, never mixed with UI.
+- **UI primitives are shadcn on Base UI.** Take components from `src/components/ui/` or add them with `pnpm dlx shadcn add` (`components.json` uses a `base-*` style). Never add `radix-ui`, `@radix-ui/*` or a component built on them; `tests/unit/shared/ui-base.test.ts` fails if one appears.
+  - For a component that neither `src/components/ui/` nor the shadcn registry has, build on [ui-sdk](https://ui-sdk.dev) (`@ui-sdk/react`, `@ui-sdk/core`), styled with the project's tokens. Never hand-write keyboard, focus or ARIA behavior. It is a beta and not installed yet: add it with the first component that needs it, pinned to an exact version.
+  - Change a part's element with `render`, not `asChild`.
+  - A link that looks like a button is a link with `buttonVariants()`, not `<Button render={<a />}>`, which would announce it as a button.
+  - `Button` defaults to `type="button"`; submit buttons set `type="submit"`.
+  - `Select` needs `items` for its value to show the label, and `DropdownMenuLabel` must sit inside a `DropdownMenuGroup`.
 
 ---
 

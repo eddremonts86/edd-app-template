@@ -4,7 +4,7 @@
 
 **Mode:** Light + Dark (system-preference, manual toggle via `useSettings`).  
 **Framework:** Tailwind CSS v4 with OKLCH CSS custom properties. All color tokens map from `--color-*` Tailwind aliases to CSS vars.  
-**Component library:** Shadcn UI (Radix UI primitives). Source of truth for all interactive components — do NOT edit files under `src/components/ui/`.  
+**Component library:** shadcn/ui on Base UI (`@base-ui/react`), never Radix; [ui-sdk](https://ui-sdk.dev) for what shadcn does not have. Source of truth for all interactive components — do NOT edit files under `src/components/ui/`.  
 **Border radius base:** `1.25rem` (`--radius`). Derived: sm `calc(var(--radius) - 4px)`, md `calc(var(--radius) - 2px)`, xl `calc(var(--radius) + 4px)`, 2xl `calc(var(--radius) + 8px)`.
 
 ---
@@ -119,7 +119,7 @@ All from Shadcn UI at `src/components/ui/`. Key patterns:
 - **Select / Combobox** — Always pair with `Field` + `FieldLabel` from form helpers.
 - **Toast** — Used for all success/error feedback, and for confirming **reversible** actions via the `toast.error` + action button pattern. Never `window.confirm()`.
 - **AlertDialog** — Required for **irreversible** actions (deleting a user, dropping data). A toast is the wrong instrument here: it is transient, anchored far from the control that triggered it, styled identically to a failure, and moves no focus, so keyboard and screen-reader users never receive it. An irreversible confirmation must name the specific record it will destroy, open with Cancel focused, and disable the destructive action when the target would lock the operator out (e.g. deleting your own account).
-- **Collapsible** — From `radix-ui` directly: `import { Collapsible as CollapsiblePrimitive } from 'radix-ui'`.
+- **Collapsible** — `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` from `@/components/ui/collapsible`.
 - **Switch** — Toggles for boolean settings. Always labeled.
 
 ---
@@ -130,7 +130,7 @@ Tailwind animate plugin (`tailwindcss-animate`) + custom keyframes:
 
 - `animate-fade-in` / `animate-fade-out` — `0.2s ease-out`
 - `animate-slide-in` / `animate-slide-out` — `translateY(-10px)` to `0`, `0.2s ease-out`
-- `animate-accordion-down/up` — height collapse via `--radix-accordion-content-height`
+- `animate-accordion-down/up` — height collapse via `--accordion-panel-height`
 
 **Conventions:**
 

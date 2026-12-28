@@ -670,10 +670,6 @@ export function AiConfigForm() {
   }
 
   const handleProviderChange = (provider: AiProvider) => {
-    // Radix Select can fire onValueChange('') when the controlled value
-    // changes to a value whose SelectItem is not yet registered (closed
-    // dropdown). Ignore the spurious empty event so it doesn't wipe the form.
-    if (!provider) return
     const nextConfig = resolveProviderConfig(provider)
 
     form.setFieldValue('provider', nextConfig.provider)
@@ -766,21 +762,21 @@ export function AiConfigForm() {
         >
           <TabsTrigger
             value="status"
-            className="rounded-none shadow-none bg-transparent data-[state=active]:shadow-none data-[state=active]:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
           >
             <IconWorldCheck className="size-4" />
             {t('settings.ai.sections.status')}
           </TabsTrigger>
           <TabsTrigger
             value="configurations"
-            className="rounded-none shadow-none bg-transparent data-[state=active]:shadow-none data-[state=active]:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
           >
             <IconSettings className="size-4" />
             {t('settings.ai.sections.configurations') || 'Configurations'}
           </TabsTrigger>
           <TabsTrigger
             value="logs"
-            className="rounded-none shadow-none bg-transparent data-[state=active]:shadow-none data-[state=active]:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
           >
             <IconFileText className="size-4" />
             {t('settings.ai.sections.logs') || 'Logs'}
@@ -1173,10 +1169,7 @@ export function AiConfigForm() {
           </div>
         </TabsContent>
 
-        <TabsContent
-          value="logs"
-          className="mt-0 min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
-        >
+        <TabsContent value="logs" className="mt-0 min-h-0 flex flex-1 flex-col">
           <AiLanguageAudit />
         </TabsContent>
       </Tabs>

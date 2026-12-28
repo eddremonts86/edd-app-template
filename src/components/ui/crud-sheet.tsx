@@ -4,7 +4,13 @@ import { Pin, WifiOff, X } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import {
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  useSheetLock,
+} from '@/components/ui/sheet'
 import { cn } from '@/shared/lib/utils'
 
 function useSheetPing(enabled = true) {
@@ -79,13 +85,12 @@ export function CrudSheetContent({
   ...props
 }: React.ComponentProps<typeof SheetContent> & { pinnable?: boolean }) {
   const [pinned, setPinned] = React.useState(false)
+  useSheetLock(pinned)
 
   return (
     <CrudPinContext.Provider value={{ pinned, onPinToggle: () => setPinned((p) => !p), pinnable }}>
       <SheetContent
         showCloseButton={false}
-        onInteractOutside={pinned ? (e) => e.preventDefault() : undefined}
-        onEscapeKeyDown={pinned ? (e) => e.preventDefault() : undefined}
         className={cn(
           'sm:max-w-[560px] border-l border-border/40 backdrop-blur-3xl bg-background/80 flex flex-col p-0',
           className,

@@ -39,11 +39,9 @@ export function CreateCategorySheet() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button size="sm">
-          <IconPlus className="size-4 mr-2" />
-          {t('category.actions.create')}
-        </Button>
+      <SheetTrigger render={<Button size="sm" />}>
+        <IconPlus className="size-4 mr-2" />
+        {t('category.actions.create')}
       </SheetTrigger>
       <CrudSheetContent>
         <CrudSheetHeader

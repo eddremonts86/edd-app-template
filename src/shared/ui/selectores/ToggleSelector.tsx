@@ -18,10 +18,10 @@ export function ToggleSelector({ items, value, onChange }: ToggleSelectorProps) 
   return (
     <div className="inline-flex rounded-lg border border-border bg-muted/30 p-1">
       <ToggleGroup
-        type="single"
-        value={value}
-        onValueChange={(v) => {
-          if (v) onChange(v)
+        value={[value]}
+        onValueChange={([next]) => {
+          // Pressing the active item would empty the group; keep one selected.
+          if (next) onChange(next)
         }}
         className="justify-start"
       >
