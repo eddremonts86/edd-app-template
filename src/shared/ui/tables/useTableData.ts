@@ -1,5 +1,5 @@
 import type { Collection, InitialQueryBuilder } from '@tanstack/react-db'
-import { eq, ilike, or, useLiveInfiniteQuery, useLiveQuery } from '@tanstack/react-db'
+import { eq, ilike, lower, or, useLiveInfiniteQuery, useLiveQuery } from '@tanstack/react-db'
 import type { QueryKey } from '@tanstack/react-query'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
@@ -140,9 +140,11 @@ export function useTableData<TRow extends object>({
     let query = q.from({ row: collection as unknown as Collection<object, string | number> })
     if (search) {
       query = query.where(({ row }) => {
-        const patterns = searchPatterns(search, searchMode)
+        const match = resolveMatch(search, searchMode)
         const [first, second, ...rest] = searchFields.flatMap((name) =>
-          patterns.map((pattern) => ilike(field(row, name), pattern)),
+          match === 'exact'
+            ? [eq(lower(field(row, name)), search.toLowerCase())]
+            : searchPatterns(search, match).map((pattern) => ilike(field(row, name), pattern)),
         )
         return second ? or(first, second, ...rest) : first
       })

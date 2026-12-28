@@ -97,6 +97,8 @@ describe.each(sources)('search modes in a %s', (name, source) => {
     ['contains', 'ha', ['Anna Hansen', 'Bo Than', 'Hans Bo']],
     ['exact', 'ann', ['Ann']],
     ['exact', 'bo', []],
+    // `_` is a wildcard to the other modes and an ordinary character to this one.
+    ['exact', 'an_', []],
   ])('%s finds what it says for "%s"', async (mode, term, expected) => {
     const { collection } = renderTable(source())
     await loaded()

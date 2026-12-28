@@ -1,6 +1,12 @@
 import { type SQL, asc, count, desc, ilike, or, sql } from 'drizzle-orm'
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
-import { COUNT_CAP, SEARCH_TIMEOUT, type SearchMatch, searchPatterns } from '../table/query'
+import {
+  COUNT_CAP,
+  SEARCH_TIMEOUT,
+  type SearchMatch,
+  resolveMatch,
+  searchPatterns,
+} from '../table/query'
 import type { loadDb } from './load'
 
 /**
@@ -29,8 +35,13 @@ export function idOrder(id: AnyPgColumn): SQL {
 export function searchCondition(
   columns: AnyPgColumn[],
   term: string,
-  match?: SearchMatch,
+  mode?: SearchMatch,
 ): SQL | undefined {
+  const match = resolveMatch(term, mode)
+  // Served by the `lower(column)` indexes.
+  if (match === 'exact') {
+    return or(...columns.map((column) => sql`lower(${column}) = lower(${term})`))
+  }
   const patterns = searchPatterns(term, match)
   return or(...columns.flatMap((column) => patterns.map((pattern) => ilike(column, pattern))))
 }
