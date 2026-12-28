@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import {
   createSignUpValidationErrorResponse,
+  isStrongPassword,
   validateSignUpPayload,
 } from '@/shared/lib/auth/sign-up-validation'
 
@@ -25,6 +26,18 @@ export const Route = createFileRoute('/api/auth/$')({
 
           if (validationErrorCode) {
             return createSignUpValidationErrorResponse(validationErrorCode)
+          }
+        }
+
+        // A new password follows the same rule as the first one.
+        if (pathname.endsWith('/reset-password')) {
+          const { newPassword } = await request
+            .clone()
+            .json()
+            .catch(() => ({}))
+
+          if (!isStrongPassword(String(newPassword ?? ''))) {
+            return createSignUpValidationErrorResponse('AUTH_PASSWORD_TOO_WEAK')
           }
         }
 

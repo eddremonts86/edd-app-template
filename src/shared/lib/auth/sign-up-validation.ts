@@ -10,6 +10,13 @@ interface SignUpPayloadLike {
   password?: unknown
 }
 
+export function isStrongPassword(password: string): boolean {
+  return (
+    password.length >= AUTH_SIGN_UP_MIN_PASSWORD_LENGTH &&
+    AUTH_SIGN_UP_PASSWORD_PATTERN.test(password)
+  )
+}
+
 export function validateSignUpPayload(
   payload: SignUpPayloadLike,
 ): SignUpValidationErrorCode | null {
@@ -20,10 +27,8 @@ export function validateSignUpPayload(
   }
 
   const normalizedPassword = typeof payload.password === 'string' ? payload.password : ''
-  const hasMinimumLength = normalizedPassword.length >= AUTH_SIGN_UP_MIN_PASSWORD_LENGTH
-  const matchesPasswordPattern = AUTH_SIGN_UP_PASSWORD_PATTERN.test(normalizedPassword)
 
-  if (!hasMinimumLength || !matchesPasswordPattern) {
+  if (!isStrongPassword(normalizedPassword)) {
     return 'AUTH_PASSWORD_TOO_WEAK'
   }
 
