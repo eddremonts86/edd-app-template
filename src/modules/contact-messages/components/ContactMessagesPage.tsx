@@ -42,6 +42,7 @@ type SelectedMessage = Pick<
 >
 
 const SEARCH_FIELDS = ['email', 'message']
+const FILTER_IDS = ['status', 'projectType']
 const DEFAULT_SORT = { column: 'createdAt', direction: 'desc' } as const
 
 function ContactMessagesTable({
@@ -56,6 +57,7 @@ function ContactMessagesTable({
     collection: contactMessagesCollection(useQueryClient()),
     searchFields: SEARCH_FIELDS,
     defaultSort: DEFAULT_SORT,
+    filterIds: FILTER_IDS,
     remote: contactMessagesSource,
   })
 

@@ -15,6 +15,11 @@ uiRoutes:
     authRequired: false
     nestedUnder: null
     params: []
+  - path: /auth/reset-password
+    module: reset-password
+    authRequired: false
+    nestedUnder: null
+    params: []
   - path: /auth/sign-in
     module: sign-in
     authRequired: false

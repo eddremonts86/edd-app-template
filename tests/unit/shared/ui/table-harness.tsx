@@ -1,7 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { act, render } from '@testing-library/react'
 import * as React from 'react'
 import { vi } from 'vite-plus/test'
+import { z } from 'zod'
+import { searchOneOf, tableSearch } from '@/shared/lib/table/search'
 import type { TableQuery } from '@/shared/lib/table/query'
 import { createLocalCollection, createRemoteCollection } from '@/shared/ui/tables/collections'
 import { DataTable, type DataTableFilter } from '@/shared/ui/tables/DataTable'
@@ -39,6 +48,11 @@ const filters: DataTableFilter[] = [
     ],
   },
 ]
+
+const peopleSearch = z.object({
+  ...tableSearch(['name', 'team']),
+  team: searchOneOf(['Red', 'Blue']),
+})
 
 const SEARCH_FIELDS = ['name']
 const DEFAULT_SORT = { column: 'name', direction: 'asc' } as const
@@ -83,6 +97,7 @@ export function renderTable(
   source: { rows: Person[] } | { server: ReturnType<typeof fakeServer> },
   props: { renderExpanded?: (row: Person) => React.ReactNode } = {},
   remove?: (key: string | number) => Promise<unknown>,
+  url = '/',
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const server = 'server' in source ? source.server : undefined
@@ -103,11 +118,15 @@ export function renderTable(
     ? { totalKey: ['people-total'], fetchPage: server.fetchPage, exportPath: '/people.csv' }
     : undefined
 
+  // Renders the table again, as a resize would: tests change what the virtualizer reports.
+  let repaint = () => {}
   function Harness() {
+    ;[, repaint] = React.useReducer((count: number) => count + 1, 0)
     const table = useTableData<Person>({
       collection,
       searchFields: SEARCH_FIELDS,
       defaultSort: DEFAULT_SORT,
+      filterIds: ['team'],
       remote,
     })
     return (
@@ -121,11 +140,25 @@ export function renderTable(
     )
   }
 
-  const ui = () => (
+  // The table keeps its state in the URL, so it needs a router over a history.
+  // The router scrolls on navigation and jsdom cannot.
+  window.scrollTo = () => {}
+  const root = createRootRoute()
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    validateSearch: peopleSearch,
+    component: Harness,
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: [url] }),
+  })
+
+  render(
     <QueryClientProvider client={queryClient}>
-      <Harness />
-    </QueryClientProvider>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
   )
-  const view = render(ui())
-  return { collection, queryClient, rerender: () => view.rerender(ui()) }
+  return { collection, queryClient, router, rerender: () => act(() => repaint()) }
 }

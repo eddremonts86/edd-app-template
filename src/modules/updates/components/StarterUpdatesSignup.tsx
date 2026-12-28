@@ -1,117 +1,83 @@
 'use client'
 
-import type { FormEvent } from 'react'
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { z } from 'zod'
 import { toast } from '@/shared/lib/toast'
+import { useAppForm } from '@/shared/ui/form'
 import { useStarterUpdatesSubscriptionMutation } from '../api/updates.queries'
-import { starterUpdatesSubscriptionSchema } from '../model'
 
 export function StarterUpdatesSignup() {
   const { t } = useTranslation()
   const subscription = useStarterUpdatesSubscriptionMutation()
 
   const inputId = useId()
-  const hintId = `${inputId}-hint`
-  const errorId = `${inputId}-error`
 
-  const [email, setEmail] = useState('')
-  const [wasBlurred, setWasBlurred] = useState(false)
-  const [attemptedSubmit, setAttemptedSubmit] = useState(false)
+  const schema = z.object({
+    email: z
+      .string()
+      .trim()
+      .min(1, { message: t('updates.subscribe.errors.required'), abort: true })
+      .email(t('updates.subscribe.errors.invalidEmail'))
+      .max(254, t('updates.subscribe.errors.invalidEmail')),
+  })
 
-  const showValidation = wasBlurred || attemptedSubmit
+  const form = useAppForm({
+    defaultValues: { email: '' },
+    validators: { onChange: schema },
+    onSubmit: async ({ value }) => {
+      const result = await subscription.mutateAsync({ email: value.email.trim() })
 
-  const getValidationMessage = useCallback(
-    (value: string, shouldValidate: boolean) => {
-      const trimmed = value.trim()
-      if (!shouldValidate) return ''
-      if (trimmed.length === 0) {
-        return t('updates.subscribe.errors.required')
+      if (result.status === 'already-subscribed') {
+        toast.info(t('updates.subscribe.messages.alreadyTitle'), {
+          description: t('updates.subscribe.messages.alreadyDescription'),
+        })
+        return
       }
-      const parsed = starterUpdatesSubscriptionSchema.safeParse({ email: trimmed })
-      if (!parsed.success) {
-        return t('updates.subscribe.errors.invalidEmail')
-      }
-      return ''
-    },
-    [t],
-  )
 
-  const validationMessage = useMemo(() => {
-    return getValidationMessage(email, showValidation)
-  }, [email, showValidation, getValidationMessage])
-
-  const hasError = validationMessage.length > 0
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    const submissionValidationMessage = getValidationMessage(email, true)
-    setAttemptedSubmit(true)
-    setWasBlurred(true)
-
-    if (submissionValidationMessage) return
-
-    const result = await subscription.mutateAsync({ email: email.trim() })
-
-    if (result.status === 'already-subscribed') {
-      toast.info(t('updates.subscribe.messages.alreadyTitle'), {
-        description: t('updates.subscribe.messages.alreadyDescription'),
+      toast.success(t('updates.subscribe.messages.subscribedTitle'), {
+        description: t('updates.subscribe.messages.subscribedDescription'),
       })
-      return
-    }
-
-    toast.success(t('updates.subscribe.messages.subscribedTitle'), {
-      description: t('updates.subscribe.messages.subscribedDescription'),
-    })
-
-    setEmail('')
-    setWasBlurred(false)
-    setAttemptedSubmit(false)
-  }
+      form.reset()
+    },
+  })
 
   return (
-    <form className="space-y-2" onSubmit={handleSubmit} noValidate>
-      <label htmlFor={inputId} className="sr-only">
-        {t('updates.subscribe.emailLabel')}
-      </label>
-
-      <div className="flex gap-2">
-        <Input
-          id={inputId}
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          enterKeyHint="send"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          onBlur={() => setWasBlurred(true)}
-          aria-invalid={hasError || undefined}
-          aria-describedby={`${hintId} ${hasError ? errorId : ''}`.trim()}
-          placeholder={t('home.footer.subscribe.placeholder')}
-          className="max-w-60"
-          disabled={subscription.isPending}
-        />
-        <Button type="submit" disabled={subscription.isPending}>
-          {subscription.isPending
-            ? t('updates.subscribe.actions.subscribing')
-            : t('home.footer.subscribe.button')}
-        </Button>
-      </div>
-
-      <p id={hintId} className="max-w-sm text-xs text-muted-foreground">
-        {t('home.footer.subscribe.note')}
-      </p>
-
-      {hasError && (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
-          {validationMessage}
-        </p>
-      )}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      noValidate
+    >
+      <form.AppField name="email">
+        {(field) => (
+          <field.TextField
+            id={inputId}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            enterKeyHint="send"
+            required
+            disabled={subscription.isPending}
+            label={t('updates.subscribe.emailLabel')}
+            labelClassName="sr-only"
+            placeholder={t('home.footer.subscribe.placeholder')}
+            inputClassName="max-w-60"
+            description={t('home.footer.subscribe.note')}
+            className="max-w-sm"
+            trailing={
+              <form.AppForm>
+                <form.SubmitButton disabled={subscription.isPending}>
+                  {subscription.isPending
+                    ? t('updates.subscribe.actions.subscribing')
+                    : t('home.footer.subscribe.button')}
+                </form.SubmitButton>
+              </form.AppForm>
+            }
+          />
+        )}
+      </form.AppField>
     </form>
   )
 }

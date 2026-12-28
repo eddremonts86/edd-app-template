@@ -33,11 +33,14 @@
     },
     "anotherWay": "Another way to sign in",
     "descriptions": {
-      "resetPassword": "Enter your email address and we'll send you a recovery link.",
+      "resetPassword": "Recover access to your account.",
       "signIn": "Sign in with the account you use every day."
     },
     "forgotPassword": {
-      "checkEmail": "Check your email"
+      "checkEmail": "Check your email",
+      "sent": "If there is an account for {{email}}, a link to choose a new password is on its way. It works for one hour.",
+      "unavailable": "This server has no mail service set up, so no email can be sent. Ask an administrator to set a new password for you.",
+      "failed": "The request did not go through. Wait a minute and try again."
     },
     "headings": {
       "emailPassword": "Email and password",
@@ -68,6 +71,17 @@
     },
     "tablist": {
       "label": "Access modes selector"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "confirm": "Repeat the new password",
+      "mismatch": "The passwords do not match.",
+      "submit": "Save new password",
+      "done": "Your password has changed. Sign in with the new one.",
+      "invalid": "This link is not valid or has expired.",
+      "requestNew": "Ask for a new link",
+      "failed": "The password could not be changed. Try again."
     }
   },
   "common": {
@@ -1038,7 +1052,11 @@
     "minAmount": "Must be greater than 0",
     "minLength": "Must be at least {{min}} characters",
     "maxLength": "Must be at most {{max}} characters",
-    "invalidUrl": "Invalid URL"
+    "invalidUrl": "Invalid URL",
+    "numberRange": "Enter a number between {{min}} and {{max}}",
+    "wholeNumberRange": "Enter a whole number between {{min}} and {{max}}",
+    "wholeNumberMin": "Enter a whole number of at least {{min}}",
+    "invalidJson": "Enter a JSON object, or leave it empty"
   },
   "home": {
     "opening": {

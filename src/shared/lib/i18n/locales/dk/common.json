@@ -33,11 +33,14 @@
     },
     "anotherWay": "En anden måde at logge ind på",
     "descriptions": {
-      "resetPassword": "Indtast din e-mailadresse, så sender vi dig et gendannelseslink.",
+      "resetPassword": "Få adgang til din konto igen.",
       "signIn": "Log ind med den konto, du bruger hver dag."
     },
     "forgotPassword": {
-      "checkEmail": "Tjek din e-mail"
+      "checkEmail": "Tjek din e-mail",
+      "sent": "Hvis der findes en konto til {{email}}, er et link til at vælge en ny adgangskode på vej. Det virker i en time.",
+      "unavailable": "Denne server har ingen mailtjeneste sat op, så der kan ikke sendes en mail. Bed en administrator om at give dig en ny adgangskode.",
+      "failed": "Anmodningen gik ikke igennem. Vent et minut og prøv igen."
     },
     "headings": {
       "emailPassword": "E-mail og adgangskode",
@@ -68,6 +71,17 @@
     },
     "tablist": {
       "label": "Vælger for adgangstilstande"
+    },
+    "resetPassword": {
+      "title": "Vælg en ny adgangskode",
+      "password": "Ny adgangskode",
+      "confirm": "Gentag den nye adgangskode",
+      "mismatch": "Adgangskoderne er ikke ens.",
+      "submit": "Gem ny adgangskode",
+      "done": "Din adgangskode er ændret. Log ind med den nye.",
+      "invalid": "Linket er ikke gyldigt eller er udløbet.",
+      "requestNew": "Bed om et nyt link",
+      "failed": "Adgangskoden kunne ikke ændres. Prøv igen."
     }
   },
   "common": {
@@ -1038,7 +1052,11 @@
     "minAmount": "Skal være større end 0",
     "minLength": "Skal være mindst {{min}} tegn",
     "maxLength": "Skal være højst {{max}} tegn",
-    "invalidUrl": "Ugyldig URL"
+    "invalidUrl": "Ugyldig URL",
+    "numberRange": "Indtast et tal mellem {{min}} og {{max}}",
+    "wholeNumberRange": "Indtast et helt tal mellem {{min}} og {{max}}",
+    "wholeNumberMin": "Indtast et helt tal på mindst {{min}}",
+    "invalidJson": "Indtast et JSON-objekt, eller lad feltet stå tomt"
   },
   "home": {
     "opening": {

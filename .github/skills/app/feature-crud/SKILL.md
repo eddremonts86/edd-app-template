@@ -61,7 +61,6 @@ export function CreateEntitySheet({ onClose }: { onClose: () => void }) {
 
 ```tsx
 import { useForm } from '@tanstack/react-form'
-import { zodValidator } from '@tanstack/zod-form-adapter'
 import { createEntitySchema } from '../model/schema'
 import { useCreateEntity } from '../api/entity.queries'
 
@@ -74,7 +73,6 @@ export function EntityForm({ onSuccess }: { onSuccess: () => void }) {
       name: '',
       description: '',
     },
-    validatorAdapter: zodValidator(),
     validators: {
       onChange: createEntitySchema,
     },
@@ -102,7 +100,7 @@ export function EntityForm({ onSuccess }: { onSuccess: () => void }) {
               onBlur={field.handleBlur}
             />
             {field.state.meta.errors.length > 0 && (
-              <p className="text-sm text-destructive">{field.state.meta.errors[0]}</p>
+              <p className="text-sm text-destructive">{field.state.meta.errors[0]?.message}</p>
             )}
           </div>
         )}
