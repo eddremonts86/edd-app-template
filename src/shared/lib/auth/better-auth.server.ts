@@ -10,6 +10,7 @@ import {
 } from '@/modules/email'
 import { getDb } from '@/shared/lib/db/index'
 import { authAccounts, authSessions, authUsers, authVerifications } from '@/shared/lib/db/schema'
+import { logger } from '@/shared/lib/observability'
 import { getBetterAuthSecret, getBetterAuthUrl } from './config'
 
 const db = getDb()
@@ -33,8 +34,13 @@ export const auth = betterAuth({
     requireEmailVerification: isEmailConfigured(),
     sendResetPassword: async ({ user, url }) => {
       const message = renderPasswordResetEmail('en', url)
-      await sendEmail({ to: user.email, ...message, kind: 'password-reset', link: url })
+      // Not awaited: the answer to the request does not depend on the mail service.
+      void sendEmail({ to: user.email, ...message, kind: 'password-reset', link: url }).catch(() =>
+        logger.error('auth.password_reset.send_failed', {}),
+      )
     },
+    // A new password ends the sessions opened with the old one.
+    revokeSessionsOnPasswordReset: true,
   },
   emailVerification: {
     sendOnSignUp: true,

@@ -33,11 +33,14 @@
     },
     "anotherWay": "Otra forma de iniciar sesión",
     "descriptions": {
-      "resetPassword": "Introduce tu correo y te enviaremos un enlace de recuperación.",
+      "resetPassword": "Recupera el acceso a tu cuenta.",
       "signIn": "Inicia sesión con la cuenta que usas cada día."
     },
     "forgotPassword": {
-      "checkEmail": "Revisa tu correo"
+      "checkEmail": "Revisa tu correo",
+      "sent": "Si existe una cuenta para {{email}}, va en camino un enlace para elegir una contraseña nueva. Vale durante una hora.",
+      "unavailable": "Este servidor no tiene servicio de correo configurado, así que no se puede enviar ningún mensaje. Pide a un administrador que te ponga una contraseña nueva.",
+      "failed": "La solicitud no se ha completado. Espera un minuto y vuelve a intentarlo."
     },
     "headings": {
       "emailPassword": "Correo y contraseña",
@@ -68,6 +71,17 @@
     },
     "tablist": {
       "label": "Selector de modos de acceso"
+    },
+    "resetPassword": {
+      "title": "Elige una contraseña nueva",
+      "password": "Contraseña nueva",
+      "confirm": "Repite la contraseña nueva",
+      "mismatch": "Las contraseñas no coinciden.",
+      "submit": "Guardar la contraseña",
+      "done": "Tu contraseña ha cambiado. Entra con la nueva.",
+      "invalid": "Este enlace no es válido o ha caducado.",
+      "requestNew": "Pedir un enlace nuevo",
+      "failed": "No se ha podido cambiar la contraseña. Vuelve a intentarlo."
     }
   },
   "common": {

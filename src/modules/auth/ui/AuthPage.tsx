@@ -9,11 +9,9 @@ import {
   ShieldCheck,
   Sparkles,
   UserPlus,
-  MailCheck,
 } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 import { Badge, Button, Card, Input, Label } from '@/components/ui'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
 import {
@@ -27,7 +25,7 @@ import {
   AUTH_SIGN_UP_MIN_PASSWORD_LENGTH,
   type SignUpValidationErrorCode,
 } from '@/shared/lib/auth/sign-up-validation'
-import { useAppForm } from '@/shared/ui/form'
+import { ForgotPasswordView } from './components/ForgotPasswordView'
 
 type AuthTab = 'sign-in' | 'sign-up' | 'forgot-password'
 
@@ -38,7 +36,11 @@ function readSearchParams(searchStr: string) {
 
 function getRequestedAuthTab(searchStr: string): AuthTab {
   const requestedTab = readSearchParams(searchStr).get('tab')
-  if (requestedTab === 'sign-in' || requestedTab === 'sign-up') {
+  if (
+    requestedTab === 'sign-in' ||
+    requestedTab === 'sign-up' ||
+    (requestedTab === 'forgot-password' && isBetterAuthEnabled())
+  ) {
     return requestedTab
   }
   return 'sign-in'
@@ -86,10 +88,6 @@ export function AuthPage(): React.JSX.Element {
   // Set active tab in component state initialized from search parameters
   const [activeTab, setActiveTab] = React.useState<AuthTab>(() => getRequestedAuthTab(searchStr))
 
-  // Track recovery email submissions
-  const [resetEmail, setResetEmail] = React.useState('')
-  const [resetSubmitted, setResetSubmitted] = React.useState(false)
-
   const requestedFormError = getRequestedAuthError(searchStr, t)
   const [signInValues, setSignInValues] = React.useState({
     email: '',
@@ -123,22 +121,6 @@ export function AuthPage(): React.JSX.Element {
       'linear-gradient(90deg, color-mix(in oklch, var(--border) 70%, transparent) 1px, transparent 1px)',
     ].join(', '),
     backgroundSize: '32px 32px',
-  }
-
-  const resetForm = useAppForm({
-    defaultValues: { email: '' },
-    validators: {
-      onChange: z.object({ email: z.email(t('validation.invalidEmail')) }),
-    },
-    onSubmit: ({ value }) => {
-      setResetEmail(value.email)
-      setResetSubmitted(true)
-    },
-  })
-  const leaveReset = () => {
-    setResetSubmitted(false)
-    resetForm.reset()
-    setActiveTab('sign-in')
   }
 
   return (
@@ -319,10 +301,7 @@ export function AuthPage(): React.JSX.Element {
                     </h3>
                     <p className="text-xs text-muted-foreground mt-1">
                       {activeTab === 'forgot-password'
-                        ? t(
-                            'auth.descriptions.resetPassword',
-                            "Enter your email address and we'll send you a recovery link.",
-                          )
+                        ? t('auth.descriptions.resetPassword', 'Recover access to your account.')
                         : t(
                             'auth.descriptions.signIn',
                             'Sign in with the account you use every day.',
@@ -381,10 +360,7 @@ export function AuthPage(): React.JSX.Element {
                           </Label>
                           <button
                             type="button"
-                            onClick={() => {
-                              setResetSubmitted(false)
-                              setActiveTab('forgot-password')
-                            }}
+                            onClick={() => setActiveTab('forgot-password')}
                             className="text-xs font-semibold text-primary hover:underline bg-transparent border-0 cursor-pointer"
                           >
                             {t('auth.actions.forgotPassword', 'Forgot password?')}
@@ -501,71 +477,9 @@ export function AuthPage(): React.JSX.Element {
                       </Button>
                     </form>
                   )}
-                  {/* Forgot Password Recovery View */}{' '}
+                  {/* Forgot Password Recovery View */}
                   {localAuthEnabled && activeTab === 'forgot-password' && (
-                    <div className="space-y-4">
-                      {resetSubmitted ? (
-                        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center space-y-4 my-2">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary mx-auto">
-                            <MailCheck className="h-6 w-6" />
-                          </div>
-                          <div className="space-y-1">
-                            <p className="font-bold text-sm text-foreground">
-                              {t('auth.forgotPassword.checkEmail', 'Check your email')}
-                            </p>
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                              We have sent a password reset link to{' '}
-                              <strong className="text-foreground">{resetEmail}</strong>.
-                            </p>
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={leaveReset}
-                            className="h-9 rounded-xl w-full text-xs font-semibold"
-                          >
-                            {t('auth.actions.backToSignIn', 'Back to Sign in')}
-                          </Button>
-                        </div>
-                      ) : (
-                        <form
-                          className="space-y-4"
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            void resetForm.handleSubmit()
-                          }}
-                          noValidate
-                        >
-                          <resetForm.AppField name="email">
-                            {(field) => (
-                              <field.TextField
-                                id="reset-email"
-                                type="email"
-                                required
-                                label={t('auth.labels.email', 'Email address')}
-                                placeholder={t('auth.placeholders.email', 'you@company.com')}
-                                inputClassName="h-11 rounded-xl"
-                              />
-                            )}
-                          </resetForm.AppField>
-
-                          <resetForm.AppForm>
-                            <resetForm.SubmitButton className="h-11 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/95 transition-all flex items-center justify-center gap-2 mt-2 font-semibold">
-                              {t('auth.actions.sendResetLink', 'Send reset link')}
-                            </resetForm.SubmitButton>
-                          </resetForm.AppForm>
-
-                          <div className="text-center pt-2">
-                            <button
-                              type="button"
-                              onClick={leaveReset}
-                              className="text-xs font-semibold text-muted-foreground hover:text-foreground bg-transparent border-0 cursor-pointer"
-                            >
-                              {t('auth.actions.backToSignIn', 'Back to Sign in')}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </div>
+                    <ForgotPasswordView onBack={() => setActiveTab('sign-in')} />
                   )}
                 </div>
 

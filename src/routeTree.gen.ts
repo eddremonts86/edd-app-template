@@ -18,6 +18,7 @@ import { Route as LandingDocsRouteImport } from './routes/_landing/_docs'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/auth/sign-up'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth_.reset-password'
 import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard/dashboard/index'
 import { Route as DashboardDashboardContactMessagesRouteImport } from './routes/_dashboard/dashboard/contact-messages'
 import { Route as DashboardDashboardHelpRouteImport } from './routes/_dashboard/dashboard/help'
@@ -102,6 +103,11 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
   getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/auth_/reset-password',
+  path: '/auth/reset-password',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardDashboardIndexRoute = DashboardDashboardIndexRouteImport.update({
   id: '/',
@@ -344,6 +350,7 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/dashboard/settings': typeof DashboardDashboardSettingsRouteRouteWithChildren
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
@@ -393,6 +400,7 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
   '/dashboard/help': typeof DashboardDashboardHelpRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/auth_/reset-password': typeof AuthResetPasswordRoute
   '/_landing/': typeof LandingIndexRoute
   '/_dashboard/dashboard/settings': typeof DashboardDashboardSettingsRouteRouteWithChildren
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
@@ -498,6 +507,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/auth/reset-password'
     | '/dashboard/settings'
     | '/api/ai/chat'
     | '/dashboard/contact-messages'
@@ -547,6 +557,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/auth/reset-password'
     | '/api/ai/chat'
     | '/dashboard/contact-messages'
     | '/dashboard/help'
@@ -598,6 +609,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/auth_/reset-password'
     | '/_landing/'
     | '/_dashboard/dashboard/settings'
     | '/api/ai/chat'
@@ -648,6 +660,7 @@ export interface RootRouteChildren {
   LandingRouteRoute: typeof LandingRouteRouteWithChildren
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   ApiAiChatRouteRoute: typeof ApiAiChatRouteRouteWithChildren
   ApiAiAuditRoute: typeof ApiAiAuditRoute
   ApiAiConfigStoreRoute: typeof ApiAiConfigStoreRoute
@@ -725,6 +738,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/sign-up'
       preLoaderRoute: typeof AuthSignUpRouteImport
       parentRoute: typeof AuthRouteRoute
+    }
+    '/auth_/reset-password': {
+      id: '/auth_/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_dashboard/dashboard/': {
       id: '/_dashboard/dashboard/'
@@ -1183,6 +1203,7 @@ const rootRouteChildren: RootRouteChildren = {
   LandingRouteRoute: LandingRouteRouteWithChildren,
   AuthRouteRoute: AuthRouteRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
   ApiAiChatRouteRoute: ApiAiChatRouteRouteWithChildren,
   ApiAiAuditRoute: ApiAiAuditRoute,
   ApiAiConfigStoreRoute: ApiAiConfigStoreRoute,
