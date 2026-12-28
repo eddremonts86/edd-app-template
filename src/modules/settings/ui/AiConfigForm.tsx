@@ -255,7 +255,7 @@ function ProviderStatusCard({
         </h4>
         {isActive && (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary text-primary-foreground">
-            ACTIVE
+            {t('settings.ai.statusTab.active')}
           </span>
         )}
       </div>
@@ -293,7 +293,7 @@ function ProviderStatusCard({
           ) : (
             <IconPlayerPlay className="mr-1.5 size-3.5 fill-current" />
           )}
-          Probar ahora
+          {t('settings.ai.statusTab.testNow')}
         </Button>
 
         {hasDetails && (
@@ -307,12 +307,12 @@ function ProviderStatusCard({
           >
             {showDetails ? (
               <>
-                Ocultar detalles
+                {t('settings.ai.statusTab.hideDetails')}
                 <IconChevronUp className="size-3" />
               </>
             ) : (
               <>
-                Mostrar detalles
+                {t('settings.ai.statusTab.showDetails')}
                 <IconChevronDown className="size-3" />
               </>
             )}
@@ -384,12 +384,12 @@ export function AiConfigForm() {
           {showAdvanced ? (
             <>
               <IconChevronUp className="size-4" />
-              Ocultar Endpoints Avanzados
+              {t('settings.ai.statusTab.hideEndpoints')}
             </>
           ) : (
             <>
               <IconChevronDown className="size-4" />
-              Mostrar Endpoints Avanzados
+              {t('settings.ai.statusTab.showEndpoints')}
             </>
           )}
         </button>
@@ -852,12 +852,10 @@ export function AiConfigForm() {
               <div className="flex items-center gap-2">
                 <IconWorldCheck className="size-5 text-primary" />
                 <h3 className="text-xl font-semibold leading-none tracking-tight">
-                  {t('settings.ai.sections.status')} & Priority
+                  {t('settings.ai.statusTab.title')}
                 </h3>
               </div>
-              <p className="text-sm text-muted-foreground">
-                Current system status and intelligent fallback priority sequence.
-              </p>
+              <p className="text-sm text-muted-foreground">{t('settings.ai.statusTab.summary')}</p>
             </div>
             <div className="p-6 pt-0 max-h-[70vh] overflow-y-auto pr-2 md:max-h-none md:overflow-visible">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -865,38 +863,32 @@ export function AiConfigForm() {
                   {
                     id: 'llama-cpp',
                     title: 'Llama.cpp',
-                    description:
-                      'High-performance inference engine for running LLMs locally on standard hardware.',
+                    description: t('settings.ai.statusTab.providers.llamaCpp'),
                   },
                   {
                     id: 'ollama',
                     title: t('settings.ai.providers.ollama', 'Ollama'),
-                    description:
-                      'Streamlined local LLM runner supporting Llama 3, Mistral, and other open-source models.',
+                    description: t('settings.ai.statusTab.providers.ollama'),
                   },
                   {
                     id: 'lm-studio',
                     title: 'LM Studio',
-                    description:
-                      'User-friendly desktop application for discovering, downloading, and running local LLMs.',
+                    description: t('settings.ai.statusTab.providers.lmStudio'),
                   },
                   {
                     id: 'openai',
                     title: 'OpenAI',
-                    description:
-                      'Industry-leading GPT-4 models providing state-of-the-art reasoning and generation.',
+                    description: t('settings.ai.statusTab.providers.openai'),
                   },
                   {
                     id: 'anthropic',
                     title: 'Anthropic',
-                    description:
-                      'Enterprise-grade Claude models focused on safety, reliability, and large context windows.',
+                    description: t('settings.ai.statusTab.providers.anthropic'),
                   },
                   {
                     id: 'minimax',
                     title: 'MiniMax',
-                    description:
-                      'Hosted multimodal models from MiniMax with OpenAI-compatible API and large context windows.',
+                    description: t('settings.ai.statusTab.providers.minimax'),
                   },
                 ].map((provider, index) => {
                   const providerId = provider.id as AiProvider
@@ -1002,7 +994,7 @@ export function AiConfigForm() {
                     </CardTitle>
                   </div>
                   <CardDescription className="text-sm text-muted-foreground">
-                    Configure base endpoints, ports, time limit, and authentication keys.
+                    {t('settings.ai.statusTab.connectionHint')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0 space-y-4">
@@ -1135,7 +1127,7 @@ export function AiConfigForm() {
                     </CardTitle>
                   </div>
                   <CardDescription className="text-sm text-muted-foreground">
-                    Fine-tune LLM response generation temperatures, tokens, and custom properties.
+                    {t('settings.ai.statusTab.parametersHint')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0 space-y-4">
