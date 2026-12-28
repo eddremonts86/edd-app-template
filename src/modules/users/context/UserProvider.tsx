@@ -82,14 +82,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     const syncUser = async () => {
       try {
-        const safeEmail = currentAuthUser.email || `user-${currentAuthUser.id}@example.com`
-
         const synced = await syncAuthenticatedUserFn({
           data: {
-            provider: auth.provider === 'better-auth' ? 'better-auth' : 'clerk',
-            providerUserId: currentAuthUser.id,
             name: currentAuthUser.name || 'User',
-            email: safeEmail,
             avatar: currentAuthUser.image,
           },
         })
