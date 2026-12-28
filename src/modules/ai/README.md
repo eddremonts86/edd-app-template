@@ -245,8 +245,11 @@ This is a large copy. Plan for a half-day.
    ```bash
    pnpm rag:ingest
    ```
-   This walks `src/modules/ai/data/app-knowledge.json` and pushes the
-   entries into ChromaDB.
+   This indexes `app-knowledge.json`, `README.md` and the Markdown under
+   `src/modules` into ChromaDB, or what `RAG_SOURCES` lists. It needs ChromaDB
+   and the embedding server from `.env`, and can be run again after the
+   documentation changes. The chat can quote the indexed text to any signed-in
+   user, so list only what they may read.
 9. **Install missing dependencies**:
    ```bash
    pnpm add @anthropic-ai/sdk @chroma-core/default-embed chromadb \
