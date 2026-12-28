@@ -1,6 +1,7 @@
 import { createLiveQueryCollection } from '@tanstack/react-db'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { invalidateAfterWrite } from '@/shared/lib/query/invalidateAfterWrite'
 import { fakeServer, people, renderTable } from './table-harness'
 import { viewport } from './virtualizer-mock'
 
@@ -368,5 +369,32 @@ describe('DataTable inside a form', () => {
       .getAllByRole('button')
       .filter((button) => button.getAttribute('type') !== 'button')
     expect(untyped.map((button) => button.textContent)).toEqual([])
+  })
+})
+
+describe('DataTable while its first page is still loading', () => {
+  it('shows a row saved meanwhile', async () => {
+    const server = fakeServer([])
+    const answer = server.fetchPage.getMockImplementation()!
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    // Every page asked for before the save is read before it and answers after it.
+    let saved = false
+    server.fetchPage.mockImplementation(async (query, signal) => {
+      const early = !saved && Boolean(query.limit)
+      const page = await answer(query, signal)
+      if (early) await gate
+      return page
+    })
+    const { queryClient } = renderTable({ server })
+    await waitFor(() => expect(server.fetchPage.mock.calls.some(([q]) => q.limit)).toBe(true))
+
+    server.data.push(people(1)[0])
+    saved = true
+    // What a mutation does after saving.
+    void invalidateAfterWrite(queryClient, ['people'])
+    release()
+
+    await waitFor(() => expect(names()).toEqual(['Person 000']))
   })
 })
