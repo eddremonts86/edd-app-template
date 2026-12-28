@@ -363,6 +363,26 @@
         "noModels": "No models found",
         "modelsCount": "{{count}} models",
         "updateError": "Failed to update provider."
+      },
+      "statusTab": {
+        "title": "System Status & Priority",
+        "summary": "Current system status and intelligent fallback priority sequence.",
+        "active": "ACTIVE",
+        "testNow": "Test now",
+        "showDetails": "Show details",
+        "hideDetails": "Hide details",
+        "showEndpoints": "Show advanced endpoints",
+        "hideEndpoints": "Hide advanced endpoints",
+        "connectionHint": "Configure base endpoints, ports, time limit, and authentication keys.",
+        "parametersHint": "Fine-tune LLM response generation temperatures, tokens, and custom properties.",
+        "providers": {
+          "llamaCpp": "High-performance inference engine for running LLMs locally on standard hardware.",
+          "ollama": "Streamlined local LLM runner supporting Llama 3, Mistral, and other open-source models.",
+          "lmStudio": "User-friendly desktop application for discovering, downloading, and running local LLMs.",
+          "openai": "Industry-leading GPT-4 models providing state-of-the-art reasoning and generation.",
+          "anthropic": "Enterprise-grade Claude models focused on safety, reliability, and large context windows.",
+          "minimax": "Hosted multimodal models from MiniMax with OpenAI-compatible API and large context windows."
+        }
       }
     },
     "socialLinks": {
@@ -1373,7 +1393,7 @@
       "auto": "Automatic",
       "autoHint": "Contains; word start for 1-2 letters",
       "wordStart": "Word start",
-      "wordStartHint": "Only where a word begins",
+      "wordStartHint": "Only where a word begins, also after @ . -",
       "contains": "Contains",
       "containsHint": "Slow with 1-2 letters on large tables",
       "exact": "Exact",

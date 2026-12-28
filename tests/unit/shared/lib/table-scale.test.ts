@@ -41,12 +41,22 @@ describe('keyset paging', () => {
 describe('search terms', () => {
   it('matches anywhere from three letters, and only word starts below', () => {
     expect(searchPatterns('ann', 'contains')).toEqual(['%ann%'])
-    expect(searchPatterns('an', 'wordStart')).toEqual(['% an%', 'an%'])
+    expect(searchPatterns('an', 'wordStart')).toEqual([
+      '% an%',
+      '%\nan%',
+      '%@an%',
+      '%.an%',
+      '%-an%',
+      'an%',
+    ])
   })
 
   it('asks every column for every pattern', () => {
     const { params } = render(searchCondition([users.name, users.email], 'an')!)
-    expect(params).toEqual(['% an%', 'an%', '% an%', 'an%'])
+    expect(params).toEqual([
+      ...searchPatterns('an', 'wordStart'),
+      ...searchPatterns('an', 'wordStart'),
+    ])
   })
 
   it.each([

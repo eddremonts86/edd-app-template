@@ -1152,6 +1152,26 @@
         "noModels": "No se encontraron modelos",
         "modelsCount": "{{count}} modelos",
         "updateError": "No se pudo actualizar el proveedor."
+      },
+      "statusTab": {
+        "title": "Estado del sistema y prioridad",
+        "summary": "Estado actual del sistema y orden de los proveedores de respaldo.",
+        "active": "ACTIVO",
+        "testNow": "Probar ahora",
+        "showDetails": "Mostrar detalles",
+        "hideDetails": "Ocultar detalles",
+        "showEndpoints": "Mostrar endpoints avanzados",
+        "hideEndpoints": "Ocultar endpoints avanzados",
+        "connectionHint": "Configura los endpoints, puertos, tiempo límite y claves de acceso.",
+        "parametersHint": "Ajusta la temperatura, los tokens y las propiedades de las respuestas del modelo.",
+        "providers": {
+          "llamaCpp": "Motor de inferencia de alto rendimiento para ejecutar modelos en local con hardware corriente.",
+          "ollama": "Ejecutor local de modelos compatible con Llama 3, Mistral y otros modelos abiertos.",
+          "lmStudio": "Aplicación de escritorio para descubrir, descargar y ejecutar modelos en local.",
+          "openai": "Modelos GPT-4 con razonamiento y generación de primer nivel.",
+          "anthropic": "Modelos Claude para empresa, centrados en seguridad, fiabilidad y contextos largos.",
+          "minimax": "Modelos multimodales alojados por MiniMax, con API compatible con OpenAI y contextos largos."
+        }
       }
     }
   },
@@ -1373,7 +1393,7 @@
       "auto": "Automático",
       "autoHint": "Contiene; con 1-2 letras, inicio de palabra",
       "wordStart": "Inicio de palabra",
-      "wordStartHint": "Solo donde empieza una palabra",
+      "wordStartHint": "Solo donde empieza una palabra, también tras @ . -",
       "contains": "Contiene",
       "containsHint": "Lenta con 1-2 letras en tablas grandes",
       "exact": "Exacto",

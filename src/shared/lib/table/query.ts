@@ -23,13 +23,21 @@ export const resolveMatch = (term: string, mode: SearchMode = 'auto'): SearchMat
 }
 
 /**
+ * What a word can come after, besides the start of the field. The punctuation is what splits an
+ * e-mail address, so `ex` finds `anna@example.com`. The space comes first: the browser reads the
+ * term back from that pattern.
+ */
+const WORD_BREAKS = [' ', '\n', '@', '.', '-']
+
+/**
  * The `ILIKE` patterns of a word-start or contains search, the same on the server and in the
- * browser. A word starts at the beginning of the field or after a space. The browser reads the term
- * and the match back from the first pattern, so a term must not begin with `%`. An exact search is
+ * browser. The browser reads the term and the match back from the first pattern, so a term must not begin with `%`. An exact search is
  * not a pattern: it compares lower-cased values, so `%` and `_` are ordinary characters.
  */
 export const searchPatterns = (term: string, match: Exclude<SearchMatch, 'exact'>): string[] =>
-  match === 'wordStart' ? [`% ${term}%`, `${term}%`] : [`%${term}%`]
+  match === 'wordStart'
+    ? [...WORD_BREAKS.map((before) => `%${before}${term}%`), `${term}%`]
+    : [`%${term}%`]
 
 /** Whether no index can serve this search, so that it reads the whole table. */
 export const isSlowSearch = (term: string, mode: SearchMode = 'auto') => {

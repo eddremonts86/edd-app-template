@@ -363,6 +363,26 @@
         "noModels": "Ingen modeller fundet",
         "modelsCount": "{{count}} modeller",
         "updateError": "Kunne ikke opdatere udbyderen."
+      },
+      "statusTab": {
+        "title": "Systemstatus og prioritet",
+        "summary": "Systemets aktuelle status og rækkefølgen af reserveudbydere.",
+        "active": "AKTIV",
+        "testNow": "Test nu",
+        "showDetails": "Vis detaljer",
+        "hideDetails": "Skjul detaljer",
+        "showEndpoints": "Vis avancerede endpoints",
+        "hideEndpoints": "Skjul avancerede endpoints",
+        "connectionHint": "Konfigurer endpoints, porte, tidsgrænse og adgangsnøgler.",
+        "parametersHint": "Juster temperatur, tokens og egenskaber for modellens svar.",
+        "providers": {
+          "llamaCpp": "Hurtig inferensmotor til at køre modeller lokalt på almindelig hardware.",
+          "ollama": "Enkel lokal modelkører med Llama 3, Mistral og andre åbne modeller.",
+          "lmStudio": "Skrivebordsprogram til at finde, hente og køre modeller lokalt.",
+          "openai": "GPT-4-modeller med førende ræsonnement og tekstgenerering.",
+          "anthropic": "Claude-modeller til virksomheder med fokus på sikkerhed, pålidelighed og lange kontekster.",
+          "minimax": "Multimodale modeller hostet af MiniMax med OpenAI-kompatibelt API og lange kontekster."
+        }
       }
     },
     "socialLinks": {
@@ -1373,7 +1393,7 @@
       "auto": "Automatisk",
       "autoHint": "Indeholder; ordets start ved 1-2 bogstaver",
       "wordStart": "Ordets start",
-      "wordStartHint": "Kun hvor et ord begynder",
+      "wordStartHint": "Kun hvor et ord begynder, også efter @ . -",
       "contains": "Indeholder",
       "containsHint": "Langsom med 1-2 bogstaver i store tabeller",
       "exact": "Præcis",

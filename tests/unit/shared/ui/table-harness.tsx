@@ -52,7 +52,9 @@ export function fakeServer(rows: Person[]) {
     const term = search.toLowerCase()
     if (!term) return true
     if (match === 'exact') return value === term
-    return match === 'wordStart' ? ` ${value}`.includes(` ${term}`) : value.includes(term)
+    if (match !== 'wordStart') return value.includes(term)
+    const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(^|[ \\n@.-])${literal}`).test(value)
   }
   const fetchPage = vi.fn(async (query: TableQuery, _signal?: AbortSignal) => {
     const sort = (query.sort ?? 'name') as 'name' | 'team'
@@ -125,5 +127,5 @@ export function renderTable(
     </QueryClientProvider>
   )
   const view = render(ui())
-  return { collection, rerender: () => view.rerender(ui()) }
+  return { collection, queryClient, rerender: () => view.rerender(ui()) }
 }
