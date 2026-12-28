@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/legal/terms')({
@@ -6,43 +7,33 @@ export const Route = createFileRoute('/_landing/_docs/legal/terms')({
 })
 
 function TermsPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'usage-terms', title: 'Open-Source Usage' },
-    { id: 'liability', title: 'Limitations of Liability' },
+    { id: 'usage-terms', title: t('docs.pages.terms.t1') },
+    { id: 'liability', title: t('docs.pages.terms.t2') },
   ]
 
   const relatedLinks = [
-    { label: 'Privacy Policy', to: '/legal/privacy' },
-    { label: 'Package Licenses', to: '/legal/licenses' },
+    { label: t('docs.pages.terms.t3'), to: '/legal/privacy' },
+    { label: t('docs.pages.terms.t4'), to: '/legal/licenses' },
   ]
 
   return (
     <DocPage
-      title="Terms of Use"
-      summary="Usage terms and limitations."
+      title={t('docs.pages.terms.t5')}
+      summary={t('docs.pages.terms.t6')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>Please read these terms of use carefully before using this application template.</p>
+      <p>{t('docs.pages.terms.t7')}</p>
 
-      <h2 id="usage-terms">Open-Source Usage</h2>
-      <p>
-        This application template is provided as open-source software under the MIT License. You are
-        free to copy, modify, distribute, and use the code for both commercial and non-commercial
-        purposes, subject to the conditions of the license.
-      </p>
+      <h2 id="usage-terms">{t('docs.pages.terms.t1')}</h2>
+      <p>{t('docs.pages.terms.t8')}</p>
 
-      <h2 id="liability">Limitations of Liability</h2>
-      <p>
-        The software is provided "as is", without warranty of any kind, express or implied,
-        including but not limited to the warranties of merchantability, fitness for a particular
-        purpose, and non-infringement.
-      </p>
-      <p>
-        In no event shall the authors or copyright holders be liable for any claim, damages, or
-        other liability, whether in an action of contract, tort, or otherwise, arising from, out of,
-        or in connection with the software or the use or other dealings in the software.
-      </p>
+      <h2 id="liability">{t('docs.pages.terms.t2')}</h2>
+      <p>{t('docs.pages.terms.t9')}</p>
+      <p>{t('docs.pages.terms.t10')}</p>
     </DocPage>
   )
 }

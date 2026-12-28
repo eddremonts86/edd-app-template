@@ -22,7 +22,7 @@ interface ActionCardFooterProps {
   resultMessage: string
   confirmText: string
   cancelText: string
-  isSpanish: boolean
+  processingText: string
 }
 
 export function ActionCardFooter({
@@ -34,7 +34,7 @@ export function ActionCardFooter({
   resultMessage,
   confirmText,
   cancelText,
-  isSpanish,
+  processingText,
 }: ActionCardFooterProps) {
   return (
     <div className="px-4 py-2.5 border-t border-border/30 flex items-center gap-2 bg-background/50">
@@ -66,7 +66,7 @@ export function ActionCardFooter({
       {status === 'loading' && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 size={14} className="animate-spin text-primary" />
-          <span className="italic">{isSpanish ? 'Procesando...' : 'Processing...'}</span>
+          <span className="italic">{processingText}</span>
         </div>
       )}
 

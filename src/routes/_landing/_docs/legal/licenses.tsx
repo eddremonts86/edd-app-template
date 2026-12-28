@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/legal/licenses')({
@@ -6,30 +7,29 @@ export const Route = createFileRoute('/_landing/_docs/legal/licenses')({
 })
 
 function LicensesPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'project-license', title: 'Project License' },
-    { id: 'dependencies', title: 'Dependency Overview' },
+    { id: 'project-license', title: t('docs.pages.licenses.t1') },
+    { id: 'dependencies', title: t('docs.pages.licenses.t2') },
   ]
 
   const relatedLinks = [
-    { label: 'Terms of Use', to: '/legal/terms' },
-    { label: 'Privacy Policy', to: '/legal/privacy' },
+    { label: t('docs.pages.licenses.t3'), to: '/legal/terms' },
+    { label: t('docs.pages.licenses.t4'), to: '/legal/privacy' },
   ]
 
   return (
     <DocPage
-      title="Licenses"
-      summary="Open-source licensing overview and dependencies."
+      title={t('docs.pages.licenses.t5')}
+      summary={t('docs.pages.licenses.t6')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        edd Starter is built using open-source software. This page provides details on the licenses
-        governing this template and its primary dependencies.
-      </p>
+      <p>{t('docs.pages.licenses.t7')}</p>
 
-      <h2 id="project-license">Project License</h2>
-      <p>The edd Starter template is released under the MIT License:</p>
+      <h2 id="project-license">{t('docs.pages.licenses.t1')}</h2>
+      <p>{t('docs.pages.licenses.t8')}</p>
       <pre className="p-4 rounded-xl bg-muted/80 border border-border/40 overflow-x-auto text-xs md:text-sm font-mono mt-4 leading-relaxed">
         {`Copyright (c) 2026 eddremonts
 
@@ -52,29 +52,26 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`}
       </pre>
 
-      <h2 id="dependencies">Dependency Overview</h2>
-      <p>Our core dependencies are licensed under open-source terms:</p>
+      <h2 id="dependencies">{t('docs.pages.licenses.t2')}</h2>
+      <p>{t('docs.pages.licenses.t9')}</p>
       <ul>
         <li>
-          <strong>React & React DOM:</strong> MIT License
+          <Trans i18nKey="docs.pages.licenses.t10" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>TanStack Router, Start, Form, and Query:</strong> MIT License
+          <Trans i18nKey="docs.pages.licenses.t11" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Tailwind CSS:</strong> MIT License
+          <Trans i18nKey="docs.pages.licenses.t12" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Lucide Icons:</strong> ISC License
+          <Trans i18nKey="docs.pages.licenses.t13" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Drizzle ORM:</strong> Apache 2.0 License
+          <Trans i18nKey="docs.pages.licenses.t14" components={{ c0: <strong /> }} />
         </li>
       </ul>
-      <p>
-        Before distributing your application, make sure to review the licenses of any additional
-        packages you install.
-      </p>
+      <p>{t('docs.pages.licenses.t15')}</p>
     </DocPage>
   )
 }

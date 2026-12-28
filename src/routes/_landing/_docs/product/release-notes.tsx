@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/product/release-notes')({
@@ -6,68 +7,57 @@ export const Route = createFileRoute('/_landing/_docs/product/release-notes')({
 })
 
 function ReleaseNotesPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'june-2026', title: 'June 2026 Release' },
-    { id: 'upcoming', title: 'Upcoming Releases' },
+    { id: 'june-2026', title: t('docs.pages.releaseNotes.t1') },
+    { id: 'upcoming', title: t('docs.pages.releaseNotes.t2') },
   ]
 
   const relatedLinks = [
-    { label: 'Version Changelog', to: '/product/changelog' },
-    { label: 'Product Roadmap', to: '/product/roadmap' },
+    { label: t('docs.pages.releaseNotes.t3'), to: '/product/changelog' },
+    { label: t('docs.pages.releaseNotes.t4'), to: '/product/roadmap' },
   ]
 
   return (
     <DocPage
-      title="Release Notes"
-      summary="Narrative updates: what's new, what's improved, and guidance."
+      title={t('docs.pages.releaseNotes.t5')}
+      summary={t('docs.pages.releaseNotes.t6')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        Detailed narrative overviews of major changes, the reasoning behind updates, and
-        instructions on how to use new features.
-      </p>
+      <p>{t('docs.pages.releaseNotes.t7')}</p>
 
-      <h2 id="june-2026">June 2026 Release (v0.1.0 & v0.1.1)</h2>
-      <p>
-        We are excited to launch the first versions of edd Starter. This release focuses on
-        providing a clean, modular layout for SaaS apps, complete with type-safe routing, database
-        integration, and local AI capabilities.
-      </p>
-      <h3>Key Highlights</h3>
+      <h2 id="june-2026">{t('docs.pages.releaseNotes.t8')}</h2>
+      <p>{t('docs.pages.releaseNotes.t9')}</p>
+      <h3>{t('docs.pages.releaseNotes.t10')}</h3>
       <ul>
         <li>
-          <strong>Modular Architecture:</strong> Separates code into Domain Modules and Shared
-          Utilities to prevent circular imports and keep features isolated.
+          <Trans i18nKey="docs.pages.releaseNotes.t11" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Integrated Documentation Layout:</strong> Responsive sidebars and standard
-          typography formatting designed to host your user guides, privacy notices, and release
-          logs.
+          <Trans i18nKey="docs.pages.releaseNotes.t12" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>SEO & Accessibility Improvements:</strong> Footer buttons have been updated to
-          native, search engine crawlable links, and sidebar selectors are fully accessible on
-          mobile devices.
+          <Trans i18nKey="docs.pages.releaseNotes.t13" components={{ c0: <strong /> }} />
         </li>
       </ul>
-      <h3>Getting Started Guidance</h3>
+      <h3>{t('docs.pages.releaseNotes.t14')}</h3>
       <p>
-        To get started, clone the repository, run the database container, validate your environment
-        variables, and start the development server. For detailed instructions, see the{' '}
-        <a href="/support/guides">Step-by-step Guides</a>.
+        <Trans
+          i18nKey="docs.pages.releaseNotes.t15"
+          components={{ c0: <a href="/support/guides" /> }}
+        />
       </p>
 
-      <h2 id="upcoming">Upcoming Releases</h2>
-      <p>Here is a preview of the features we are working on for the next release:</p>
+      <h2 id="upcoming">{t('docs.pages.releaseNotes.t2')}</h2>
+      <p>{t('docs.pages.releaseNotes.t16')}</p>
       <ul>
         <li>
-          <strong>Stripe & LemonSqueezy Payments Module:</strong> Ready-to-use hooks, secure
-          webhooks processing, plans tables, and billing portal actions.
+          <Trans i18nKey="docs.pages.releaseNotes.t17" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Multi-Tenant Workspaces:</strong> Shared spaces, team invites, and role-based
-          permissions validation.
+          <Trans i18nKey="docs.pages.releaseNotes.t18" components={{ c0: <strong /> }} />
         </li>
       </ul>
     </DocPage>
