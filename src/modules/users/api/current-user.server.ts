@@ -64,3 +64,23 @@ export async function requireCurrentAppUser() {
   if (!appUser) throw new Error('Unauthorized')
   return appUser
 }
+
+/** Who the caller is according to the auth provider. */
+export async function getSessionIdentity() {
+  const user = await requireAuthUser()
+  if (user.provider !== 'better-auth' && user.provider !== 'clerk') throw new Error('Forbidden')
+
+  let email = user.email
+  if (!email && user.provider === 'clerk') {
+    const { clerkClient } = await import('@clerk/tanstack-react-start/server')
+    const account = await clerkClient().users.getUser(user.userId)
+    email = account.primaryEmailAddress?.emailAddress ?? null
+  }
+
+  return {
+    provider: user.provider,
+    providerUserId: user.userId,
+    // A stand-in for accounts that have no address.
+    email: email ?? `user-${user.userId}@example.com`,
+  }
+}

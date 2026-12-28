@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, count, desc, eq, gt, gte, lt } from 'drizzle-orm'
 import { z } from 'zod'
+import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authSessions, contactMessages, users } from '@/shared/lib/db/schema'
 import { isE2E } from '@/shared/lib/env'
@@ -61,6 +62,7 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
   .validator(z.void())
   .handler(async (): Promise<DashboardStats> => {
     if (isE2E) return sampleStats()
+    await requireAuthUser()
 
     const db = await loadDb()
     const now = new Date()
