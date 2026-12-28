@@ -119,7 +119,7 @@ The template ships with a pluggable multi-provider AI layer:
 
 ```bash
 pnpm ai:switch          # interactive provider switcher (OpenAI / Anthropic / Ollama)
-pnpm rag:ingest         # ingest documents into ChromaDB for RAG
+pnpm rag:ingest         # index the documentation for the chat (RAG_SOURCES)
 pnpm docker:ai:smoke    # smoke-test the AI stack
 ```
 
