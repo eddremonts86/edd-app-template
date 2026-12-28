@@ -97,7 +97,7 @@ async function seedAuthRoles() {
 
 // The real seed script, so the suite signs in with exactly the account the app bootstraps.
 function seedDefaultAdmin() {
-  const result = spawnSync('pnpm', ['exec', 'tsx', 'scripts/db/seed-admin.ts'], {
+  const result = spawnSync('pnpm', ['exec', 'vpx', 'scripts/db/seed-admin.ts'], {
     stdio: 'inherit',
     env: { ...process.env, DATABASE_URL: databaseUrl },
   })
