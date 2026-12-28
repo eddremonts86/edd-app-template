@@ -9,7 +9,7 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 minimumReleaseAgeExclude:
-  - '@edd_remonts/ai-schadcn-chat@0.2.2 || 0.2.3 || 0.2.4 || 0.3.0 || 0.3.1'
+  - '@edd_remonts/ai-schadcn-chat@1.0.0'
 onlyBuiltDependencies:
   - '@clerk/shared'
   - '@parcel/watcher'
@@ -40,6 +40,3 @@ overrides:
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
-# Chat messages render as Markdown only. Drop this once the package ships the same change.
-patchedDependencies:
-  '@edd_remonts/ai-schadcn-chat@0.3.1': patches/@edd_remonts__ai-schadcn-chat@0.3.1.patch
