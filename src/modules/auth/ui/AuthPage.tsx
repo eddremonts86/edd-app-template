@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
 import { Badge, Button, Card, Input, Label } from '@/components/ui'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
 import {
@@ -26,6 +27,7 @@ import {
   AUTH_SIGN_UP_MIN_PASSWORD_LENGTH,
   type SignUpValidationErrorCode,
 } from '@/shared/lib/auth/sign-up-validation'
+import { useAppForm } from '@/shared/ui/form'
 
 type AuthTab = 'sign-in' | 'sign-up' | 'forgot-password'
 
@@ -123,11 +125,20 @@ export function AuthPage(): React.JSX.Element {
     backgroundSize: '32px 32px',
   }
 
-  const handleResetSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (resetEmail.trim()) {
+  const resetForm = useAppForm({
+    defaultValues: { email: '' },
+    validators: {
+      onChange: z.object({ email: z.email(t('validation.invalidEmail')) }),
+    },
+    onSubmit: ({ value }) => {
+      setResetEmail(value.email)
       setResetSubmitted(true)
-    }
+    },
+  })
+  const leaveReset = () => {
+    setResetSubmitted(false)
+    resetForm.reset()
+    setActiveTab('sign-in')
   }
 
   return (
@@ -509,47 +520,44 @@ export function AuthPage(): React.JSX.Element {
                           </div>
                           <Button
                             type="button"
-                            onClick={() => {
-                              setResetSubmitted(false)
-                              setResetEmail('')
-                              setActiveTab('sign-in')
-                            }}
+                            onClick={leaveReset}
                             className="h-9 rounded-xl w-full text-xs font-semibold"
                           >
                             {t('auth.actions.backToSignIn', 'Back to Sign in')}
                           </Button>
                         </div>
                       ) : (
-                        <form className="space-y-4" onSubmit={handleResetSubmit}>
-                          <div className="space-y-1.5">
-                            <Label htmlFor="reset-email">
-                              {t('auth.labels.email', 'Email address')}
-                            </Label>
-                            <Input
-                              id="reset-email"
-                              type="email"
-                              placeholder={t('auth.placeholders.email', 'you@company.com')}
-                              className="h-11 rounded-xl"
-                              required
-                              value={resetEmail}
-                              onChange={(e) => setResetEmail(e.target.value)}
-                            />
-                          </div>
+                        <form
+                          className="space-y-4"
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            void resetForm.handleSubmit()
+                          }}
+                          noValidate
+                        >
+                          <resetForm.AppField name="email">
+                            {(field) => (
+                              <field.TextField
+                                id="reset-email"
+                                type="email"
+                                required
+                                label={t('auth.labels.email', 'Email address')}
+                                placeholder={t('auth.placeholders.email', 'you@company.com')}
+                                inputClassName="h-11 rounded-xl"
+                              />
+                            )}
+                          </resetForm.AppField>
 
-                          <Button
-                            type="submit"
-                            className="h-11 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/95 transition-all flex items-center justify-center gap-2 mt-2 font-semibold"
-                          >
-                            {t('auth.actions.sendResetLink', 'Send reset link')}
-                          </Button>
+                          <resetForm.AppForm>
+                            <resetForm.SubmitButton className="h-11 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/95 transition-all flex items-center justify-center gap-2 mt-2 font-semibold">
+                              {t('auth.actions.sendResetLink', 'Send reset link')}
+                            </resetForm.SubmitButton>
+                          </resetForm.AppForm>
 
                           <div className="text-center pt-2">
                             <button
                               type="button"
-                              onClick={() => {
-                                setResetEmail('')
-                                setActiveTab('sign-in')
-                              }}
+                              onClick={leaveReset}
                               className="text-xs font-semibold text-muted-foreground hover:text-foreground bg-transparent border-0 cursor-pointer"
                             >
                               {t('auth.actions.backToSignIn', 'Back to Sign in')}

@@ -1,16 +1,8 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { toast } from '@/shared/lib/toast'
+import { useAppForm } from '@/shared/ui/form'
 import { useSaveDbProfile, useTestDbConnection } from '../api/db-admin.queries'
 import { type DbProfile, type DbProfileInput, dbProfileInputSchema } from '../model/profile'
 
@@ -31,7 +23,7 @@ type FormState = {
   user: string
   password: string
   schema: string
-  ssl: '' | 'disable' | 'require' | 'verify-full'
+  ssl: 'none' | 'disable' | 'require' | 'verify-full'
   poolMax: string
 }
 
@@ -46,7 +38,7 @@ function initialFromProfile(profile?: DbProfile): FormState {
     user: profile?.user ?? '',
     password: '',
     schema: profile?.schema ?? '',
-    ssl: profile?.ssl ?? '',
+    ssl: profile?.ssl ?? 'none',
     poolMax: profile?.poolMax ? String(profile.poolMax) : '',
   }
 }
@@ -66,7 +58,7 @@ function buildInput(state: FormState, id?: string): DbProfileInput | null {
     user: state.user.trim() || undefined,
     password: state.password || undefined,
     schema: state.schema.trim() || undefined,
-    ssl: state.ssl || undefined,
+    ssl: state.ssl === 'none' ? undefined : state.ssl,
     poolMax,
   }
   const parsed = dbProfileInputSchema.safeParse(candidate)
@@ -80,44 +72,38 @@ export function ProfileFormSheet({
   onCancel,
 }: Readonly<ProfileFormSheetProps>) {
   const { t } = useTranslation()
-  const [state, setState] = React.useState<FormState>(() => initialFromProfile(profile))
   const [error, setError] = React.useState<string | null>(null)
 
   const saveMutation = useSaveDbProfile()
   const testMutation = useTestDbConnection()
 
-  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
-    setState((prev) => ({ ...prev, [key]: value }))
+  // The values are the typed text; the schema applies to what buildInput makes of it.
+  const readInput = (values: FormState) => {
+    const input = buildInput(values, profile?.id)
+    setError(
+      input
+        ? null
+        : t(
+            'databaseAdmin.form.invalid',
+            'Provide a name, label, and either a connectionUrl or host+database.',
+          ),
+    )
+    return input
   }
 
-  const handleSubmit = async (event: React.SyntheticEvent) => {
-    event.preventDefault()
-    setError(null)
-    const input = buildInput(state, profile?.id)
-    if (!input) {
-      setError(
-        t(
-          'databaseAdmin.form.invalid',
-          'Provide a name, label, and either a connectionUrl or host+database.',
-        ),
-      )
-      return
-    }
-    await saveMutation.mutateAsync(input)
-    onDone()
-  }
+  const form = useAppForm({
+    defaultValues: initialFromProfile(profile),
+    onSubmit: async ({ value }) => {
+      const input = readInput(value)
+      if (!input) return
+      await saveMutation.mutateAsync(input)
+      onDone()
+    },
+  })
 
   const handleTest = async () => {
-    const input = buildInput(state, profile?.id)
-    if (!input) {
-      setError(
-        t(
-          'databaseAdmin.form.invalid',
-          'Provide a name, label, and either a connectionUrl or host+database.',
-        ),
-      )
-      return
-    }
+    const input = readInput(form.state.values)
+    if (!input) return
     const result = await testMutation.mutateAsync(input)
     if (result.ok) {
       toast.success(
@@ -132,130 +118,119 @@ export function ProfileFormSheet({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="space-y-5"
+    >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="label">{t('databaseAdmin.fields.label', 'Label')}</Label>
-          <Input
-            id="label"
-            value={state.label}
-            onChange={(e) => update('label', e.target.value)}
-            placeholder="Production Supabase"
-            required
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="name">{t('databaseAdmin.fields.name', 'Slug')}</Label>
-          <Input
-            id="name"
-            value={state.name}
-            onChange={(e) => update('name', e.target.value)}
-            placeholder="prod-supabase"
-            required
-            disabled={mode === 'edit'}
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <Label htmlFor="connectionUrl">
-          {t('databaseAdmin.fields.connectionUrl', 'Connection URL (optional)')}
-        </Label>
-        <Input
-          id="connectionUrl"
-          value={state.connectionUrl}
-          onChange={(e) => update('connectionUrl', e.target.value)}
-          placeholder="postgres://user:pass@host:5432/db?sslmode=require"
-          autoComplete="off"
-        />
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'databaseAdmin.form.urlOrParts',
-            'Provide either a full URL or the discrete fields below.',
+        <form.AppField name="label">
+          {(field) => (
+            <field.TextField
+              label={t('databaseAdmin.fields.label', 'Label')}
+              placeholder="Production Supabase"
+              required
+            />
           )}
-        </p>
+        </form.AppField>
+        <form.AppField name="name">
+          {(field) => (
+            <field.TextField
+              label={t('databaseAdmin.fields.name', 'Slug')}
+              placeholder="prod-supabase"
+              required
+              disabled={mode === 'edit'}
+            />
+          )}
+        </form.AppField>
+      </div>
+
+      <form.AppField name="connectionUrl">
+        {(field) => (
+          <field.TextField
+            label={t('databaseAdmin.fields.connectionUrl', 'Connection URL (optional)')}
+            placeholder="postgres://user:pass@host:5432/db?sslmode=require"
+            autoComplete="off"
+            description={t(
+              'databaseAdmin.form.urlOrParts',
+              'Provide either a full URL or the discrete fields below.',
+            )}
+          />
+        )}
+      </form.AppField>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <form.AppField name="host">
+          {(field) => (
+            <field.TextField
+              label={t('databaseAdmin.fields.host', 'Host')}
+              className="md:col-span-2"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="port">
+          {(field) => (
+            <field.TextField
+              type="number"
+              label={t('databaseAdmin.fields.port', 'Port')}
+              placeholder="5432"
+            />
+          )}
+        </form.AppField>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="space-y-1 md:col-span-2">
-          <Label htmlFor="host">{t('databaseAdmin.fields.host', 'Host')}</Label>
-          <Input id="host" value={state.host} onChange={(e) => update('host', e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="port">{t('databaseAdmin.fields.port', 'Port')}</Label>
-          <Input
-            id="port"
-            type="number"
-            value={state.port}
-            onChange={(e) => update('port', e.target.value)}
-            placeholder="5432"
-          />
-        </div>
+        <form.AppField name="database">
+          {(field) => <field.TextField label={t('databaseAdmin.fields.database', 'Database')} />}
+        </form.AppField>
+        <form.AppField name="user">
+          {(field) => <field.TextField label={t('databaseAdmin.fields.user', 'User')} />}
+        </form.AppField>
+        <form.AppField name="password">
+          {(field) => (
+            <field.TextField
+              type="password"
+              label={t('databaseAdmin.fields.password', 'Password')}
+              placeholder={mode === 'edit' ? '••••• (unchanged)' : ''}
+              autoComplete="new-password"
+            />
+          )}
+        </form.AppField>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="space-y-1">
-          <Label htmlFor="database">{t('databaseAdmin.fields.database', 'Database')}</Label>
-          <Input
-            id="database"
-            value={state.database}
-            onChange={(e) => update('database', e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="user">{t('databaseAdmin.fields.user', 'User')}</Label>
-          <Input id="user" value={state.user} onChange={(e) => update('user', e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="password">{t('databaseAdmin.fields.password', 'Password')}</Label>
-          <Input
-            id="password"
-            type="password"
-            value={state.password}
-            onChange={(e) => update('password', e.target.value)}
-            placeholder={mode === 'edit' ? '••••• (unchanged)' : ''}
-            autoComplete="new-password"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="space-y-1">
-          <Label htmlFor="schema">{t('databaseAdmin.fields.schema', 'Schema')}</Label>
-          <Input
-            id="schema"
-            value={state.schema}
-            onChange={(e) => update('schema', e.target.value)}
-            placeholder="public"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="ssl">{t('databaseAdmin.fields.ssl', 'SSL mode')}</Label>
-          <Select
-            value={state.ssl || 'none'}
-            onValueChange={(v) => update('ssl', v === 'none' ? '' : (v as FormState['ssl']))}
-          >
-            <SelectTrigger id="ssl">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">{t('common.none', 'None')}</SelectItem>
-              <SelectItem value="disable">disable</SelectItem>
-              <SelectItem value="require">require</SelectItem>
-              <SelectItem value="verify-full">verify-full</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="poolMax">{t('databaseAdmin.fields.poolMax', 'Pool max')}</Label>
-          <Input
-            id="poolMax"
-            type="number"
-            value={state.poolMax}
-            onChange={(e) => update('poolMax', e.target.value)}
-            placeholder="10"
-          />
-        </div>
+        <form.AppField name="schema">
+          {(field) => (
+            <field.TextField
+              label={t('databaseAdmin.fields.schema', 'Schema')}
+              placeholder="public"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="ssl">
+          {(field) => (
+            <field.SelectField
+              label={t('databaseAdmin.fields.ssl', 'SSL mode')}
+              options={[
+                { value: 'none', label: t('common.none', 'None') },
+                { value: 'disable', label: 'disable' },
+                { value: 'require', label: 'require' },
+                { value: 'verify-full', label: 'verify-full' },
+              ]}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="poolMax">
+          {(field) => (
+            <field.TextField
+              type="number"
+              label={t('databaseAdmin.fields.poolMax', 'Pool max')}
+              placeholder="10"
+            />
+          )}
+        </form.AppField>
       </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -275,9 +250,11 @@ export function ProfileFormSheet({
           <Button type="button" variant="ghost" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? t('common.saving', 'Saving…') : t('common.save')}
-          </Button>
+          <form.AppForm>
+            <form.SubmitButton disabled={saveMutation.isPending}>
+              {saveMutation.isPending ? t('common.saving', 'Saving…') : t('common.save')}
+            </form.SubmitButton>
+          </form.AppForm>
         </div>
       </div>
     </form>
