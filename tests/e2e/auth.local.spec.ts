@@ -58,4 +58,22 @@ test.describe.serial('local auth journey', () => {
 
     await expect(page).toHaveURL(/\/dashboard$/)
   })
+
+  // This suite runs with no mail service, so nothing could deliver a reset link.
+  test('says no email can be sent instead of claiming one was', async ({ page }) => {
+    await page.goto('/auth?tab=forgot-password')
+
+    await expect(page.getByText('no mail service set up')).toBeVisible()
+    await expect(page.locator('#reset-email')).toHaveCount(0)
+  })
+
+  test('rejects a reset page reached without a valid link', async ({ page }) => {
+    await page.goto('/auth/reset-password?error=INVALID_TOKEN')
+
+    await expect(page.locator('input[type="password"]')).toHaveCount(0)
+    await expect(page.getByRole('status')).toBeVisible()
+    await page.locator('a[href="/auth?tab=forgot-password"]').click()
+
+    await expect(page).toHaveURL(/tab=forgot-password/)
+  })
 })
