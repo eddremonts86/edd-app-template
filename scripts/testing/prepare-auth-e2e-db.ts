@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process'
-import { hashPassword } from 'better-auth/crypto'
 import postgres from 'postgres'
 
 const adminUrl = 'postgresql://postgres:postgres@127.0.0.1:5432/postgres'
@@ -88,58 +87,15 @@ async function seedAuthRoles() {
   }
 }
 
-async function seedDefaultAdmin() {
-  const db = postgres(databaseUrl, { max: 1, prepare: false })
-  const email = process.env.DEFAULT_ADMIN_EMAIL ?? 'edd_admin@local.com'
-  const password = process.env.DEFAULT_ADMIN_PASSWORD ?? 'Passw0rd!234'
-  const name = 'Admin'
+// The real seed script, so the suite signs in with exactly the account the app bootstraps.
+function seedDefaultAdmin() {
+  const result = spawnSync('pnpm', ['exec', 'tsx', 'scripts/db/seed-admin.ts'], {
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+  })
 
-  try {
-    const hashedPassword = await hashPassword(password)
-    const userId = crypto.randomUUID()
-    const accountId = crypto.randomUUID()
-    const now = new Date()
-
-    // `super_admin`, like `scripts/db/seed-admin.ts`. The column defaults to
-    // 'user', so the account this suite calls "the default seeded admin" was
-    // not one, and the E2E exercised a role the app never bootstraps.
-    const [user] = await db<{ id: string }[]>`
-      INSERT INTO auth_users (id, name, email, email_verified, role, created_at, updated_at)
-      VALUES (${userId}, ${name}, ${email}, true, 'super_admin', ${now}, ${now})
-      ON CONFLICT (email) DO UPDATE
-      SET name = EXCLUDED.name,
-          role = 'super_admin',
-          updated_at = now()
-      RETURNING id
-    `
-
-    await db`
-      INSERT INTO auth_accounts (
-        id, user_id, account_id, provider_id, password, created_at, updated_at
-      )
-      VALUES (
-        ${accountId},
-        ${user.id},
-        -- Better Auth >= 1.7 looks the credential account up by
-        -- account_id === the user id. This seeded the email instead, which
-        -- upserts cleanly and then fails every sign-in with
-        -- INVALID_EMAIL_OR_PASSWORD — no session, and /dashboard bounces back
-        -- to /auth. scripts/db/seed-admin.ts was fixed for this; this file
-        -- was not, so the suite has been one test red ever since.
-        ${user.id},
-        'credential',
-        ${hashedPassword},
-        ${now},
-        ${now}
-      )
-      ON CONFLICT (account_id, provider_id) DO UPDATE
-      SET password = EXCLUDED.password,
-          updated_at = now()
-    `
-
-    console.log(`Seeded default admin for auth-local E2E: ${email}`)
-  } finally {
-    await db.end({ timeout: 5 })
+  if (result.status !== 0) {
+    throw new Error('Failed to seed the auth-local E2E admin')
   }
 }
 
@@ -148,7 +104,7 @@ async function main() {
   await recreateDatabase()
   runMigrations()
   await seedAuthRoles()
-  await seedDefaultAdmin()
+  seedDefaultAdmin()
   console.log(`Prepared auth-local E2E database: ${databaseName}`)
 }
 

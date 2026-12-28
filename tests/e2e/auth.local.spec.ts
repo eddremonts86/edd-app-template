@@ -39,6 +39,10 @@ test.describe.serial('local auth journey', () => {
     await page.getByTestId('auth-input-sign-in-password').fill(defaultAdminCredentials.password)
     await page.getByTestId('auth-submit-sign-in').click()
     await expectDashboard(page)
+
+    // An administrator of the app too, not only of the sign-in: the section is admin only.
+    await page.goto('/dashboard/settings')
+    await expect(page.getByRole('button', { name: 'Developer' })).toBeVisible()
   })
 
   test('redirects authenticated users away from /auth', async ({ page, request }) => {
