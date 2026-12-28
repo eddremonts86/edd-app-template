@@ -14,7 +14,7 @@
 
 ## 0. Why this exists
 
-Four apps in `~/Projects/eddremonts86/actives/` send email. They do it three
+Four apps in the same workspace send email. They do it three
 different ways, and two of them read `RESEND_API_KEY` without listing it in
 `.env.example` — so a fresh clone boots with email silently off. Four apps take
 payments; two of them disagree about whether a missing `STRIPE_SECRET_KEY` should

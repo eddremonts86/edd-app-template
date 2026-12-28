@@ -35,7 +35,7 @@ The UI shows a "Encryption unavailable" badge when the secret is missing.
 
 ### 2. Super-admin role
 
-All server functions call `requireSuperAdmin()`. The seeded admin (`edd_admin@local.com`)
+All server functions call `requireSuperAdmin()`. The seeded admin (`admin@example.com`)
 has the `super_admin` role by default.
 
 ---
@@ -120,7 +120,7 @@ transitively) from `start.ts`.
 ### Via UI (recommended)
 
 1. Start the server: `pnpm dev:server`
-2. Login as admin: `http://localhost:2999/auth` → `edd_admin@local.com`
+2. Login as admin: `http://localhost:2999/auth` → `admin@example.com`
 3. Navigate to `/dashboard/admin/database`
 4. Click **"New profile"** (button is orange when encryption is available)
 5. Paste a PostgreSQL connection URL or fill fields manually

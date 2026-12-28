@@ -31,7 +31,7 @@ pnpm playwright test --headed --debug
 Bypass is available but should be treated as a fallback for route-level smoke checks.
 Prefer validating auth flows with the real default admin seeded from `.env`:
 
-- `DEFAULT_ADMIN_EMAIL` (default: `edd_admin@local.com`)
+- `DEFAULT_ADMIN_EMAIL` (default: `admin@example.com`)
 - `DEFAULT_ADMIN_PASSWORD` (default: `Passw0rd!234`)
 
 Active when ALL of these are true:
