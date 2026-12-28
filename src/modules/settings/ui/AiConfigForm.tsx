@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { createAiConfigSchema } from '@/modules/ai/config'
 import type { AiConfigFormData, AiProvider } from '@/modules/ai/config'
+import { useCurrentUser } from '@/modules/users'
 import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import { toast } from '@/shared/lib/toast'
 import { useAppForm } from '@/shared/ui/form'
@@ -358,6 +359,8 @@ function ProviderStatusCard({
 
 export function AiConfigForm() {
   const { t } = useTranslation()
+  // The server ignores these fields from anyone else; say so instead of seeming to save them.
+  const canEditConnection = useCurrentUser().roleKey === 'super_admin'
 
   const [showAdvanced, setShowAdvanced] = React.useState(false)
 
@@ -919,73 +922,80 @@ export function AiConfigForm() {
                     {t('settings.ai.statusTab.connectionHint')}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="pt-0 space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                    <form.AppField name="baseUrl">
-                      {(field) => (
-                        <field.TextField
-                          label={t('settings.ai.fields.baseUrl')}
-                          inputClassName="bg-muted/20"
-                          className="sm:col-span-3"
-                        />
-                      )}
-                    </form.AppField>
+                <CardContent className="pt-0">
+                  <fieldset disabled={!canEditConnection} className="min-w-0 space-y-4">
+                    {!canEditConnection && (
+                      <p className="text-sm text-muted-foreground">
+                        {t('settings.ai.connectionLocked')}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                      <form.AppField name="baseUrl">
+                        {(field) => (
+                          <field.TextField
+                            label={t('settings.ai.fields.baseUrl')}
+                            inputClassName="bg-muted/20"
+                            className="sm:col-span-3"
+                          />
+                        )}
+                      </form.AppField>
 
-                    <form.AppField name="port">
-                      {(field) => (
-                        <field.TextField
-                          type="number"
-                          label={t('settings.ai.fields.port')}
-                          inputClassName="bg-muted/20"
-                        />
-                      )}
-                    </form.AppField>
+                      <form.AppField name="port">
+                        {(field) => (
+                          <field.TextField
+                            type="number"
+                            label={t('settings.ai.fields.port')}
+                            inputClassName="bg-muted/20"
+                          />
+                        )}
+                      </form.AppField>
 
-                    <form.AppField name="timeout">
-                      {(field) => (
-                        <field.TextField
-                          type="number"
-                          label={t('settings.ai.fields.timeout')}
-                          inputClassName="bg-muted/20"
-                          className="sm:col-span-4"
-                        />
-                      )}
-                    </form.AppField>
+                      <form.AppField name="timeout">
+                        {(field) => (
+                          <field.TextField
+                            type="number"
+                            label={t('settings.ai.fields.timeout')}
+                            inputClassName="bg-muted/20"
+                            className="sm:col-span-4"
+                          />
+                        )}
+                      </form.AppField>
 
-                    <form.Subscribe selector={(state) => state.values.provider}>
-                      {(provider) =>
-                        ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? null : (
-                          <form.AppField name="token">
-                            {(field) => {
-                              const tokenPlaceholder =
-                                {
-                                  openai: 'sk-proj-...',
-                                  anthropic: 'sk-ant-...',
-                                  minimax: 'eyJhbG... (JWT)',
-                                }[provider as 'openai' | 'anthropic' | 'minimax'] ?? 'token-...'
+                      <form.Subscribe selector={(state) => state.values.provider}>
+                        {(provider) =>
+                          ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? null : (
+                            <form.AppField name="token">
+                              {(field) => {
+                                const tokenPlaceholder =
+                                  {
+                                    openai: 'sk-proj-...',
+                                    anthropic: 'sk-ant-...',
+                                    minimax: 'eyJhbG... (JWT)',
+                                  }[provider as 'openai' | 'anthropic' | 'minimax'] ?? 'token-...'
 
-                              return (
-                                <field.TextField
-                                  type="password"
-                                  placeholder={tokenPlaceholder}
-                                  label={
-                                    ['openai', 'anthropic', 'minimax'].includes(provider)
-                                      ? t('settings.ai.fields.apiKey')
-                                      : t('settings.ai.fields.token')
-                                  }
-                                  inputClassName="bg-muted/20"
-                                  className="sm:col-span-4"
-                                />
-                              )
-                            }}
-                          </form.AppField>
-                        )
-                      }
-                    </form.Subscribe>
-                  </div>
+                                return (
+                                  <field.TextField
+                                    type="password"
+                                    placeholder={tokenPlaceholder}
+                                    label={
+                                      ['openai', 'anthropic', 'minimax'].includes(provider)
+                                        ? t('settings.ai.fields.apiKey')
+                                        : t('settings.ai.fields.token')
+                                    }
+                                    inputClassName="bg-muted/20"
+                                    className="sm:col-span-4"
+                                  />
+                                )
+                              }}
+                            </form.AppField>
+                          )
+                        }
+                      </form.Subscribe>
+                    </div>
 
-                  <Separator className="my-2 opacity-50" />
-                  {renderAdvancedEndpoints()}
+                    <Separator className="my-2 opacity-50" />
+                    {renderAdvancedEndpoints()}
+                  </fieldset>
                 </CardContent>
               </Card>
             </div>

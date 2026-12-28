@@ -11,6 +11,7 @@ import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
   canDeleteUser,
+  canEditUser,
   canManageUsers,
   normalizeRoleKey,
   type AppRoleKey,
@@ -316,19 +317,20 @@ export const updateUserFn = createServerFn({ method: 'POST' })
 
     const db = await loadDb()
 
-    // If a role change is requested, validate it against the target's current role
-    if (updates.roleKey !== undefined) {
-      const [targetRow] = await db
-        .select({ user: users, authRole: authUsers.role })
-        .from(users)
-        .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-        .where(eq(users.id, id))
-        .limit(1)
-      if (!targetRow) forbidden('Target user not found')
-      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole)
-      if (!canAssignRole(actorRole, targetRole, updates.roleKey)) {
-        forbidden('Insufficient privileges to change this role')
-      }
+    // Every change is checked against the target: a password or email is enough to take it over.
+    const [targetRow] = await db
+      .select({ user: users, authRole: authUsers.role })
+      .from(users)
+      .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
+      .where(eq(users.id, id))
+      .limit(1)
+    if (!targetRow) forbidden('Target user not found')
+    const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole)
+    if (!canEditUser(actorRole, targetRole)) {
+      forbidden('Insufficient privileges to change this user')
+    }
+    if (updates.roleKey !== undefined && !canAssignRole(actorRole, targetRole, updates.roleKey)) {
+      forbidden('Insufficient privileges to change this role')
     }
 
     const patch: Record<string, unknown> = {}

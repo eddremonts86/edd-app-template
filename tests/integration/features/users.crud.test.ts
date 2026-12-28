@@ -114,6 +114,14 @@ describe('Users CRUD server functions', () => {
     const createdAt = new Date('2026-03-03T10:00:00.000Z')
     const updatedAt = new Date('2026-03-03T11:00:00.000Z')
 
+    // Every update first looks up the target, to check the actor may change it.
+    const selectChain = {
+      from: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue([{ user: { role: 'user' }, authRole: null }]),
+    }
+
     const dbMock = {
       update: vi.fn(() => ({
         set: vi.fn(() => ({
@@ -134,7 +142,7 @@ describe('Users CRUD server functions', () => {
       })),
       insert: vi.fn(),
       delete: vi.fn(),
-      select: vi.fn(),
+      select: vi.fn(() => selectChain),
     }
 
     vi.mocked(getDb).mockReturnValue(dbMock as never)
