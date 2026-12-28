@@ -252,7 +252,13 @@
       "data": "Data:",
       "flow": "Flow:",
       "myChats": "My Chats",
-      "searchPlaceholder": "Search chats..."
+      "searchPlaceholder": "Search chats...",
+      "suggestions": {
+        "explain": "Explain a tricky concept simply",
+        "code": "Write and review a code snippet",
+        "ideas": "Brainstorm ideas with me",
+        "summarize": "Summarize a long document"
+      }
     },
     "actionCard": {
       "titles": {

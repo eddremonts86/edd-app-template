@@ -252,7 +252,13 @@
       "data": "Data:",
       "flow": "Flow:",
       "myChats": "Mine chats",
-      "searchPlaceholder": "Søg i chats..."
+      "searchPlaceholder": "Søg i chats...",
+      "suggestions": {
+        "explain": "Forklar noget svært på en enkel måde",
+        "code": "Skriv og gennemgå et stykke kode",
+        "ideas": "Brainstorm idéer med mig",
+        "summarize": "Opsummer et langt dokument"
+      }
     },
     "actionCard": {
       "titles": {
