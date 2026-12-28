@@ -23,6 +23,16 @@ interface SurfaceOptions {
   ui?: Partial<UiConfig>
 }
 
+/** The library's welcome texts are English unless the app passes its own. */
+export function welcomeTexts(t: (key: string) => string): Partial<UiConfig> {
+  return {
+    greeting: t('ai.chat.welcome'),
+    suggestions: ['explain', 'code', 'ideas', 'summarize'].map((key) =>
+      t(`ai.chat.suggestions.${key}`),
+    ),
+  }
+}
+
 export function createChatConfig({ persistKey, ui }: SurfaceOptions): ChatConfig {
   return {
     provider: PROXY,

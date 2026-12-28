@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/sidebar'
 import { getSidebarNavigation } from '@/modules'
 import { useAiSearch } from '@/modules/ai'
-import { AiChatSurface, createChatConfig } from '@/modules/ai/chat'
+import { AiChatSurface, createChatConfig, welcomeTexts } from '@/modules/ai/chat'
 import { useCurrentUser } from '@/modules/users'
 import { cn } from '@/shared/lib/utils'
 import { NavMain } from './NavMain'
@@ -91,6 +91,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       createChatConfig({
         persistKey: 'edd-app:global-search',
         ui: {
+          ...welcomeTexts(t),
           placeholder: t('ai.search.placeholder'),
           enableConversationHistory: false,
         },

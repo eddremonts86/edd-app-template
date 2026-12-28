@@ -497,7 +497,13 @@
       "data": "Datos:",
       "flow": "Flujo:",
       "myChats": "Mis chats",
-      "searchPlaceholder": "Buscar chats..."
+      "searchPlaceholder": "Buscar chats...",
+      "suggestions": {
+        "explain": "Explícame algo difícil de forma sencilla",
+        "code": "Escribe y revisa un fragmento de código",
+        "ideas": "Ayúdame a generar ideas",
+        "summarize": "Resume un documento largo"
+      }
     },
     "actionCard": {
       "titles": {

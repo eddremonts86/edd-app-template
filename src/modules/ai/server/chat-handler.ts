@@ -2,6 +2,7 @@ import { logAudit } from '@/modules/ai/audit'
 import type { AiProviderId } from '@/modules/ai/config'
 import { buildChatSystemPrompt, resolveLanguageName } from '@/modules/ai/prompts'
 import { isE2E } from '@/shared/lib/env'
+import { readLocaleCookie } from '@/shared/lib/i18n/locale-cookie'
 import { refuseAiUse } from './access'
 import { dispatchProviderChat } from './chat-dispatch'
 import type { ChatMessages } from './chat-execution'
@@ -54,7 +55,9 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
     }
 
     const url = new URL(request.url)
-    const locale = url.searchParams.get('locale') || 'en-US'
+    // The chat library sends no locale, so fall back to the app's language cookie.
+    const locale =
+      url.searchParams.get('locale') || readLocaleCookie(request.headers.get('cookie')) || 'en-US'
 
     const lastUserQuery = findLastUserQuery(messages)
     const isDashboardQuery = await isDashboardDomainQuery(lastUserQuery)
