@@ -101,7 +101,7 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@edd_remonts/ai-schadcn-chat": "^1.0.0",
+    "@edd_remonts/ai-schadcn-chat": "^2.0.0",
     "@hookform/resolvers": "^7.0.24",
     "@react-pdf/renderer": "^4.9.2",
     "@sentry/react": "^11.28.0",
