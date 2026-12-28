@@ -182,7 +182,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <AiChatSurface
                 config={searchConfig}
                 layout="panel"
-                className="h-full border-0"
+                // The sheet is the surface here, so the panel drops its card look.
+                className="h-full rounded-none border-0! bg-transparent! shadow-none!"
                 hideHeader
                 fallback={
                   <p className="text-muted-foreground p-6 text-sm">{t('common.loading')}</p>

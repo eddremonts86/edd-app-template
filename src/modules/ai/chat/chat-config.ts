@@ -23,7 +23,7 @@ interface SurfaceOptions {
   ui?: Partial<UiConfig>
 }
 
-/** The library's welcome texts are English unless the app passes its own. */
+/** The app's own welcome. Every other chat text comes from the library, in AiChatSurface. */
 export function welcomeTexts(t: (key: string) => string): Partial<UiConfig> {
   return {
     greeting: t('ai.chat.welcome'),
@@ -56,6 +56,8 @@ export function createChatConfig({ persistKey, ui }: SurfaceOptions): ChatConfig
       enableFileUpload: false,
       enableVoiceInput: false,
       theme: 'system',
+      // The app has its own theme switch; the chat's would bypass it.
+      showThemeToggle: false,
       ...ui,
     },
   }

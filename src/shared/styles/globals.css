@@ -1,8 +1,7 @@
 @import 'tailwindcss';
-/* Scroll-fade variables for @edd_remonts/ai-schadcn-chat. No reset, no
-   token overrides — it only defines its own --scroll-fade-* custom
-   properties, so it cannot reach the app's palette. */
-@import '@edd_remonts/ai-schadcn-chat/styles.css';
+/* The chat's own styles, plus the Tailwind classes its components use. It reads
+   the app's tokens and does not redefine them. */
+@import '@edd_remonts/ai-schadcn-chat/tailwind.css';
 @plugin 'tailwindcss-animate';
 @plugin '@tailwindcss/typography';
 
