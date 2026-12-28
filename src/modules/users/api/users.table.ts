@@ -9,7 +9,8 @@ export type UserRow = User & { _sort: Record<string, string> }
 
 export const usersSource: RemoteSource<UserRow> = {
   totalKey: [...userKeys.lists(), 'total'],
-  fetchPage: (query: TableQuery) => getUsersFn({ data: query as UserListInput }),
+  fetchPage: (query: TableQuery, signal?: AbortSignal) =>
+    getUsersFn({ data: query as UserListInput, signal }),
   exportPath: '/api/users/export',
 }
 
@@ -18,7 +19,7 @@ export const usersCollection = perQueryClient((queryClient: QueryClient) =>
     queryClient,
     queryKey: [...userKeys.lists(), 'table'],
     defaultSort: { sort: 'createdAt', direction: 'desc' },
-    fetchRows: async (query) => (await usersSource.fetchPage(query)).data,
+    fetchRows: async (query, signal) => (await usersSource.fetchPage(query, signal)).data,
     remove: async (id) => {
       await deleteUserFn({ data: id })
       void queryClient.invalidateQueries({ queryKey: userKeys.all })

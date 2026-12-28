@@ -1,10 +1,18 @@
 import type { Collection, InitialQueryBuilder } from '@tanstack/react-db'
 import { eq, ilike, or, useLiveInfiniteQuery, useLiveQuery } from '@tanstack/react-db'
 import type { QueryKey } from '@tanstack/react-query'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import * as React from 'react'
-import { searchPatterns, type TableQuery } from '@/shared/lib/table/query'
+import {
+  type SearchMode,
+  type TableQuery,
+  SEARCH_MODES,
+  isSlowSearch,
+  resolveMatch,
+  searchPatterns,
+} from '@/shared/lib/table/query'
+import { tableRetry } from './collections'
 import { MAX_LOADED_ROWS, SEARCH_DEBOUNCE_MS, TABLE_PAGE_SIZE } from './constants'
 
 export interface TableSort {
@@ -16,7 +24,10 @@ export interface TableSort {
 export interface RemoteSource<TRow> {
   /** A query key under the module's own, so that invalidating the module refreshes the count. */
   totalKey: QueryKey
-  fetchPage: (query: TableQuery) => Promise<{ data: TRow[]; totalCount: number }>
+  fetchPage: (
+    query: TableQuery,
+    signal?: AbortSignal,
+  ) => Promise<{ data: TRow[]; totalCount: number }>
   /** Where every match can be downloaded as a CSV the server streams. */
   exportPath: string
 }
@@ -32,19 +43,28 @@ export interface ExportColumn {
  * search and filters share one request.
  */
 export function useTableTotal<TResponse extends { totalCount: number }>(
-  remote: { totalKey: QueryKey; fetchPage: (query: TableQuery) => Promise<TResponse> } | undefined,
+  remote:
+    | {
+        totalKey: QueryKey
+        fetchPage: (query: TableQuery, signal?: AbortSignal) => Promise<TResponse>
+      }
+    | undefined,
   search = '',
   filters: Record<string, string> = {},
+  mode: SearchMode = 'auto',
 ) {
+  const match = search ? resolveMatch(search, mode) : undefined
+  const queryClient = useQueryClient()
   return useQuery({
-    queryKey: [...(remote?.totalKey ?? ['table-total']), search, filters],
-    queryFn: () =>
-      remote!.fetchPage({
-        search: search || undefined,
-        filters,
-        limit: 1,
-        withTotal: true,
-      }),
+    queryKey: [...(remote?.totalKey ?? ['table-total']), search, match, filters],
+    // Reading `signal` aborts the request once the term or the mode moves on.
+    queryFn: ({ signal }) =>
+      remote!.fetchPage(
+        // No rows: fetching even one, in date order, reads the whole table for a rare term.
+        { search: search || undefined, match, filters, limit: 0, withTotal: true },
+        signal,
+      ),
+    retry: tableRetry(queryClient),
     enabled: Boolean(remote),
     placeholderData: (previous) => previous,
   })
@@ -68,6 +88,11 @@ export interface TableData<TRow> {
   retry: () => void
   search: string
   setSearch: (value: string) => void
+  searchMode: SearchMode
+  setSearchMode: (mode: SearchMode) => void
+  /** A server-paged search no index can serve: it reads the whole table. */
+  isSlowSearch: boolean
+  isSearching: boolean
   filters: Record<string, string>
   setFilter: (id: string, value: string | undefined) => void
   isFiltered: boolean
@@ -101,8 +126,13 @@ export function useTableData<TRow extends object>({
   remote,
 }: UseTableDataOptions<TRow>): TableData<TRow> {
   const [searchInput, setSearch] = React.useState('')
-  // Backslashes are an escape character to Postgres and not to the browser-side match.
-  const search = useDebounce(searchInput, SEARCH_DEBOUNCE_MS).replaceAll('\\', '').trim()
+  // Backslashes are an escape character to Postgres and not to the browser-side match, and a
+  // leading `%` would be read back as part of the pattern.
+  const search = useDebounce(searchInput, SEARCH_DEBOUNCE_MS)
+    .replaceAll('\\', '')
+    .trim()
+    .replace(/^%+/, '')
+  const [searchMode, setSearchMode] = useStoredSearchMode(collection.id)
   const [filters, setFilters] = React.useState<Record<string, string>>({})
   const [sort, setSort] = React.useState<TableSort>(defaultSort)
 
@@ -110,8 +140,7 @@ export function useTableData<TRow extends object>({
     let query = q.from({ row: collection as unknown as Collection<object, string | number> })
     if (search) {
       query = query.where(({ row }) => {
-        // A server-paged table has to match as the server does.
-        const patterns = remote ? searchPatterns(search) : [`%${search}%`]
+        const patterns = searchPatterns(search, searchMode)
         const [first, second, ...rest] = searchFields.flatMap((name) =>
           patterns.map((pattern) => ilike(field(row, name), pattern)),
         )
@@ -124,9 +153,10 @@ export function useTableData<TRow extends object>({
     return query
   }
 
-  const count = useTableTotal(remote, search, filters)
+  const count = useTableTotal(remote, search, filters, searchMode)
   const [attempt, setAttempt] = React.useState(0)
-  const queryId = JSON.stringify([collection.id, search, filters])
+  const match = search ? resolveMatch(search, searchMode) : undefined
+  const queryId = JSON.stringify([collection.id, search, match, filters])
   const sortPath = remote ? ['_sort', sort.column] : [sort.column]
 
   const page = useLiveInfiniteQuery(
@@ -167,6 +197,10 @@ export function useTableData<TRow extends object>({
     },
     search: searchInput,
     setSearch,
+    searchMode,
+    setSearchMode,
+    isSlowSearch: Boolean(remote) && isSlowSearch(search, searchMode),
+    isSearching: Boolean(search) && (page.isLoading || count.isFetching),
     filters,
     setFilter: (id, value) =>
       setFilters(({ [id]: _previous, ...others }) =>
@@ -191,13 +225,41 @@ export function useTableData<TRow extends object>({
             sort: sort.column,
             direction: sort.direction,
           })
-          if (search) params.set('search', search)
+          if (match) {
+            params.set('search', search)
+            params.set('match', match)
+          }
           for (const column of columns) params.append('column', `${column.id}:${column.label}`)
           return `${remote.exportPath}?${params}`
         }
       : undefined,
     getAllRows: () => inOrder(everything.data ?? [], sort),
   }
+}
+
+const modeListeners = new Set<() => void>()
+const onModeChange = (listener: () => void) => {
+  modeListeners.add(listener)
+  return () => modeListeners.delete(listener)
+}
+
+/** The search mode a user picked for one table, kept in this browser. */
+function useStoredSearchMode(tableId: string) {
+  const key = `table-search-mode:${tableId}`
+  const mode = React.useSyncExternalStore(
+    onModeChange,
+    () => {
+      const stored = window.localStorage.getItem(key) as SearchMode
+      return SEARCH_MODES.includes(stored) ? stored : 'auto'
+    },
+    // The server renders without it.
+    (): SearchMode => 'auto',
+  )
+  const pick = (next: SearchMode) => {
+    window.localStorage.setItem(key, next)
+    modeListeners.forEach((listener) => listener())
+  }
+  return [mode, pick] as const
 }
 
 /** The unlimited query is unordered; export follows the order on screen. */

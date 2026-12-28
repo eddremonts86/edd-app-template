@@ -1,6 +1,6 @@
 import { type SQL, asc, count, desc, ilike, or, sql } from 'drizzle-orm'
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
-import { COUNT_CAP, searchPatterns } from '../table/query'
+import { COUNT_CAP, SEARCH_TIMEOUT, type SearchMatch, searchPatterns } from '../table/query'
 import type { loadDb } from './load'
 
 /**
@@ -26,8 +26,20 @@ export function idOrder(id: AnyPgColumn): SQL {
 }
 
 /** Rows where any of the columns matches the search term. */
-export function searchCondition(columns: AnyPgColumn[], term: string): SQL | undefined {
-  return or(...columns.flatMap((column) => searchPatterns(term).map((p) => ilike(column, p))))
+export function searchCondition(
+  columns: AnyPgColumn[],
+  term: string,
+  match?: SearchMatch,
+): SQL | undefined {
+  const patterns = searchPatterns(term, match)
+  return or(...columns.flatMap((column) => patterns.map((pattern) => ilike(column, pattern))))
+}
+
+/** A statement the timeout cut off reaches the browser as `SEARCH_TIMEOUT`, not as its SQL. */
+export function rethrowTimeout(error: unknown): never {
+  const { code, cause } = (error ?? {}) as { code?: string; cause?: { code?: string } }
+  if ((cause?.code ?? code) === '57014') throw new Error(SEARCH_TIMEOUT)
+  throw error
 }
 
 /**

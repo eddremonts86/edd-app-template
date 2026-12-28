@@ -15,6 +15,7 @@ export async function exportContactMessages(request: Request): Promise<Response>
   const params = new URL(request.url).searchParams
   const query = contactMessageListSchema.safeParse({
     search: params.get('search') ?? undefined,
+    match: params.get('match') ?? undefined,
     sort: params.get('sort') ?? undefined,
     direction: params.get('direction') ?? undefined,
     filters: {

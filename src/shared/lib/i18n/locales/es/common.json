@@ -1367,7 +1367,21 @@
     "selectRow": "Seleccionar fila",
     "all": "Todos",
     "columns": "Columnas",
-    "capped": "Mostrando las primeras {{count}} filas. Busca o filtra para llegar al resto."
+    "capped": "Mostrando las primeras {{count}} filas. Busca o filtra para llegar al resto.",
+    "search": {
+      "mode": "Modo de búsqueda",
+      "auto": "Automático",
+      "autoHint": "Contiene; con 1-2 letras, inicio de palabra",
+      "wordStart": "Inicio de palabra",
+      "wordStartHint": "Solo donde empieza una palabra",
+      "contains": "Contiene",
+      "containsHint": "Lenta con 1-2 letras en tablas grandes",
+      "exact": "Exacto",
+      "exactHint": "El campo completo, sin distinguir mayúsculas",
+      "slow": "Esta búsqueda recorre toda la tabla y puede tardar varios segundos. Escribe al menos 3 letras o cambia el modo de búsqueda.",
+      "timeout": "La búsqueda tardó demasiado y se detuvo. Escribe más letras o usa «Inicio de palabra».",
+      "running": "Sigue buscando…"
+    }
   },
   "databaseAdmin": {
     "title": "Administración de base de datos",

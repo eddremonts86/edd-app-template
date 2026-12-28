@@ -44,9 +44,14 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
-import { formatCount } from '@/shared/lib/table/query'
+import {
+  SEARCH_MODES,
+  type SearchMode,
+  formatCount,
+  isSearchTimeout,
+} from '@/shared/lib/table/query'
 import { cn } from '@/shared/lib/utils'
-import { VIRTUAL_OVERSCAN, VIRTUAL_ROW_HEIGHT } from './constants'
+import { SLOW_AFTER_MS, VIRTUAL_OVERSCAN, VIRTUAL_ROW_HEIGHT } from './constants'
 import { downloadCsv, downloadUrl, toCsvCell } from './csv'
 import { type DataColumnDef, dataTableFeatures } from './features'
 import { TableEmptyState, TableErrorState, TableSkeleton } from './TableListStates'
@@ -85,6 +90,20 @@ const bodyCell = 'py-3 px-4 text-sm border-b border-border/40 align-middle overf
 
 const columnKey = <TData extends RowData>(column: DataColumnDef<TData>) =>
   String(column.id ?? (column as { accessorKey?: string }).accessorKey)
+
+/** True once `active` has stayed true for `ms`. */
+function useLasting(active: boolean, ms: number) {
+  const [lasted, setLasted] = React.useState(false)
+  React.useEffect(() => {
+    if (!active) return
+    const timer = setTimeout(() => setLasted(true), ms)
+    return () => {
+      clearTimeout(timer)
+      setLasted(false)
+    }
+  }, [active, ms])
+  return active && lasted
+}
 
 /**
  * The one table of the app: search, filters, sorting, selection, column visibility, CSV export,
@@ -240,9 +259,18 @@ export function DataTable<TData extends RowData>({
     virtualizer.getTotalSize() - (virtualItems[virtualItems.length - 1]?.end ?? 0)
   const colSpan = table.getVisibleLeafColumns().length
 
+  const timedOut = isSearchTimeout(data.error)
+  // Which searches are slow cannot always be told in advance: say so when one is taking long.
+  const searchingLong = useLasting(data.isSearching, SLOW_AFTER_MS)
+
   let body: React.ReactNode
   if (data.error && !data.rows.length) {
-    body = <TableErrorState onRetry={data.retry} />
+    body = (
+      <TableErrorState
+        onRetry={data.retry}
+        descriptionKey={timedOut ? 'dataTable.search.timeout' : undefined}
+      />
+    )
   } else if (data.isLoading) {
     body = (
       <div className="p-4">
@@ -395,6 +423,29 @@ export function DataTable<TData extends RowData>({
             </button>
           )}
         </div>
+        <Select
+          value={data.searchMode}
+          onValueChange={(value) => data.setSearchMode(value as SearchMode)}
+        >
+          <SelectTrigger
+            aria-label={t('dataTable.search.mode')}
+            className="h-11 w-auto min-w-36 rounded-2xl bg-secondary/20 border-transparent"
+          >
+            <SelectValue>{t(`dataTable.search.${data.searchMode}`)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {SEARCH_MODES.map((mode) => (
+              <SelectItem key={mode} value={mode} textValue={t(`dataTable.search.${mode}`)}>
+                <span className="flex flex-col items-start">
+                  <span>{t(`dataTable.search.${mode}`)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t(`dataTable.search.${mode}Hint`)}
+                  </span>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {filters.map((filter) => (
           <Select
             key={filter.id}
@@ -461,6 +512,16 @@ export function DataTable<TData extends RowData>({
         </div>
       </div>
 
+      {(data.isSlowSearch || searchingLong) && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center gap-2 text-sm text-amber-600 dark:text-amber-400"
+        >
+          {data.isSearching && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
+          {t(data.isSlowSearch ? 'dataTable.search.slow' : 'dataTable.search.running')}
+        </div>
+      )}
+
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border/40 bg-card/30 backdrop-blur-sm shadow-sm">
         <div
           ref={scrollRef}
@@ -485,7 +546,7 @@ export function DataTable<TData extends RowData>({
             role="alert"
             className="flex shrink-0 items-center justify-center gap-3 border-t border-border/40 py-2 text-sm text-destructive"
           >
-            {t('common.error.description')}
+            {t(timedOut ? 'dataTable.search.timeout' : 'common.error.description')}
             <Button variant="outline" size="sm" onClick={data.retry}>
               {t('common.retry')}
             </Button>

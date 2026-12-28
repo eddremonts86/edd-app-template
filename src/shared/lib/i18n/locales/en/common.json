@@ -1367,7 +1367,21 @@
     "selectRow": "Select row",
     "all": "All",
     "columns": "Columns",
-    "capped": "Showing the first {{count}} rows. Search or filter to reach the rest."
+    "capped": "Showing the first {{count}} rows. Search or filter to reach the rest.",
+    "search": {
+      "mode": "Search mode",
+      "auto": "Automatic",
+      "autoHint": "Contains; word start for 1-2 letters",
+      "wordStart": "Word start",
+      "wordStartHint": "Only where a word begins",
+      "contains": "Contains",
+      "containsHint": "Slow with 1-2 letters on large tables",
+      "exact": "Exact",
+      "exactHint": "The whole field, any case",
+      "slow": "This search reads the whole table and can take several seconds. Type at least 3 letters or change the search mode.",
+      "timeout": "The search took too long and was stopped. Type more letters or use “Word start”.",
+      "running": "Still searching…"
+    }
   },
   "databaseAdmin": {
     "title": "Database administration",

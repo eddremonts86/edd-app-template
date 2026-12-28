@@ -9,27 +9,57 @@ export const COUNT_CAP = 10_000
 export const formatCount = (total: number, locale?: string) =>
   total > COUNT_CAP ? `${COUNT_CAP.toLocaleString(locale)}+` : String(total)
 
+/** How a search term is matched against a field. */
+export const SEARCH_MATCHES = ['wordStart', 'contains', 'exact'] as const
+export type SearchMatch = (typeof SEARCH_MATCHES)[number]
+/** What a user can pick: `auto` chooses by the length of the term. */
+export const SEARCH_MODES = ['auto', ...SEARCH_MATCHES] as const
+export type SearchMode = (typeof SEARCH_MODES)[number]
+
+/** Trigram indexes need three characters, so shorter terms match where a word starts. */
+export const resolveMatch = (term: string, mode: SearchMode = 'auto'): SearchMatch => {
+  if (mode !== 'auto') return mode
+  return term.length < 3 ? 'wordStart' : 'contains'
+}
+
 /**
- * The `ILIKE` patterns of a server-paged search, the same on the server and in the browser. Trigram
- * indexes need three characters, so a shorter term only matches where a word starts: after a space
- * or at the start of the field. The browser reads the term back from the first pattern.
+ * The `ILIKE` patterns of a search, the same on the server and in the browser. A word starts at the
+ * beginning of the field or after a space. The browser reads the term and the match back from the
+ * first pattern, so a term must not begin with `%`.
  */
-export const searchPatterns = (term: string): string[] =>
-  term.length < 3 ? [`% ${term}%`, `${term}%`] : [`%${term}%`]
+export const searchPatterns = (term: string, mode: SearchMode = 'auto'): string[] => {
+  const match = resolveMatch(term, mode)
+  if (match === 'exact') return [term]
+  return match === 'wordStart' ? [`% ${term}%`, `${term}%`] : [`%${term}%`]
+}
+
+/** Whether no index can serve this search, so that it reads the whole table. */
+export const isSlowSearch = (term: string, mode: SearchMode = 'auto') =>
+  Boolean(term) &&
+  (!/[\p{L}\p{N}]/u.test(term) || (resolveMatch(term, mode) === 'contains' && term.length < 3))
+
+/** The error message of a search the database gave up on. */
+export const SEARCH_TIMEOUT = 'SEARCH_TIMEOUT'
+export const isSearchTimeout = (error: unknown) =>
+  error instanceof Error && error.message.includes(SEARCH_TIMEOUT)
 
 /** What a server-paged table asks for. Each server function adds its own `sort` and `filters`. */
 export const tableQuerySchema = z.object({
   search: z.string().max(200).optional(),
+  /** Left out, it follows from the length of the term. */
+  match: z.enum(SEARCH_MATCHES).optional(),
   direction: z.enum(['asc', 'desc']).default('desc'),
   /** The sort key of the last row already loaded: the page starts right after it. */
   after: z.string().max(2000).optional(),
-  limit: z.number().int().min(1).max(200).default(30),
+  /** 0 asks for no rows: only the counters. */
+  limit: z.number().int().min(0).max(200).default(30),
   /** Ask for the number of matches too. Only the header needs it, not every page. */
   withTotal: z.boolean().default(false),
 })
 
 export interface TableQuery {
   search?: string
+  match?: SearchMatch
   filters: Record<string, string>
   /** Omitted when only the total is wanted: the server applies its default order. */
   sort?: string

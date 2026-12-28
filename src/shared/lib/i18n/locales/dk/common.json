@@ -1367,7 +1367,21 @@
     "selectRow": "Vælg række",
     "all": "Alle",
     "columns": "Kolonner",
-    "capped": "Viser de første {{count}} rækker. Søg eller filtrer for at nå resten."
+    "capped": "Viser de første {{count}} rækker. Søg eller filtrer for at nå resten.",
+    "search": {
+      "mode": "Søgemåde",
+      "auto": "Automatisk",
+      "autoHint": "Indeholder; ordets start ved 1-2 bogstaver",
+      "wordStart": "Ordets start",
+      "wordStartHint": "Kun hvor et ord begynder",
+      "contains": "Indeholder",
+      "containsHint": "Langsom med 1-2 bogstaver i store tabeller",
+      "exact": "Præcis",
+      "exactHint": "Hele feltet, uanset store og små bogstaver",
+      "slow": "Denne søgning læser hele tabellen og kan tage flere sekunder. Skriv mindst 3 bogstaver, eller skift søgemåde.",
+      "timeout": "Søgningen tog for lang tid og blev stoppet. Skriv flere bogstaver, eller brug “Ordets start”.",
+      "running": "Søger stadig…"
+    }
   },
   "databaseAdmin": {
     "title": "Databaseadministration",

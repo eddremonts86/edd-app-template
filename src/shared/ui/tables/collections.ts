@@ -7,22 +7,31 @@ import {
 import { queryCollectionOptions } from '@tanstack/query-db-collection'
 import { BasicIndex, createCollection } from '@tanstack/react-db'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
-import type { TableQuery } from '@/shared/lib/table/query'
+import { type SearchMatch, type TableQuery, isSearchTimeout } from '@/shared/lib/table/query'
 
 /** The most rows one request to the server may ask for. */
 const MAX_PAGE = 200
 
 interface Where {
   search?: string
+  match?: SearchMatch
   filters: Record<string, string>
   tieProbe?: boolean
 }
 
 const mergeWhere = (a: Where, b: Where): Where => ({
   search: a.search ?? b.search,
+  match: a.match ?? b.match,
   filters: { ...a.filters, ...b.filters },
   tieProbe: a.tieProbe || b.tieProbe,
 })
+
+/** The reverse of `searchPatterns`, from its first pattern. */
+function readSearch(pattern: string): { search: string; match: SearchMatch } {
+  if (pattern.startsWith('% ')) return { search: pattern.slice(2, -1), match: 'wordStart' }
+  if (pattern.startsWith('%')) return { search: pattern.slice(1, -1), match: 'contains' }
+  return { search: pattern, match: 'exact' }
+}
 
 /**
  * Translate what a live query asks of an on-demand collection into a server request.
@@ -42,8 +51,7 @@ export function toTableQuery(
           ? { filters: {}, tieProbe: true }
           : { filters: { [field[0]]: String(value) } },
       ilike: (_field: string[], pattern: string): Where => ({
-        // `%term%`, or `% term%` for a short term: see `searchPatterns`.
-        search: pattern.slice(1, -1).trimStart(),
+        ...readSearch(pattern),
         filters: {},
       }),
     },
@@ -55,6 +63,7 @@ export function toTableQuery(
   const [order] = parseOrderByExpression(options?.orderBy)
   return {
     search: where.search,
+    match: where.match,
     filters: where.filters,
     sort: order ? String(order.field[order.field.length - 1]) : defaultSort.sort,
     direction: order ? order.direction : defaultSort.direction,
@@ -76,13 +85,14 @@ function cursorOf(options: LoadSubsetOptions | undefined): string | undefined {
 /** A request for more than one page (a refresh of everything loaded) is read page by page. */
 export async function fetchInPages<TRow extends { _sort: Record<string, string> }>(
   query: TableQuery,
-  fetchRows: (query: TableQuery) => Promise<TRow[]>,
+  fetchRows: (query: TableQuery, signal?: AbortSignal) => Promise<TRow[]>,
+  signal?: AbortSignal,
 ) {
   const rows: TRow[] = []
   let after = query.after
   while (rows.length < query.limit) {
     const limit = Math.min(query.limit - rows.length, MAX_PAGE)
-    const page = await fetchRows({ ...query, after, limit })
+    const page = await fetchRows({ ...query, after, limit }, signal)
     rows.push(...page)
     if (page.length < limit) break
     after = page[page.length - 1]._sort[query.sort!]
@@ -91,7 +101,8 @@ export async function fetchInPages<TRow extends { _sort: Record<string, string> 
 }
 
 /**
- * Keep the rows of the page being left until the requests in flight have answered. Dropping them
+ * Keep the rows of the page being left until the requests in flight have answered. A request still
+ * running has no rows to keep: it is released at once, which aborts it. Dropping loaded rows
  * first makes the new live query lose rows it already shows before it has any of its own: the library
  * then asks for every matching row at once and the table can end up empty.
  */
@@ -104,27 +115,37 @@ function releaseAfterLoads<TRow extends object, TOptions>(
     if (!result || typeof result === 'function' || !result.loadSubset) return result
     const { loadSubset, unloadSubset } = result
     const inFlight = new Set<Promise<void>>()
+    const pending = new WeakSet<object>()
     return {
       ...result,
       loadSubset: (subset) => {
         const loaded = loadSubset(subset)
         if (loaded instanceof Promise) {
-          const settled: Promise<void> = loaded.then(
-            () => void inFlight.delete(settled),
-            () => void inFlight.delete(settled),
-          )
+          pending.add(subset)
+          const done = () => {
+            pending.delete(subset)
+            inFlight.delete(settled)
+          }
+          const settled: Promise<void> = loaded.then(done, done)
           inFlight.add(settled)
         }
         return loaded
       },
       unloadSubset: (subset) => {
-        if (inFlight.size === 0) unloadSubset?.(subset)
+        if (inFlight.size === 0 || pending.has(subset)) unloadSubset?.(subset)
         // A task later, so the library has taken note of the answer first.
         else void Promise.all(inFlight).then(() => setTimeout(() => unloadSubset?.(subset)))
       },
     }
   }
   return options
+}
+
+/** As many retries as the app configured, but none for a search the database gave up on. */
+export function tableRetry(queryClient: QueryClient) {
+  const configured = queryClient.getDefaultOptions().queries?.retry
+  const limit = typeof configured === 'number' ? configured : configured === false ? 0 : 3
+  return (failures: number, error: unknown) => !isSearchTimeout(error) && failures < limit
 }
 
 /** Collections hold server data, so there is one per QueryClient (and so one per SSR request). */
@@ -188,7 +209,7 @@ export function createRemoteCollection<TRow extends { id: string; _sort: Record<
   defaultSort,
   ...config
 }: CollectionConfig<TRow> & {
-  fetchRows: (query: TableQuery) => Promise<TRow[]>
+  fetchRows: (query: TableQuery, signal?: AbortSignal) => Promise<TRow[]>
   defaultSort: Pick<TableQuery, 'sort' | 'direction'>
 }) {
   const options = queryCollectionOptions<TRow>({
@@ -203,8 +224,9 @@ export function createRemoteCollection<TRow extends { id: string; _sort: Record<
     defaultStringCollation: { stringSort: 'lexical' },
     queryFn: async (context) => {
       const query = toTableQuery(context.meta?.loadSubsetOptions, defaultSort)
-      return query ? fetchInPages(query, fetchRows) : []
+      return query ? fetchInPages(query, fetchRows, context.signal) : []
     },
+    retry: tableRetry(config.queryClient),
     ...mutationHandlers(config),
   })
   return createCollection(releaseAfterLoads(options))

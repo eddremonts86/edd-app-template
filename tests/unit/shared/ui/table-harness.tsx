@@ -46,19 +46,20 @@ const DEFAULT_SORT = { column: 'name', direction: 'asc' } as const
 /** A server over an in-memory list, answering the way the server functions do. */
 export function fakeServer(rows: Person[]) {
   const data = [...rows]
-  // Below three letters the real server only matches where a word starts.
-  const matches = (name: string, search = '') => {
+  // What the real server's patterns find, written independently of them.
+  const matches = (name: string, search = '', match = search.length < 3 ? 'wordStart' : '') => {
+    const value = name.toLowerCase()
     const term = search.toLowerCase()
-    return term.length < 3
-      ? ` ${name.toLowerCase()}`.includes(term && ` ${term}`)
-      : name.toLowerCase().includes(term)
+    if (!term) return true
+    if (match === 'exact') return value === term
+    return match === 'wordStart' ? ` ${value}`.includes(` ${term}`) : value.includes(term)
   }
-  const fetchPage = vi.fn(async (query: TableQuery) => {
+  const fetchPage = vi.fn(async (query: TableQuery, _signal?: AbortSignal) => {
     const sort = (query.sort ?? 'name') as 'name' | 'team'
     const key = (row: Person, column: 'name' | 'team') =>
       `${row[column].toLowerCase()}\u0001${row.id}`
     const matching = data
-      .filter((row) => matches(row.name, query.search))
+      .filter((row) => matches(row.name, query.search, query.match))
       .filter((row) => !query.filters.team || row.team === query.filters.team)
       .sort((a, b) => (key(a, sort) < key(b, sort) ? -1 : 1))
     if (query.direction === 'desc') matching.reverse()
@@ -88,7 +89,7 @@ export function renderTable(
         queryClient,
         queryKey: ['people'],
         defaultSort: { sort: 'name', direction: 'asc' },
-        fetchRows: async (query) => (await server.fetchPage(query)).data,
+        fetchRows: async (query, signal) => (await server.fetchPage(query, signal)).data,
         remove,
       })
     : createLocalCollection<Person>({

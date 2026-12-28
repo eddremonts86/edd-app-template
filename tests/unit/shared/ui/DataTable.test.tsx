@@ -1,5 +1,5 @@
 import { createLiveQueryCollection } from '@tanstack/react-db'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, people, renderTable } from './table-harness'
 import { viewport } from './virtualizer-mock'
@@ -20,6 +20,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 beforeEach(() => {
+  window.localStorage.clear()
   viewport.rows = 1000
   Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -71,17 +72,32 @@ function captureDownloads() {
   }
 }
 
-// The browser also holds rows the server would not return for a short term: it has to match alike.
-describe('a short search', () => {
-  const rows = () => {
-    const names = ['Anna Hansen', 'Bo Than', 'Hans Bo']
-    return people(3).map((person, index) => ({ ...person, name: names[index] }))
-  }
+const NAMES = ['Ann', 'Anna Hansen', 'Bo Than', 'Hans Bo']
+const named = () => people(NAMES.length).map((person, index) => ({ ...person, name: NAMES[index] }))
+const sources = [
+  ['local list', () => ({ rows: named() })],
+  ['server-paged list', () => ({ server: fakeServer(named()) })],
+] as const
+const pickMode = (mode: string) => {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'dataTable.search.mode' }), {
+    key: 'Enter',
+  })
+  fireEvent.keyDown(screen.getByRole('option', { name: new RegExp(`search\\.${mode}(?!Hint)`) }), {
+    key: 'Enter',
+  })
+}
+const shows = (expected: string[]) =>
+  waitFor(() => expect(names()).toEqual(expected), { timeout: 3000 })
 
+describe.each(sources)('search modes in a %s', (name, source) => {
   it.each([
-    ['local list', () => ({ rows: rows() }), ['Anna Hansen', 'Bo Than', 'Hans Bo']],
-    ['server-paged list', () => ({ server: fakeServer(rows()) }), ['Anna Hansen', 'Hans Bo']],
-  ])('in a %s', async (_name, source, expected) => {
+    ['auto', 'ha', ['Anna Hansen', 'Hans Bo']],
+    ['auto', 'han', ['Anna Hansen', 'Bo Than', 'Hans Bo']],
+    ['wordStart', 'han', ['Anna Hansen', 'Hans Bo']],
+    ['contains', 'ha', ['Anna Hansen', 'Bo Than', 'Hans Bo']],
+    ['exact', 'ann', ['Ann']],
+    ['exact', 'bo', []],
+  ])('%s finds what it says for "%s"', async (mode, term, expected) => {
     const { collection } = renderTable(source())
     await loaded()
     // Another view holds every row, as rows loaded earlier stay in the collection.
@@ -92,8 +108,77 @@ describe('a short search', () => {
         .limit(50),
     ).preload()
 
+    if (mode !== 'auto') pickMode(mode)
+    search(term)
+    await shows(expected)
+  })
+
+  it('warns only when the search has to read the whole server table', async () => {
+    renderTable(source())
+    await loaded()
+
     search('ha')
-    await waitFor(() => expect(names()).toEqual(expected), { timeout: 3000 })
+    await shows(['Anna Hansen', 'Hans Bo'])
+    expect(screen.queryByText('dataTable.search.slow')).toBeNull()
+
+    pickMode('contains')
+    await shows(['Anna Hansen', 'Bo Than', 'Hans Bo'])
+    expect(Boolean(screen.queryByText('dataTable.search.slow'))).toBe(name === 'server-paged list')
+  })
+})
+
+describe('the chosen search mode', () => {
+  it('is remembered for the table', async () => {
+    const first = renderTable({ rows: named() })
+    await loaded()
+    pickMode('exact')
+    expect(window.localStorage.getItem(`table-search-mode:${first.collection.id}`)).toBe('exact')
+    cleanup()
+
+    renderTable({ rows: named() })
+    await loaded()
+    search('ann')
+    await shows(['Ann'])
+  })
+
+  it('aborts the requests of a search it replaces', async () => {
+    const server = fakeServer(named())
+    const answer = server.fetchPage.getMockImplementation()!
+    const signals: AbortSignal[] = []
+    server.fetchPage.mockImplementation(async (query, signal) => {
+      // The first search never answers, as a scan of a huge table.
+      if (query.search !== 'zz') return answer(query, signal)
+      signals.push(signal!)
+      return new Promise<never>(() => {})
+    })
+    renderTable({ server })
+    await loaded()
+
+    search('zz')
+    await waitFor(() => expect(signals.length).toBe(2), { timeout: 3000 })
+    search('han')
+    await shows(['Anna Hansen', 'Bo Than', 'Hans Bo'])
+    await waitFor(() => expect(signals.map((signal) => signal.aborted)).toEqual([true, true]))
+    // A counter that also asks for a row reads the whole table for a rare term.
+    const counters = server.fetchPage.mock.calls.filter(([query]) => query.withTotal)
+    expect(counters.every(([query]) => query.limit === 0)).toBe(true)
+  })
+
+  it('says so, and does not ask again, when a search times out', async () => {
+    const server = fakeServer(named())
+    const answer = server.fetchPage.getMockImplementation()!
+    server.fetchPage.mockImplementation(async (query, signal) => {
+      if (query.search === 'zz') throw new Error('SEARCH_TIMEOUT')
+      return answer(query, signal)
+    })
+    renderTable({ server })
+    await loaded()
+
+    search('zz')
+    await waitFor(() => expect(screen.getByText('dataTable.search.timeout')).toBeTruthy(), {
+      timeout: 3000,
+    })
+    expect(server.fetchPage.mock.calls.filter(([query]) => query.search === 'zz').length).toBe(2)
   })
 })
 

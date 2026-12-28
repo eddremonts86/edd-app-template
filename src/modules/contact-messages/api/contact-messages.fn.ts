@@ -6,7 +6,7 @@ import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authUsers, contactMessages, notifications, users } from '@/shared/lib/db/schema'
-import { cappedCount, keyset, searchCondition } from '@/shared/lib/db/table-query'
+import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
 
@@ -168,7 +168,7 @@ export async function listContactMessages(
   const conditions = []
   if (search?.trim()) {
     conditions.push(
-      searchCondition([contactMessages.email, contactMessages.message], search.trim()),
+      searchCondition([contactMessages.email, contactMessages.message], search.trim(), query.match),
     )
   }
   if (filters.status) conditions.push(eq(contactMessages.status, filters.status))
@@ -177,23 +177,25 @@ export async function listContactMessages(
   }
 
   const [rows, totalCount, unreadCount] = await Promise.all([
-    db
-      .select({
-        message: contactMessages,
-        _sort: {
-          email: keys.email.key,
-          projectType: keys.projectType.key,
-          status: keys.status.key,
-          createdAt: keys.createdAt.key,
-        },
-      })
-      .from(contactMessages)
-      .where(and(...conditions, keys[sort].after(after, direction)))
-      .orderBy(...keys[sort].orderBy(direction))
-      .limit(limit),
+    limit
+      ? db
+          .select({
+            message: contactMessages,
+            _sort: {
+              email: keys.email.key,
+              projectType: keys.projectType.key,
+              status: keys.status.key,
+              createdAt: keys.createdAt.key,
+            },
+          })
+          .from(contactMessages)
+          .where(and(...conditions, keys[sort].after(after, direction)))
+          .orderBy(...keys[sort].orderBy(direction))
+          .limit(limit)
+      : [],
     withTotal ? cappedCount(db, contactMessages, and(...conditions)) : 0,
     withTotal ? cappedCount(db, contactMessages, eq(contactMessages.status, 'new')) : 0,
-  ])
+  ]).catch(rethrowTimeout)
 
   return {
     data: rows.map(({ message: row, _sort }) => ({

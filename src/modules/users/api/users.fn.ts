@@ -6,7 +6,7 @@ import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
-import { cappedCount, keyset, searchCondition } from '@/shared/lib/db/table-query'
+import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
@@ -122,7 +122,7 @@ export const userListSchema = tableQuerySchema.extend({
     })
     .default({}),
   // Higher than a table page: `useUsers` loads the directory for lookups.
-  limit: z.number().int().min(1).max(1000).default(30),
+  limit: z.number().int().min(0).max(1000).default(30),
 })
 
 export type UserListInput = z.input<typeof userListSchema>
@@ -147,30 +147,32 @@ export async function listUsers(query: UserListQuery): Promise<UserListResponse>
 
   const conditions = []
   if (search?.trim()) {
-    conditions.push(searchCondition([users.name, users.email], search.trim()))
+    conditions.push(searchCondition([users.name, users.email], search.trim(), query.match))
   }
   if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
   if (filters.provider) conditions.push(eq(users.provider, filters.provider))
 
   const [rows, totalCount] = await Promise.all([
-    db
-      .select({
-        user: users,
-        authRole: authUsers.role,
-        _sort: {
-          name: keys.name.key,
-          roleKey: keys.roleKey.key,
-          provider: keys.provider.key,
-          createdAt: keys.createdAt.key,
-        },
-      })
-      .from(users)
-      .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-      .where(and(...conditions, keys[sort].after(after, direction)))
-      .orderBy(...keys[sort].orderBy(direction))
-      .limit(limit),
+    limit
+      ? db
+          .select({
+            user: users,
+            authRole: authUsers.role,
+            _sort: {
+              name: keys.name.key,
+              roleKey: keys.roleKey.key,
+              provider: keys.provider.key,
+              createdAt: keys.createdAt.key,
+            },
+          })
+          .from(users)
+          .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
+          .where(and(...conditions, keys[sort].after(after, direction)))
+          .orderBy(...keys[sort].orderBy(direction))
+          .limit(limit)
+      : [],
     withTotal ? cappedCount(db, users, and(...conditions)) : 0,
-  ])
+  ]).catch(rethrowTimeout)
 
   const mapped = rows.map(({ user, authRole, _sort }) => ({
     _sort,

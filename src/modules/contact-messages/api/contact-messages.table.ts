@@ -13,8 +13,8 @@ export type ContactMessageRow = ContactMessage & { _sort: Record<string, string>
 
 export const contactMessagesSource = {
   totalKey: [...contactMessageKeys.lists(), 'total'],
-  fetchPage: (query: TableQuery) =>
-    getContactMessagesFn({ data: query as ContactMessageListInput }),
+  fetchPage: (query: TableQuery, signal?: AbortSignal) =>
+    getContactMessagesFn({ data: query as ContactMessageListInput, signal }),
   exportPath: '/api/contact-messages/export',
 }
 
@@ -23,7 +23,7 @@ export const contactMessagesCollection = perQueryClient((queryClient: QueryClien
     queryClient,
     queryKey: [...contactMessageKeys.lists(), 'table'],
     defaultSort: { sort: 'createdAt', direction: 'desc' },
-    fetchRows: async (query) => (await contactMessagesSource.fetchPage(query)).data,
+    fetchRows: async (query, signal) => (await contactMessagesSource.fetchPage(query, signal)).data,
     update: async (row) => {
       await markContactMessageReadFn({ data: { id: row.id, read: row.status === 'read' } })
       // The unread badge, the dashboard widget and the notification bell.

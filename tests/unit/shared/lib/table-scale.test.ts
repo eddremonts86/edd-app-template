@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { csvResponse } from '@/shared/lib/db/csv-response'
 import { poolOptions } from '@/shared/lib/db/index'
 import { users } from '@/shared/lib/db/schema'
-import { keyset, searchCondition } from '@/shared/lib/db/table-query'
-import { COUNT_CAP, formatCount, searchPatterns } from '@/shared/lib/table/query'
+import { keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
+import { COUNT_CAP, formatCount, isSlowSearch, searchPatterns } from '@/shared/lib/table/query'
 import { fetchInPages, toTableQuery } from '@/shared/ui/tables/collections'
 
 const render = (chunk: Parameters<PgDialect['sqlToQuery']>[0]) => new PgDialect().sqlToQuery(chunk)
@@ -44,11 +44,33 @@ describe('search terms', () => {
     expect(params).toEqual(['% an%', 'an%', '% an%', 'an%'])
   })
 
-  it.each(['an', 'ann'])('is read back from what the browser asks for: %s', (term) => {
+  it.each([
+    ['an', 'auto', 'wordStart'],
+    ['ann', 'auto', 'contains'],
+    ['an', 'contains', 'contains'],
+    ['ann', 'wordStart', 'wordStart'],
+    ['ann', 'exact', 'exact'],
+  ] as const)('"%s" in %s mode is read back from the browser as %s', (term, mode, match) => {
     const ref = { type: 'ref', path: ['name'] } as never
-    const [first, second = first] = searchPatterns(term).map((pattern) => ilike(ref, pattern))
-    const query = toTableQuery({ where: or(first, second) }, { sort: 'name', direction: 'asc' })
-    expect(query?.search).toBe(term)
+    const [first, second] = searchPatterns(term, mode).map((pattern) => ilike(ref, pattern))
+    const where = second ? or(first, second) : first
+    const query = toTableQuery({ where }, { sort: 'name', direction: 'asc' })
+    expect(query).toMatchObject({ search: term, match })
+  })
+
+  it('knows which searches no index serves', () => {
+    expect(isSlowSearch('an', 'contains')).toBe(true)
+    expect(isSlowSearch('@', 'auto')).toBe(true)
+    expect(isSlowSearch('an', 'auto')).toBe(false)
+    expect(isSlowSearch('a', 'exact')).toBe(false)
+    expect(isSlowSearch('ann', 'contains')).toBe(false)
+    expect(isSlowSearch('', 'contains')).toBe(false)
+  })
+
+  it('names a cancelled statement, and leaves other errors alone', () => {
+    const cancelled = Object.assign(new Error('Failed query'), { cause: { code: '57014' } })
+    expect(() => rethrowTimeout(cancelled)).toThrow('SEARCH_TIMEOUT')
+    expect(() => rethrowTimeout(new Error('other'))).toThrow('other')
   })
 })
 
