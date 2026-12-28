@@ -9,7 +9,7 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 minimumReleaseAgeExclude:
-  - '@edd_remonts/ai-schadcn-chat@1.0.0'
+  - '@edd_remonts/ai-schadcn-chat@2.0.0'
 onlyBuiltDependencies:
   - '@clerk/shared'
   - '@parcel/watcher'
