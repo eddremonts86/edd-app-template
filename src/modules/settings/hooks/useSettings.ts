@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setLocale } from '@/shared/lib/i18n'
 import { useTheme } from '@/shared/providers/theme-context'
-import { DEFAULT_SETTINGS, DEVTOOLS_STORAGE_KEY, type SettingsState, type Theme } from '../model'
+import { DEFAULT_SETTINGS, DEVTOOLS_STORAGE_KEY, type SettingsState } from '../model'
 
 function getStoredDevtoolsVisibility(): boolean {
   if (globalThis.window === undefined) return DEFAULT_SETTINGS.devtoolsVisible
@@ -16,7 +16,6 @@ export function useSettings() {
   const { theme, setTheme } = useTheme()
 
   const [pendingLanguage, setPendingLanguage] = useState<string>(i18n.language)
-  const [pendingTheme, setPendingTheme] = useState<Theme>(theme)
   const [pendingDevtools, setPendingDevtools] = useState<boolean>(getStoredDevtoolsVisibility)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -32,25 +31,15 @@ export function useSettings() {
   const pendingSettings: SettingsState = useMemo(
     () => ({
       language: pendingLanguage,
-      theme: pendingTheme,
+      theme,
       devtoolsVisible: pendingDevtools,
     }),
-    [pendingLanguage, pendingTheme, pendingDevtools],
+    [pendingLanguage, theme, pendingDevtools],
   )
 
-  // Theme and language apply the moment you pick them. Both controls preview the
-  // thing they change — the theme cards literally render a miniature of each
-  // mode — and gating them behind Save meant clicking Dark highlighted a card
-  // and changed nothing, so the control read as broken. Both are client-side and
-  // free to apply; Save is left owning the settings that actually need it.
-  const selectTheme = useCallback(
-    (next: Theme) => {
-      setPendingTheme(next)
-      setTheme(next)
-    },
-    [setTheme],
-  )
-
+  // Theme and language apply the moment you pick them: both controls preview what
+  // they change, so waiting for Save made them read as broken. Save is left owning
+  // the settings that actually need it.
   const selectLanguage = useCallback((next: string) => {
     setPendingLanguage(next)
     void setLocale(next)
@@ -59,9 +48,8 @@ export function useSettings() {
   const hasChanges = useMemo(
     () =>
       pendingLanguage !== currentSettings.language ||
-      pendingTheme !== currentSettings.theme ||
       pendingDevtools !== currentSettings.devtoolsVisible,
-    [pendingLanguage, pendingTheme, pendingDevtools, currentSettings],
+    [pendingLanguage, pendingDevtools, currentSettings],
   )
 
   const saveSettings = useCallback(async () => {
@@ -75,11 +63,6 @@ export function useSettings() {
       await setLocale(pendingLanguage)
     }
 
-    // Apply theme
-    if (pendingTheme !== theme) {
-      setTheme(pendingTheme)
-    }
-
     // Persist devtools visibility
     localStorage.setItem(DEVTOOLS_STORAGE_KEY, String(pendingDevtools))
 
@@ -91,13 +74,13 @@ export function useSettings() {
     )
 
     setIsSaving(false)
-  }, [pendingLanguage, pendingTheme, pendingDevtools, i18n, theme, setTheme])
+  }, [pendingLanguage, pendingDevtools, i18n])
 
   const resetToDefaults = useCallback(() => {
     selectLanguage(DEFAULT_SETTINGS.language)
-    selectTheme(DEFAULT_SETTINGS.theme)
+    setTheme(DEFAULT_SETTINGS.theme)
     setPendingDevtools(DEFAULT_SETTINGS.devtoolsVisible)
-  }, [selectLanguage, selectTheme])
+  }, [selectLanguage, setTheme])
 
   return {
     pendingSettings,
@@ -105,9 +88,8 @@ export function useSettings() {
     hasChanges,
     isSaving,
     setPendingLanguage,
-    setPendingTheme,
     selectLanguage,
-    selectTheme,
+    selectTheme: setTheme,
     setPendingDevtools,
     saveSettings,
     resetToDefaults,

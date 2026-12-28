@@ -1,4 +1,7 @@
 export { SiteSettingsPage } from './ui/SiteSettingsPage'
+export { getActiveThemeFn } from './api/theme.fn'
+export { buildThemeCss } from './model/theme'
+export type { ActiveTheme, ThemeMode, ThemeVersion } from './model/theme'
 export { aiConfigApi } from './api/ai-config.api'
 export { useAiConfigStore, useAiProviderStatuses } from './api/ai-config.queries'
 export { AiConfigForm } from './ui/AiConfigForm'
