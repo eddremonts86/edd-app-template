@@ -92,12 +92,20 @@ async function main() {
             updated_at = now()
     `
 
-    // Keep the app users row (if already linked) in sync with super_admin role.
-    await sql`
+    // The app reads permissions from its own users row. Without one here, the first
+    // sign-in would create it with the default role, `user`.
+    const profiles = await sql`
       UPDATE users
       SET role = 'super_admin', updated_at = now()
       WHERE auth_user_id = ${user.id} OR email = ${email}
+      RETURNING id
     `
+    if (profiles.length === 0) {
+      await sql`
+        INSERT INTO users (id, name, email, role, provider, auth_user_id)
+        VALUES (${crypto.randomUUID()}, ${name}, ${email}, 'super_admin', 'better-auth', ${user.id})
+      `
+    }
 
     console.log(`✅  Super admin user ready: ${email}`)
   } finally {
