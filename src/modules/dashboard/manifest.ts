@@ -5,6 +5,7 @@ export const dashboardModule: AppModuleManifest = {
   id: 'dashboard',
   title: 'Dashboard Shell',
   description: 'Workspace shell, protected layout, and the main dashboard entry route.',
+  permissions: [],
   routes: [
     { path: '/dashboard', kind: 'layout' },
     { path: '/dashboard', kind: 'page' },

@@ -55,7 +55,6 @@
     "db:push": "drizzle-kit push",
     "db:seed": "vpx scripts/db/seed-db.ts",
     "db:seed:admin": "vpx --env-file=.env scripts/db/seed-admin.ts",
-    "db:seed:rbac": "vpx --env-file=.env scripts/db/seed-rbac.ts",
     "db:seed:generate": "vpx scripts/db/seed-complex.ts",
     "db:seed:import": "vpx scripts/db/seed-db.ts",
     "db:seed:realistic": "pnpm db:seed:generate && pnpm db:seed:import",

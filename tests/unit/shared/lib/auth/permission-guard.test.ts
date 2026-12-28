@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vite-plus/test'
+import { permissionCatalogue } from '@/modules/core/permissions'
+
+/**
+ * A new feature cannot ship unprotected by accident: every server function and API route
+ * either checks a permission or is listed below with the reason it does not.
+ */
+const WITHOUT_PERMISSION: Record<string, string> = {
+  createContactMessageFn: 'public: the landing page contact form',
+  getCapabilitiesFn: 'public: which integrations are configured',
+  getSocialLinksFn: 'public: shown on the landing page',
+  subscribeToStarterUpdatesFn: 'public: newsletter form',
+  getAppAuthSession: 'public: who is signed in, if anyone',
+  getPasswordResetAvailability: 'public: the sign-in page',
+  ensureAppAuthSession: 'signed in: the caller’s own session',
+  syncAuthenticatedUserFn: 'signed in: the caller’s own profile',
+  getBillingPanelFn: 'signed in: the caller’s own subscription',
+  createPortalLinkFn: 'signed in: the caller’s own subscription',
+  'routes/api/ai/chat/route.tsx': 'signed in: checked in the chat handler',
+  'routes/api/ai/chat/completions.tsx': 'signed in: checked in the chat handler',
+  'routes/api/ai/search.tsx': 'signed in: documentation search',
+  'routes/api/ai/status.tsx': 'signed in: provider status',
+  'routes/api/auth/$.ts': 'public: the auth library',
+  'routes/api/billing/webhook.tsx': 'public: verified by Stripe’s signature',
+  'routes/api/health.tsx': 'public: health check',
+  'routes/api/contact-messages/export.ts': 'checked in the module’s exportContactMessages',
+  'routes/api/users/export.ts': 'checked in the module’s exportUsers',
+}
+
+const CHECK = /\b(requirePermission|isAllowed|requireSuperAdmin)\(|\bdenied\('|\brefuseAccess\('/
+
+const SRC = join(process.cwd(), 'src')
+const sources = readdirSync(SRC, { recursive: true, encoding: 'utf-8' })
+  .filter((file) => /\.tsx?$/.test(file))
+  .map((file) => ({
+    file: file.replaceAll('\\', '/'),
+    code: readFileSync(join(SRC, file), 'utf-8'),
+  }))
+
+const entryPoints = sources.flatMap(({ file, code }) => {
+  if (/createFileRoute\('\/api\//.test(code)) return [{ name: file, code }]
+  // Each top-level declaration that builds a server function, up to the next one.
+  return code
+    .split(/^(?=(?:export )?(?:const|async function|function) )/m)
+    .filter((block) => block.includes('createServerFn('))
+    .map((block) => ({ name: /(?:const|function) (\w+)/.exec(block)?.[1] ?? file, code: block }))
+})
+
+describe('permission guard', () => {
+  it('checks a permission in every server entry point not listed as open', () => {
+    const unchecked = entryPoints.filter(({ code }) => !CHECK.test(code)).map(({ name }) => name)
+
+    expect(unchecked.filter((name) => !(name in WITHOUT_PERMISSION))).toEqual([])
+    // And nothing stays on the list after it is gone or starts checking.
+    expect(Object.keys(WITHOUT_PERMISSION).filter((name) => !unchecked.includes(name))).toEqual([])
+  })
+
+  it('checks only permissions that a module declares', () => {
+    const used =
+      /(?:requirePermission\([^,()]*,\s*|isAllowed\(|refuseAccess\(|denied\(|\bcan\((?:\w+, )?|requiredPermission: |rolesWithPermission\()'([\w.-]+)'/g
+    const unknown = sources.flatMap(({ file, code }) =>
+      [...code.matchAll(used)]
+        .filter(([, permission]) => !permissionCatalogue.has(permission))
+        .map(([, permission]) => `${file}: ${permission}`),
+    )
+
+    expect(unknown).toEqual([])
+  })
+})

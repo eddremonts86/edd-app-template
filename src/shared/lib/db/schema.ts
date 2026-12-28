@@ -200,6 +200,8 @@ export const rolePermissions = pgTable(
     permissionId: text('permission_id')
       .notNull()
       .references(() => permissions.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    /** A row overrides the module's default either way. */
+    allowed: boolean('allowed').notNull().default(true),
   },
   (t) => [unique('role_permissions_role_permission_id_unique').on(t.role, t.permissionId)],
 )

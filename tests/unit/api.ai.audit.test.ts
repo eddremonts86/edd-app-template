@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Route } from '@/routes/api/ai/audit'
-import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
+import { hasDefaultPermission } from '@/modules/core/permissions'
 
 const caller = vi.hoisted(() => ({ role: null as string | null }))
 const store = vi.hoisted(() => ({
@@ -12,7 +12,7 @@ const store = vi.hoisted(() => ({
 vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn(async (_context: unknown, permission: string) => {
     if (!caller.role) throw new Error('Unauthorized')
-    if (!hasPermissionForRole(caller.role, permission)) throw new Error('Forbidden')
+    if (!hasDefaultPermission(caller.role, permission)) throw new Error('Forbidden')
   }),
 }))
 vi.mock('@/modules/ai/server', async () => ({

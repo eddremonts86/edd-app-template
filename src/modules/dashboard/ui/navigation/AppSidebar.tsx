@@ -35,7 +35,7 @@ import { NavUser } from './NavUser'
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { t } = useTranslation()
-  const { syncedUserId: currentUserId, roleKey } = useCurrentUser()
+  const { syncedUserId: currentUserId, roleKey, can } = useCurrentUser()
   void currentUserId
 
   const { isOpen: isSearchOpen, setIsOpen: setIsSearchOpen, isPinned, setIsPinned } = useAiSearch()
@@ -75,6 +75,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { main: navMain, secondary: navSecondary } = getSidebarNavigation({
     t,
     roleKey: roleKey ?? 'user',
+    can,
     actions: {
       'open-ai-search': () => setIsSearchOpen(true),
     },

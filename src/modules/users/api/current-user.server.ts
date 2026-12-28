@@ -2,7 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { users } from '@/shared/lib/db/schema'
-import { isAdminRole, normalizeRoleKey, type AppRoleKey } from '../model/permissions'
+import { normalizeRoleKey, type AppRoleKey } from '../model/permissions'
 
 export interface CurrentAppUser {
   id: string
@@ -54,8 +54,8 @@ export async function getCurrentAppUser(): Promise<CurrentAppUser | null> {
     email: record.email,
     avatar: record.avatar,
     authUserId: record.authUserId,
-    // Prefer app users.role (source of truth); fall back to auth_users.role on the session.
-    roleKey: normalizeRoleKey(record.role ?? authUser.role),
+    // Only the profile's role decides; what the auth provider says about it does not.
+    roleKey: normalizeRoleKey(record.role),
   }
 }
 
@@ -65,19 +65,9 @@ export async function requireCurrentAppUser() {
   return appUser
 }
 
-/** Admin by the role on the account. A name or an address never counts. */
-export async function isCurrentUserAdmin() {
-  const appUser = await getCurrentAppUser()
-  return appUser !== null && isAdminRole(appUser.roleKey)
-}
-
-/** Every account with an admin role: who gets admin notifications. */
-export async function listAdminUserIds() {
+export async function listUserIdsByRoles(roles: AppRoleKey[]) {
   const db = await loadDb()
-  const rows = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(inArray(users.role, ['admin', 'super_admin']))
+  const rows = await db.select({ id: users.id }).from(users).where(inArray(users.role, roles))
 
   return rows.map((row) => row.id)
 }

@@ -8,7 +8,7 @@ import { Route as models } from '@/routes/api/ai/models'
 import { Route as search } from '@/routes/api/ai/search'
 import { Route as status } from '@/routes/api/ai/status'
 import { Route as testConnection } from '@/routes/api/ai/test-connection'
-import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
+import { hasDefaultPermission } from '@/modules/core/permissions'
 
 const caller = vi.hoisted(() => ({ role: null as string | null }))
 const provider = vi.hoisted(() => ({
@@ -31,7 +31,7 @@ const provider = vi.hoisted(() => ({
 vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn(async (_context: unknown, permission: string) => {
     if (!caller.role) throw new Error('Unauthorized')
-    if (!hasPermissionForRole(caller.role, permission)) throw new Error('Forbidden')
+    if (!hasDefaultPermission(caller.role, permission)) throw new Error('Forbidden')
   }),
   requireSuperAdmin: vi.fn(async () => {
     if (caller.role !== 'super_admin') throw new Error('Forbidden')

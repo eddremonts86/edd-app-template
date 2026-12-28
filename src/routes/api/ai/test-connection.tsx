@@ -7,7 +7,7 @@ export const Route = createFileRoute('/api/ai/test-connection')({
     handlers: {
       POST: async ({ request }) => {
         const { refuseAccess } = await import('@/modules/ai/server')
-        const refusal = await refuseAccess('site_settings.update')
+        const refusal = await refuseAccess('ai_settings.update')
         if (refusal) return refusal
 
         try {

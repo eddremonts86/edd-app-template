@@ -187,4 +187,25 @@ describe('Users CRUD server functions', () => {
     expect(dbMock.delete).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ success: true })
   })
+
+  it.each([
+    ['demote', () => updateUserFn({ data: { id: 'boss', data: { roleKey: 'user' } } })],
+    ['delete', () => deleteUserFn({ data: 'boss' })],
+  ])('refuses to %s the last super admin', async (_name, act) => {
+    const selectChain = {
+      from: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      // The target, then the super admins there are.
+      limit: vi
+        .fn()
+        .mockResolvedValueOnce([{ role: 'super_admin' }])
+        .mockResolvedValueOnce([{ id: 'boss' }]),
+    }
+    const dbMock = { select: vi.fn(() => selectChain), update: vi.fn(), delete: vi.fn() }
+    vi.mocked(getDb).mockReturnValue(dbMock as never)
+
+    await expect(act()).rejects.toThrow('last super admin')
+    expect(dbMock.update).not.toHaveBeenCalled()
+    expect(dbMock.delete).not.toHaveBeenCalled()
+  })
 })

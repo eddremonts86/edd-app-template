@@ -5,6 +5,7 @@ export const helpModule: AppModuleManifest = {
   id: 'help',
   title: 'Help',
   description: 'Support, documentation, and assistance surfaces inside the workspace.',
+  permissions: [],
   routes: [{ path: '/dashboard/help', kind: 'page' }],
   navigation: [
     {

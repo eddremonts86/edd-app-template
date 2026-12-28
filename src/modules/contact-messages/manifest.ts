@@ -6,6 +6,16 @@ export const contactMessagesModule: AppModuleManifest = {
   title: 'Contact Messages',
   description:
     'Capture landing contact briefs, notify admins, and manage follow-up from dashboard.',
+  permissions: [
+    {
+      resource: 'contact_messages',
+      actions: {
+        read: { defaultRoles: ['admin'] },
+        update: { defaultRoles: ['admin'] },
+        delete: { defaultRoles: ['admin'] },
+      },
+    },
+  ],
   routes: [{ path: '/dashboard/contact-messages', kind: 'page' }],
   navigation: [
     {
@@ -21,7 +31,7 @@ export const contactMessagesModule: AppModuleManifest = {
           to: '/dashboard/contact-messages',
           icon: IconMail,
           order: 20,
-          requiredRole: 'admin',
+          requiredPermission: 'contact_messages.read',
         },
       ],
     },

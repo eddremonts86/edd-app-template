@@ -102,8 +102,9 @@ and must be migrated before this module can store a session.
      that the page reads.
    - `sign-up-validation.ts` — regex + length constants.
    - `better-auth.server.ts`, `better-auth-client.ts`,
-     `form-actions.server.ts`, `authorize.ts`, `permission-map.ts` —
-     required by the server-side sign-in / sign-up actions.
+     `form-actions.server.ts`, `authorize.ts` —
+     required by the server-side sign-in / sign-up actions. `authorize.ts` reads
+     the permissions the modules declare, from `modules/core/permissions.ts`.
 3. **Bring the file-based routes** (TanStack Start requires these — there is
    no way to mount auth without them):
    - `src/routes/auth/route.tsx`

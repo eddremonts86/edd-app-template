@@ -6,6 +6,12 @@ export const settingsModule: AppModuleManifest = {
   title: 'Settings',
   description: 'System and application configuration surfaces for the template.',
   legacyFeatureKeys: ['Settings'],
+  permissions: [
+    {
+      resource: 'site_settings',
+      actions: { read: { defaultRoles: ['admin'] }, update: { defaultRoles: ['admin'] } },
+    },
+  ],
   routes: [
     { path: '/dashboard/settings', kind: 'page' },
     { path: '/dashboard/settings/system', kind: 'page' },

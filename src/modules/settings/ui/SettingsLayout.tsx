@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { getSettingsNavigation } from '@/modules'
 import { useCurrentUser } from '@/modules/users'
-import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
 import { cn } from '@/shared/lib/utils'
 
 interface NavItem {
@@ -39,10 +38,11 @@ interface NavSection {
 export function SettingsLayout() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const { roleKey } = useCurrentUser()
+  const { roleKey, can } = useCurrentUser()
 
-  const canAccessDeveloper = hasPermissionForRole(roleKey, 'site_settings.update')
-  const canAccessSystem = hasPermissionForRole(roleKey, 'users.delete')
+  const canAccessDeveloper = can('ai_settings.update')
+  const canAccessBranding = can('site_settings.update')
+  const canAccessSystem = can('ai_log.read')
 
   const sections: NavSection[] = [
     {
@@ -104,7 +104,7 @@ export function SettingsLayout() {
       label: t('settings.nav.branding'),
       description: t('settings.nav.brandingDesc'),
       icon: IconPalette,
-      visible: canAccessDeveloper,
+      visible: canAccessBranding,
       defaultOpen: pathname.includes('/site_settings'),
       items: [
         {
@@ -126,7 +126,7 @@ export function SettingsLayout() {
    * item's icon. Nothing about a module is named here, so a clone that disables
    * one simply has one group fewer.
    */
-  const moduleSections = getSettingsNavigation({ t, roleKey })
+  const moduleSections = getSettingsNavigation({ t, roleKey, can })
 
   for (const moduleSection of moduleSections) {
     const items: NavItem[] = moduleSection.items

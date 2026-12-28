@@ -1,6 +1,6 @@
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { isCurrentUserAdmin, listAdminUserIds } from '@/modules/users/api/current-user.server'
+import { getCurrentAppUser, listUserIdsByRoles } from '@/modules/users/api/current-user.server'
 
 const db = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
@@ -31,26 +31,25 @@ vi.mock('@/shared/lib/auth/server', () => ({
   }),
 }))
 
-describe('admin checks', () => {
-  it.each([
-    ['user', false],
-    ['admin', true],
-    ['super_admin', true],
-  ])('goes by the role on the account: %s', async (role, expected) => {
-    db.rows = [{ id: '1', name: 'admin', email: 'admin@example.com', role }]
+describe('roles', () => {
+  it.each(['user', 'admin', 'super_admin'])(
+    'go by the profile, not by what the session claims: %s',
+    async (role) => {
+      db.rows = [{ id: '1', name: 'admin', email: 'admin@example.com', role }]
 
-    await expect(isCurrentUserAdmin()).resolves.toBe(expected)
-  })
+      await expect(getCurrentAppUser()).resolves.toMatchObject({ roleKey: role })
+    },
+  )
 
   it('picks notification recipients by role and nothing else', async () => {
     db.rows = [{ id: '7' }]
 
-    await expect(listAdminUserIds()).resolves.toEqual(['7'])
+    await expect(listUserIdsByRoles(['super_admin', 'admin'])).resolves.toEqual(['7'])
 
     const query = new PgDialect().sqlToQuery(db.where.mock.calls.at(-1)?.[0])
     expect(query).toMatchObject({
       sql: '"users"."role" in ($1, $2)',
-      params: ['admin', 'super_admin'],
+      params: ['super_admin', 'admin'],
     })
   })
 })

@@ -3,7 +3,7 @@ import type { AiConfigStore } from '@/modules/ai/config'
 
 async function handleConfigStoreWrite(request: Request): Promise<Response> {
   const { refuseAccess } = await import('@/modules/ai/server')
-  const refusal = await refuseAccess('site_settings.update')
+  const refusal = await refuseAccess('ai_settings.update')
   if (refusal) return refusal
 
   try {
@@ -36,7 +36,7 @@ export const Route = createFileRoute('/api/ai/config-store')({
     handlers: {
       GET: async () => {
         const { refuseAccess } = await import('@/modules/ai/server')
-        const refusal = await refuseAccess('site_settings.read')
+        const refusal = await refuseAccess('ai_settings.read')
         if (refusal) return refusal
 
         try {

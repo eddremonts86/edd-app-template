@@ -13,6 +13,7 @@ export const emailModule: AppModuleManifest = {
   title: 'Email',
   description: 'Transactional email — verification, password reset, notifications.',
   tags: ['integration'],
+  permissions: [],
   routes: [],
   capability: {
     // Both, not either: a sending address has to be on a verified domain, so

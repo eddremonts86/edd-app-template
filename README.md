@@ -107,7 +107,9 @@ pnpm install
 1. Change `name` in `package.json`
 2. Update `VITE_APP_NAME` in `.env`
 3. Add your domain module under `src/modules/<your-module>/`
-4. Register it in `src/modules/index.ts` and add a `manifest.ts`
+4. Register it in `src/modules/index.ts` and add a `manifest.ts`. Declare in its `permissions` what
+   the module protects and which roles start with it, then call `requirePermission` in every server
+   function (a test fails on one that checks nothing)
 5. Run `pnpm db:generate && pnpm db:migrate` for any new schema
 
 That's it. Auth, layout, navigation, AI, and testing infrastructure are already done.
@@ -151,7 +153,6 @@ Supported providers out of the box: **OpenAI**, **Anthropic Claude**, **Ollama**
 | `pnpm db:push`           | Push schema directly (dev only — bypasses migration files) |
 | `pnpm db:seed`           | Load sample data                                           |
 | `pnpm db:seed:admin`     | Seed the super-admin user                                  |
-| `pnpm db:seed:rbac`      | Seed RBAC roles and permissions                            |
 | `pnpm db:seed:realistic` | Generate + import a realistic dataset                      |
 | `pnpm db:seed:complex`   | Alias for `db:seed:realistic`                              |
 | `pnpm db:seed:tx232`     | Seed 232 random transactions (perf testing)                |

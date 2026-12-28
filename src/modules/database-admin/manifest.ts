@@ -7,6 +7,8 @@ export const databaseAdminModule: AppModuleManifest = {
   description:
     'Super-admin tools for managing database connection profiles, running migrations, and inspecting an audit trail.',
   enabledByDefault: true,
+  // Super admin only, with no switch: see `requireSuperAdmin`.
+  permissions: [],
   routes: [{ path: '/dashboard/settings/database', kind: 'page' }],
   navigation: [
     {

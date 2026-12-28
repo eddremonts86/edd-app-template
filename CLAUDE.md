@@ -42,6 +42,8 @@ All feature code lives under `src/modules/<name>/`. Each module is self-containe
 
 Active modules: `ai`, `auth`, `contact-messages`, `core` (kernel), `dashboard`, `database-admin` (super_admin), `help`, `landing`, `settings`, `shared`, `updates`, `users`.
 
+**Permissions:** every manifest declares `permissions` (empty when it protects nothing). Server functions and API routes call `requirePermission`; screens use `useCurrentUser().can()` and `requiredPermission` on navigation items. `tests/unit/shared/lib/auth/permission-guard.test.ts` fails on an entry point that checks nothing. A row in `role_permissions` overrides a module's default either way.
+
 **Hard rule:** cross-module imports go through the module's `index.ts` barrel. No deep imports (`@/modules/auth/api/signIn` is forbidden — use `@/modules/auth`).
 
 Full ownership and layering rules: [`docs/architecture/module-ownership-audit.md`](docs/architecture/module-ownership-audit.md) and [`docs/architecture/modular-architecture-plan.md`](docs/architecture/modular-architecture-plan.md).
