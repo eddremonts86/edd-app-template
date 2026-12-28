@@ -7,7 +7,7 @@ import {
 } from './utils/auth-local'
 
 const defaultAdminCredentials = {
-  email: process.env.DEFAULT_ADMIN_EMAIL ?? 'edd_admin@local.com',
+  email: process.env.DEFAULT_ADMIN_EMAIL ?? 'admin@example.com',
   password: process.env.DEFAULT_ADMIN_PASSWORD ?? 'Passw0rd!234',
 }
 

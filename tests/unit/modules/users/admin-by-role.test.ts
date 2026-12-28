@@ -1,0 +1,56 @@
+import { PgDialect } from 'drizzle-orm/pg-core'
+import { describe, expect, it, vi } from 'vitest'
+import { isCurrentUserAdmin, listAdminUserIds } from '@/modules/users/api/current-user.server'
+
+const db = vi.hoisted(() => ({
+  rows: [] as Array<Record<string, unknown>>,
+  where: vi.fn(),
+}))
+
+vi.mock('@/shared/lib/db/load', () => ({
+  loadDb: async () => ({
+    select: () => ({
+      from: () => ({
+        where: (condition: unknown) => {
+          db.where(condition)
+          return Object.assign(Promise.resolve(db.rows), { limit: async () => db.rows })
+        },
+      }),
+    }),
+  }),
+}))
+
+// The session claims every name, address and role an admin could have.
+vi.mock('@/shared/lib/auth/server', () => ({
+  requireAuthUser: async () => ({
+    provider: 'better-auth',
+    userId: 'auth-1',
+    email: 'admin@example.com',
+    name: 'admin',
+    role: 'admin',
+  }),
+}))
+
+describe('admin checks', () => {
+  it.each([
+    ['user', false],
+    ['admin', true],
+    ['super_admin', true],
+  ])('goes by the role on the account: %s', async (role, expected) => {
+    db.rows = [{ id: '1', name: 'admin', email: 'admin@example.com', role }]
+
+    await expect(isCurrentUserAdmin()).resolves.toBe(expected)
+  })
+
+  it('picks notification recipients by role and nothing else', async () => {
+    db.rows = [{ id: '7' }]
+
+    await expect(listAdminUserIds()).resolves.toEqual(['7'])
+
+    const query = new PgDialect().sqlToQuery(db.where.mock.calls.at(-1)?.[0])
+    expect(query).toMatchObject({
+      sql: '"users"."role" in ($1, $2)',
+      params: ['admin', 'super_admin'],
+    })
+  })
+})
