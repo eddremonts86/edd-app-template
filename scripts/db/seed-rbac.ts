@@ -24,7 +24,7 @@ const perms = [
 const rolePerms: Record<string, readonly string[]> = {
   super_admin: perms,
   admin: perms.filter((p) => !p.startsWith('users.delete')),
-  user: ['contact_messages.read'],
+  user: [],
 }
 
 function splitPermission(permission: string): { resource: string; action: string } {

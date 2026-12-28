@@ -26,12 +26,13 @@ export interface DashboardStats {
     byRole: { super_admin: number; admin: number; user: number }
     byProvider: { 'better-auth': number; clerk: number; local: number }
   } | null
+  /** Null for a caller without `contact_messages.read`. */
   contactMessages: {
     total: number
     unread: number
     newThisWeek: number
     byType: { saas: number; landing: number; webapp: number }
-  }
+  } | null
   sessions: {
     active: number
   } | null
@@ -60,6 +61,35 @@ function sampleStats(): DashboardStats {
   }
 }
 
+async function readContactStats(db: Awaited<ReturnType<typeof loadDb>>, weekAgo: Date) {
+  const [{ total }] = await db.select({ total: count() }).from(contactMessages)
+  const [{ total: unread }] = await db
+    .select({ total: count() })
+    .from(contactMessages)
+    .where(eq(contactMessages.status, 'new'))
+  const [{ total: newThisWeek }] = await db
+    .select({ total: count() })
+    .from(contactMessages)
+    .where(gte(contactMessages.createdAt, weekAgo))
+  const byTypeRows = await db
+    .select({ projectType: contactMessages.projectType, total: count() })
+    .from(contactMessages)
+    .groupBy(contactMessages.projectType)
+
+  const byType = { saas: 0, landing: 0, webapp: 0 }
+  for (const row of byTypeRows) {
+    const key = (row.projectType ?? '') as keyof typeof byType
+    if (key in byType) byType[key] = Number(row.total) || 0
+  }
+
+  return {
+    total: Number(total) || 0,
+    unread: Number(unread) || 0,
+    newThisWeek: Number(newThisWeek) || 0,
+    byType,
+  }
+}
+
 export const getDashboardStatsFn = createServerFn({ method: 'GET' })
   .validator(z.void())
   .handler(async (): Promise<DashboardStats> => {
@@ -71,31 +101,9 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
     const weekAgo = new Date(now.getTime() - ONE_WEEK_MS)
     const twoWeeksAgo = new Date(now.getTime() - 2 * ONE_WEEK_MS)
 
-    const [{ total: msgTotal }] = await db.select({ total: count() }).from(contactMessages)
-    const [{ total: msgUnread }] = await db
-      .select({ total: count() })
-      .from(contactMessages)
-      .where(eq(contactMessages.status, 'new'))
-    const [{ total: msgThisWeek }] = await db
-      .select({ total: count() })
-      .from(contactMessages)
-      .where(gte(contactMessages.createdAt, weekAgo))
-    const msgByTypeRows = await db
-      .select({ projectType: contactMessages.projectType, total: count() })
-      .from(contactMessages)
-      .groupBy(contactMessages.projectType)
-    const byType = { saas: 0, landing: 0, webapp: 0 }
-    for (const row of msgByTypeRows) {
-      const key = (row.projectType ?? '') as keyof typeof byType
-      if (key in byType) byType[key] = Number(row.total) || 0
-    }
-
-    const contactStats = {
-      total: Number(msgTotal) || 0,
-      unread: Number(msgUnread) || 0,
-      newThisWeek: Number(msgThisWeek) || 0,
-      byType,
-    }
+    const contactStats = (await isAllowed('contact_messages.read'))
+      ? await readContactStats(db, weekAgo)
+      : null
 
     // Accounts, sign-ups and sessions describe other people.
     if (!(await isAllowed('users.read'))) {

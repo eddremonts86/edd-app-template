@@ -16,7 +16,7 @@ const LEGACY_ROLE_PERMISSIONS: Record<string, string[]> = {
     'site_settings.read',
     'site_settings.update',
   ],
-  user: ['contact_messages.read'],
+  user: [],
 }
 
 function hasLegacyPermission(role: string | null | undefined, permission: string): boolean {

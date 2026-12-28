@@ -27,8 +27,9 @@ export function DashboardPage() {
   const cm = data?.contactMessages
   const sessions = data?.sessions
   const newDelta = users ? users.newThisWeek - users.newLastWeek : 0
-  // The server sends null to a caller who may not read accounts: leave those cards out.
+  // The server sends null for what the caller may not read: leave those cards out.
   const showUsers = users !== null
+  const showMessages = cm !== null
 
   return (
     <div className="flex flex-col gap-5 animate-in fade-in duration-500">
@@ -85,16 +86,18 @@ export function DashboardPage() {
               />
             </>
           ) : null}
-          <StatCard
-            label={t('dashboard.overview.stats.unreadMessages')}
-            value={cm?.unread ?? 0}
-            hint={t('dashboard.overview.stats.unreadMessagesHint', {
-              count: cm?.newThisWeek ?? 0,
-            })}
-            icon={<IconMail className="h-5 w-5" aria-hidden />}
-            isLoading={isLoading}
-            accent="amber"
-          />
+          {showMessages ? (
+            <StatCard
+              label={t('dashboard.overview.stats.unreadMessages')}
+              value={cm?.unread ?? 0}
+              hint={t('dashboard.overview.stats.unreadMessagesHint', {
+                count: cm?.newThisWeek ?? 0,
+              })}
+              icon={<IconMail className="h-5 w-5" aria-hidden />}
+              isLoading={isLoading}
+              accent="amber"
+            />
+          ) : null}
         </div>
 
         {/* Users Overview & Recent Signups */}
@@ -106,10 +109,14 @@ export function DashboardPage() {
         ) : null}
 
         {/* Feedback / Contact & Action Links */}
-        <div className="md:col-span-1 xl:col-span-1">
-          <UnreadContactMessagesWidget />
-        </div>
-        <ContactByTypeWidget className="md:col-span-1 xl:col-span-1" />
+        {showMessages ? (
+          <>
+            <div className="md:col-span-1 xl:col-span-1">
+              <UnreadContactMessagesWidget />
+            </div>
+            <ContactByTypeWidget className="md:col-span-1 xl:col-span-1" />
+          </>
+        ) : null}
         <QuickLinksWidget className="md:col-span-1 xl:col-span-1" />
       </div>
     </div>

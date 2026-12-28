@@ -12,7 +12,7 @@ export const ROLE_PERMISSION_MAP: Record<AppRole, readonly string[]> = {
     'site_settings.read',
     'site_settings.update',
   ],
-  user: ['contact_messages.read'],
+  user: [],
 }
 
 /**

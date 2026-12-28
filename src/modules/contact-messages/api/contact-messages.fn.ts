@@ -6,7 +6,7 @@ import {
   listAdminUserIds,
   requireCurrentAppUser,
 } from '@/modules/users/api/current-user.server'
-import { requirePermission } from '@/shared/lib/auth/authorize'
+import { isAllowed, requirePermission } from '@/shared/lib/auth/authorize'
 import { loadDb } from '@/shared/lib/db/load'
 import { contactMessages, notifications } from '@/shared/lib/db/schema'
 import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
@@ -215,73 +215,69 @@ export const markContactMessageReadFn = createServerFn({ method: 'POST' })
 
 export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
   .validator(z.object({ limit: z.number().default(8) }))
-  .handler(
-    async ({ data, context }): Promise<{ items: ContactNotification[]; unreadCount: number }> => {
-      await requirePermission(context, 'contact_messages.read')
-      const canSeeGlobalNotifications = await isCurrentUserAdmin()
-      const db = await loadDb()
-      const limit = Math.max(1, Math.min(data.limit, 25))
+  .handler(async ({ data }): Promise<{ items: ContactNotification[]; unreadCount: number }> => {
+    // The bell is on every page: without the permission it is empty, not an error.
+    if (!(await isAllowed('contact_messages.read'))) return { items: [], unreadCount: 0 }
+    const canSeeGlobalNotifications = await isCurrentUserAdmin()
+    const db = await loadDb()
+    const limit = Math.max(1, Math.min(data.limit, 25))
 
-      if (canSeeGlobalNotifications) {
-        const [rows, unreadCount] = await Promise.all([
-          db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt)).limit(limit),
-          cappedCount(db, contactMessages, eq(contactMessages.status, 'new')),
-        ])
-
-        return {
-          items: rows.map((row) => ({
-            id: `contact:${row.id}`,
-            title: 'New contact brief',
-            body: buildNotificationBody(row.email, row.projectType, row.message),
-            link: '/dashboard/contact-messages',
-            entityId: row.id,
-            isRead: row.status === 'read',
-            createdAt: row.createdAt.toISOString(),
-          })),
-          unreadCount,
-        }
-      }
-
-      const appUser = await requireCurrentAppUser()
-
-      const visibilityWhere = canSeeGlobalNotifications
-        ? or(eq(notifications.recipientUserId, appUser.id), isNull(notifications.recipientUserId))
-        : eq(notifications.recipientUserId, appUser.id)
-
-      const unreadWhere = canSeeGlobalNotifications
-        ? and(
-            or(
-              eq(notifications.recipientUserId, appUser.id),
-              isNull(notifications.recipientUserId),
-            ),
-            eq(notifications.isRead, false),
-          )
-        : and(eq(notifications.recipientUserId, appUser.id), eq(notifications.isRead, false))
-
+    if (canSeeGlobalNotifications) {
       const [rows, unreadCount] = await Promise.all([
-        db
-          .select()
-          .from(notifications)
-          .where(visibilityWhere)
-          .orderBy(desc(notifications.createdAt))
-          .limit(limit),
-        cappedCount(db, notifications, unreadWhere),
+        db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt)).limit(limit),
+        cappedCount(db, contactMessages, eq(contactMessages.status, 'new')),
       ])
 
       return {
         items: rows.map((row) => ({
-          id: row.id,
-          title: row.title,
-          body: row.body,
-          link: row.link,
-          entityId: row.entityId,
-          isRead: row.isRead,
+          id: `contact:${row.id}`,
+          title: 'New contact brief',
+          body: buildNotificationBody(row.email, row.projectType, row.message),
+          link: '/dashboard/contact-messages',
+          entityId: row.id,
+          isRead: row.status === 'read',
           createdAt: row.createdAt.toISOString(),
         })),
         unreadCount,
       }
-    },
-  )
+    }
+
+    const appUser = await requireCurrentAppUser()
+
+    const visibilityWhere = canSeeGlobalNotifications
+      ? or(eq(notifications.recipientUserId, appUser.id), isNull(notifications.recipientUserId))
+      : eq(notifications.recipientUserId, appUser.id)
+
+    const unreadWhere = canSeeGlobalNotifications
+      ? and(
+          or(eq(notifications.recipientUserId, appUser.id), isNull(notifications.recipientUserId)),
+          eq(notifications.isRead, false),
+        )
+      : and(eq(notifications.recipientUserId, appUser.id), eq(notifications.isRead, false))
+
+    const [rows, unreadCount] = await Promise.all([
+      db
+        .select()
+        .from(notifications)
+        .where(visibilityWhere)
+        .orderBy(desc(notifications.createdAt))
+        .limit(limit),
+      cappedCount(db, notifications, unreadWhere),
+    ])
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        link: row.link,
+        entityId: row.entityId,
+        isRead: row.isRead,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      unreadCount,
+    }
+  })
 
 export const markNotificationsReadFn = createServerFn({ method: 'POST' })
   .validator(z.object({ ids: z.array(z.string()).min(1) }))
