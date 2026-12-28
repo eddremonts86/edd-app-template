@@ -13,7 +13,7 @@ For any change that affects UI or routing:
 
 For local validation, use the real admin credentials from `.env` — **never use `VITE_SKIP_AUTH` or `VITE_TEST_USER_ID`**:
 
-- Email: `DEFAULT_ADMIN_EMAIL` (`edd_admin@local.com`)
+- Email: `DEFAULT_ADMIN_EMAIL` (`admin@example.com`)
 - Password: `DEFAULT_ADMIN_PASSWORD` (see `.env`)
 - Start the server with just `pnpm dev:server` (no auth bypass env vars)
 - Login at `http://localhost:2999/sign-in` with the admin credentials above

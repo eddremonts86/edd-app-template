@@ -316,13 +316,13 @@ Two traps, both of which fail quietly:
   `ai-os-landing`. Pasting it here means the first push to `main` deploys over
   that site and reports success.
 
-### This template's own resource
+### The app's Coolify resource
 
 |             |                                                          |
 | ----------- | -------------------------------------------------------- |
-| Application | `edd-app-template` — `feres95vsd11rnop470un6ss`          |
-| Domain      | `https://edd-starter.eduardoinerarte.dk`                 |
-| Source      | the `coolify-eddremonts86` GitHub App, branch `main`     |
+| Application | `<app name>` — `<application uuid>`                      |
+| Domain      | `https://app.example.com`                                |
+| Source      | your Coolify GitHub App, branch `main`                   |
 | Build       | `dockerfile`, target **`prod`** pinned, port 2999        |
 | Health      | `/api/health` — deliberately does not touch the database |
 
@@ -336,7 +336,8 @@ after any change to the resource.
 
 `scripts/verify/coolify-bootstrap.sh` does the remaining setup in one run —
 database, environment, deploy, and the wait for a terminal status. Run it once,
-by hand; it is not wired into anything.
+by hand, with the values listed at the top of the script; it is not wired into
+anything.
 
 **It needs its environment before it serves anything but the landing page.** At
 minimum `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL` (matching `APP_URL`),
