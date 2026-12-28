@@ -1,6 +1,6 @@
 # External integrations across the active apps — study and plan
 
-> Survey of `~/Projects/eddremonts86/actives/` taken 2026-09-14. Nothing here is
+> Survey of the workspace's active apps taken 2026-09-14. Nothing here is
 > implemented; this is the evidence and the plan that follows from it.
 
 ## What was surveyed
@@ -8,23 +8,23 @@
 Ten directories carry a `package.json`. Nine are applications; `ai-schadcn-chat`
 is a published library and is excluded from the integration counts.
 
-| App                   | Framework             | Has `.env.example` |
-| --------------------- | --------------------- | ------------------ |
-| HunterReady           | TanStack Start + Vite | yes                |
-| budget-app            | TanStack Start + Vite | yes                |
-| builderhunt           | TanStack Start + Vite | yes                |
-| edd-app-template      | TanStack Start + Vite | yes                |
-| edd-remonts-dashboard | TanStack Start + Vite | yes                |
-| geoLocal              | TanStack Start + Vite | yes                |
-| edd-app-vite          | Vite (SPA)            | yes                |
-| enForma               | Vite (SPA)            | yes                |
-| mdxViewer             | Vite (SPA)            | no                 |
+| App                | Framework             | Has `.env.example` |
+| ------------------ | --------------------- | ------------------ |
+| HunterReady        | TanStack Start + Vite | yes                |
+| budget-app         | TanStack Start + Vite | yes                |
+| builderhunt        | TanStack Start + Vite | yes                |
+| edd-app-template   | TanStack Start + Vite | yes                |
+| personal-dashboard | TanStack Start + Vite | yes                |
+| geoLocal           | TanStack Start + Vite | yes                |
+| edd-app-vite       | Vite (SPA)            | yes                |
+| enForma            | Vite (SPA)            | yes                |
+| mdxViewer          | Vite (SPA)            | no                 |
 
 **Six of nine share the template's exact stack.** Integration code written for
 the template ports to them without translation. That is the single fact that
 makes this worth doing.
 
-`data`, `eddremonts` and `novelaudio` have no `package.json` and were skipped.
+Folders without a `package.json` were skipped.
 
 ---
 

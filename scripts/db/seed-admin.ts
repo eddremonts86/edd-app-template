@@ -5,7 +5,7 @@
  * at /auth without registering manually.
  *
  * Reads credentials from environment variables — set them in .env:
- *   DEFAULT_ADMIN_EMAIL=edd_admin@local.com
+ *   DEFAULT_ADMIN_EMAIL=admin@example.com
  *   DEFAULT_ADMIN_PASSWORD=Passw0rd!234
  *
  * Usage: pnpm db:seed:admin
@@ -31,7 +31,7 @@ if (__NODE_ENV === 'production' && (!__adminEmailEnv || !__adminPasswordEnv)) {
 }
 
 const DATABASE_URL = process.env.DATABASE_URL
-const email = process.env.DEFAULT_ADMIN_EMAIL ?? 'edd_admin@local.com'
+const email = process.env.DEFAULT_ADMIN_EMAIL ?? 'admin@example.com'
 const password = process.env.DEFAULT_ADMIN_PASSWORD ?? 'Passw0rd!234'
 const name = 'Admin'
 
