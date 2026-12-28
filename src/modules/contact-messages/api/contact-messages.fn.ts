@@ -1,20 +1,17 @@
 import { createServerFn } from '@tanstack/react-start'
 import { and, count, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
-import { requireCurrentAppUser } from '@/modules/users/api/current-user.server'
+import {
+  isCurrentUserAdmin,
+  listAdminUserIds,
+  requireCurrentAppUser,
+} from '@/modules/users/api/current-user.server'
 import { requirePermission } from '@/shared/lib/auth/authorize'
-import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
-import { authUsers, contactMessages, notifications, users } from '@/shared/lib/db/schema'
+import { contactMessages, notifications } from '@/shared/lib/db/schema'
 import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
 
-const ADMIN_FALLBACK_IDENTIFIERS = ['edd_remonts', 'edd_admin']
 const NOTIFICATION_PREVIEW_MAX_LENGTH = 180
-
-type ILikeLeftOperand = Parameters<typeof ilike>[0]
-
-const buildIdentifierFilters = (column: ILikeLeftOperand) =>
-  ADMIN_FALLBACK_IDENTIFIERS.map((identifier) => ilike(column, `%${identifier}%`))
 
 const buildNotificationBody = (
   email: string,
@@ -41,34 +38,6 @@ export const contactMessageInputSchema = z.object({
 
 export type ContactMessageInput = z.infer<typeof contactMessageInputSchema>
 
-function isAdminUser(user: Awaited<ReturnType<typeof requireAuthUser>>): boolean {
-  if (user.provider === 'bypass') return true
-  if (user.role === 'admin') return true
-
-  const identifier = `${user.email ?? ''} ${user.name ?? ''}`.toLowerCase()
-  return ADMIN_FALLBACK_IDENTIFIERS.some((candidate) => identifier.includes(candidate))
-}
-
-async function resolveAdminRecipientUserIds() {
-  const db = await loadDb()
-
-  const rows = await db
-    .select({ id: users.id })
-    .from(users)
-    .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-    .where(
-      or(
-        eq(authUsers.role, 'admin'),
-        ...buildIdentifierFilters(users.email),
-        ...buildIdentifierFilters(users.name),
-        ...buildIdentifierFilters(authUsers.email),
-        ...buildIdentifierFilters(authUsers.name),
-      ),
-    )
-
-  return [...new Set(rows.map((row) => row.id))]
-}
-
 export const createContactMessageFn = createServerFn({ method: 'POST' })
   .validator(contactMessageInputSchema)
   .handler(async ({ data }) => {
@@ -89,7 +58,7 @@ export const createContactMessageFn = createServerFn({ method: 'POST' })
       })
       .returning()
 
-    const adminRecipientIds = await resolveAdminRecipientUserIds()
+    const adminRecipientIds = await listAdminUserIds()
 
     if (adminRecipientIds.length > 0) {
       await db.insert(notifications).values(
@@ -220,8 +189,7 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
   .handler(
     async ({ data, context }): Promise<{ items: ContactNotification[]; unreadCount: number }> => {
       await requirePermission(context, 'contact_messages.read')
-      const authUser = await requireAuthUser()
-      const canSeeGlobalNotifications = isAdminUser(authUser)
+      const canSeeGlobalNotifications = await isCurrentUserAdmin()
       const db = await loadDb()
       const limit = Math.max(1, Math.min(data.limit, 25))
 
@@ -294,8 +262,7 @@ export const markNotificationsReadFn = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'contact_messages.read')
     const appUser = await requireCurrentAppUser()
-    const authUser = await requireAuthUser()
-    const canSeeGlobalNotifications = isAdminUser(authUser)
+    const canSeeGlobalNotifications = await isCurrentUserAdmin()
     const db = await loadDb()
 
     const updateWhere = canSeeGlobalNotifications
