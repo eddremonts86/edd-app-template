@@ -7,12 +7,12 @@ import {
   createJsonErrorResponse,
   createJsonResponse,
   findLastUserQuery,
-  getErrorDetails,
+  getErrorMessage,
   injectReferenceContext,
   isDashboardDomainQuery,
   normalizeIncomingChatMessages,
   dispatchProviderChat,
-  refuseAccess,
+  refuseAiUse,
   resolveProviderRuntime,
 } from '@/modules/ai/server'
 import type { ChatMessages } from '@/modules/ai/server'
@@ -33,9 +33,9 @@ type ChatRequestBody = {
   }
 }
 
-// Also serves /api/ai/chat/completions, so the session check lives here.
+// Also serves /api/ai/chat/completions, so the session and limit check lives here.
 export const handleChatPost = async ({ request }: { request: Request }) => {
-  const refusal = await refuseAccess()
+  const refusal = await refuseAiUse()
   if (refusal) return refusal
 
   try {
@@ -106,8 +106,7 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       conversationId: body.conversationId,
     })
   } catch (error) {
-    const { message, stack } = getErrorDetails(error)
-    return createJsonErrorResponse(message, 500, { stack })
+    return createJsonErrorResponse(getErrorMessage(error), 500)
   }
 }
 
