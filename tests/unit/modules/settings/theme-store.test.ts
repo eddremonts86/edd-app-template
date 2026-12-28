@@ -195,3 +195,10 @@ describe('themes', () => {
     expect((await listThemes()).themes).toEqual([])
   })
 })
+
+it('gives e-mails the live light colours as hex', async () => {
+  const { readEmailColors } = await import('@/modules/settings/api/email-colors.server')
+  const colors = await readEmailColors()
+  expect(Object.values(colors)).toHaveLength(7)
+  for (const value of Object.values(colors)) expect(value).toMatch(/^#[0-9a-f]{6}$/)
+})

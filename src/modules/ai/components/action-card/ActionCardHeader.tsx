@@ -14,12 +14,7 @@ interface ActionCardHeaderProps {
 
 export function ActionCardHeader({ verb, label, visualConfig, EntityIcon }: ActionCardHeaderProps) {
   return (
-    <div
-      className={cn(
-        'flex items-center gap-2 px-4 py-2.5 text-white bg-gradient-to-r',
-        visualConfig.color,
-      )}
-    >
+    <div className={cn('flex items-center gap-2 px-4 py-2.5', visualConfig.color)}>
       {verb === 'delete' ? (
         <Trash2 size={16} />
       ) : verb === 'update' ? (

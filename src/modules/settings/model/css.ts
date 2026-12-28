@@ -66,7 +66,9 @@ export function parseThemeCss(css: string): ParsedCss {
 
   for (const [mode, selector] of Object.entries(SELECTORS) as Array<[ThemeMode, string]>) {
     const escaped = selector.replace('.', '\\.')
-    const blocks = [...bare.matchAll(new RegExp(`(?:^|[\\s}{])${escaped}\\s*\\{([^}]*)\\}`, 'g'))]
+    const blocks = [
+      ...bare.matchAll(new RegExp(`(?:^|[\\s}{])${escaped}(?:\\s*,[^{}]*)?\\s*\\{([^}]*)\\}`, 'g')),
+    ]
     if (blocks.length === 0) continue
 
     const colors: Record<string, Oklch> = {}

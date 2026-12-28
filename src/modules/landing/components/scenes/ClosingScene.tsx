@@ -18,7 +18,7 @@ export function ClosingScene() {
       id="contact"
       className="relative w-full overflow-hidden bg-background px-6 py-24 md:py-32"
     >
-      <div className="absolute inset-0 -z-10 h-full w-full bg-white bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px] dark:bg-black"></div>
+      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"></div>
 
       <div className="mx-auto w-full max-w-6xl">
         <div className="mb-14 flex flex-col items-center gap-3 md:mb-16">

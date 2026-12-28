@@ -47,6 +47,14 @@ const BRAND: ColorToken[] = ['primary', 'ring', 'sidebar-primary', 'sidebar-ring
 const GROUPS: Array<{ id: string; rows: Array<[ColorToken, ColorToken?]> }> = [
   { id: 'brand', rows: [['primary', 'primary-foreground']] },
   {
+    id: 'status',
+    rows: [
+      ['success', 'success-foreground'],
+      ['warning', 'warning-foreground'],
+      ['info', 'info-foreground'],
+    ],
+  },
+  {
     id: 'surfaces',
     rows: [
       ['background', 'foreground'],

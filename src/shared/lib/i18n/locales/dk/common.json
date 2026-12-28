@@ -519,7 +519,10 @@
         "badge": "Ny",
         "popover": "En menu eller popover",
         "selected": "Valgt mulighed",
-        "focused": "Knap i fokus"
+        "focused": "Knap i fokus",
+        "success": "Udført",
+        "warning": "Kræver opmærksomhed",
+        "info": "Til orientering"
       },
       "errors": {
         "stale": "En anden har ændret temaet. Tryk på “Kassér ændringer” for at hente den version.",
@@ -540,7 +543,8 @@
         "soft": "Bløde toner og advarsler",
         "sidebar": "Sidepanel",
         "lines": "Linjer og fokus",
-        "charts": "Diagrammer"
+        "charts": "Diagrammer",
+        "status": "Status"
       },
       "softer": "Blødere skygger",
       "stronger": "Stærkere skygger",

@@ -519,7 +519,10 @@
         "badge": "New",
         "popover": "A menu or popover",
         "selected": "Selected option",
-        "focused": "Focused button"
+        "focused": "Focused button",
+        "success": "Done",
+        "warning": "Needs attention",
+        "info": "For your information"
       },
       "errors": {
         "stale": "Someone else changed this theme. Press “Discard changes” to load their version.",
@@ -540,7 +543,8 @@
         "soft": "Soft tones and alerts",
         "sidebar": "Sidebar",
         "lines": "Lines and focus",
-        "charts": "Charts"
+        "charts": "Charts",
+        "status": "Status"
       },
       "softer": "Softer shadows",
       "stronger": "Stronger shadows",

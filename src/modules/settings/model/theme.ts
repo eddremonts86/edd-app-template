@@ -26,6 +26,12 @@ export const COLOR_TOKENS = [
   'accent-foreground',
   'destructive',
   'destructive-foreground',
+  'success',
+  'success-foreground',
+  'warning',
+  'warning-foreground',
+  'info',
+  'info-foreground',
   'border',
   'input',
   'ring',
@@ -164,8 +170,9 @@ export function themeDeclarations({ colors, shadows, radius, fonts }: ResolvedMo
 // Two classes of specificity each, so they beat `:root` and `.dark` in the
 // stylesheet whatever the order, and never leak from one mode into the other.
 const MODE_SELECTOR: Record<ThemeMode, string> = {
-  light: ':root:not(.dark)',
-  dark: ':root.dark',
+  // The second selector of each is for a part of the page that shows that mode.
+  light: ":root:not(.dark),:root [data-theme-scope='light']",
+  dark: ":root.dark,:root [data-theme-scope='dark']",
 }
 
 export function buildThemeCss(theme: ActiveTheme): string {

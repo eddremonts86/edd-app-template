@@ -1308,7 +1308,10 @@
         "badge": "Nuevo",
         "popover": "Un menú o una ventana emergente",
         "selected": "Opción elegida",
-        "focused": "Botón con foco"
+        "focused": "Botón con foco",
+        "success": "Hecho",
+        "warning": "Requiere atención",
+        "info": "Para que lo sepas"
       },
       "errors": {
         "stale": "Otra persona cambió este tema. Pulsa «Descartar cambios» para cargar su versión.",
@@ -1329,7 +1332,8 @@
         "soft": "Tonos suaves y alertas",
         "sidebar": "Barra lateral",
         "lines": "Líneas y foco",
-        "charts": "Gráficas"
+        "charts": "Gráficas",
+        "status": "Estados"
       },
       "softer": "Sombras más suaves",
       "stronger": "Sombras más fuertes",

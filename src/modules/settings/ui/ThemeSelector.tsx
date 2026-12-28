@@ -15,103 +15,36 @@ interface ThemeOption {
   preview: React.ReactNode
 }
 
-function LightPreview() {
+/** A miniature of one mode, drawn with the theme that mode is using. */
+function ModeMiniature({
+  mode,
+  className,
+}: Readonly<{ mode: 'light' | 'dark'; className: string }>) {
+  const fill = (token: string) => ({
+    backgroundColor: `var(--${token})`,
+    borderColor: 'var(--border)',
+  })
   return (
     <div
-      className="flex h-10 w-full overflow-hidden rounded-md ring-1 ring-border/40"
-      style={{ backgroundColor: 'oklch(0.96 0.005 240)' }}
+      data-theme-scope={mode}
+      className={cn('flex overflow-hidden', className)}
+      style={fill('background')}
     >
-      {/* Sidebar */}
-      <div
-        className="w-1/4 border-r border-border/40"
-        style={{ backgroundColor: 'oklch(1 0 0)' }}
-      />
-      {/* Content Area */}
-      <div className="flex-1 p-1 flex flex-col gap-1">
-        {/* Orange Accent indicator */}
-        <div
-          className="h-1.5 w-2/3 rounded-xs"
-          style={{ backgroundColor: 'oklch(0.60 0.20 35)' }}
-        />
-        <div
-          className="flex-1 rounded-xs border border-border/40 shadow-2xs"
-          style={{ backgroundColor: 'oklch(1 0 0)' }}
-        />
+      <div className="w-1/4 border-r" style={fill('sidebar')} />
+      <div className="flex flex-1 flex-col gap-1 p-1">
+        <div className="h-1.5 w-2/3 rounded-xs" style={fill('primary')} />
+        <div className="flex-1 rounded-xs border shadow-2xs" style={fill('card')} />
       </div>
     </div>
   )
 }
 
-function DarkPreview() {
-  return (
-    <div
-      className="flex h-10 w-full overflow-hidden rounded-md ring-1 ring-white/10"
-      style={{ backgroundColor: 'oklch(0.12 0.008 30)' }}
-    >
-      {/* Sidebar */}
-      <div
-        className="w-1/4 border-r"
-        style={{ backgroundColor: 'oklch(0.20 0.01 30)', borderColor: 'oklch(0.26 0.01 30)' }}
-      />
-      {/* Content Area */}
-      <div className="flex-1 p-1 flex flex-col gap-1">
-        {/* Orange Accent indicator */}
-        <div
-          className="h-1.5 w-2/3 rounded-xs"
-          style={{ backgroundColor: 'oklch(0.68 0.22 35)' }}
-        />
-        <div
-          className="flex-1 rounded-xs border shadow-2xs"
-          style={{ backgroundColor: 'oklch(0.15 0.01 30)', borderColor: 'oklch(0.21 0.01 30)' }}
-        />
-      </div>
-    </div>
-  )
-}
-
-function SystemPreview() {
+function Preview({ modes }: Readonly<{ modes: Array<'light' | 'dark'> }>) {
   return (
     <div className="flex h-10 w-full overflow-hidden rounded-md ring-1 ring-border/40">
-      {/* Light Side */}
-      <div
-        className="flex w-1/2 overflow-hidden"
-        style={{ backgroundColor: 'oklch(0.96 0.005 240)' }}
-      >
-        <div
-          className="w-1/3 border-r border-border/40"
-          style={{ backgroundColor: 'oklch(1 0 0)' }}
-        />
-        <div className="flex-1 p-1 flex flex-col gap-1">
-          <div
-            className="h-1.5 w-full rounded-xs"
-            style={{ backgroundColor: 'oklch(0.60 0.20 35)' }}
-          />
-          <div
-            className="flex-1 rounded-xs border border-border/40"
-            style={{ backgroundColor: 'oklch(1 0 0)' }}
-          />
-        </div>
-      </div>
-      {/* Dark Side */}
-      <div
-        className="flex w-1/2 overflow-hidden"
-        style={{ backgroundColor: 'oklch(0.12 0.008 30)' }}
-      >
-        <div
-          className="w-1/3 border-r"
-          style={{ backgroundColor: 'oklch(0.20 0.01 30)', borderColor: 'oklch(0.26 0.01 30)' }}
-        />
-        <div className="flex-1 p-1 flex flex-col gap-1">
-          <div
-            className="h-1.5 w-full rounded-xs"
-            style={{ backgroundColor: 'oklch(0.68 0.22 35)' }}
-          />
-          <div
-            className="flex-1 rounded-xs border"
-            style={{ backgroundColor: 'oklch(0.15 0.01 30)', borderColor: 'oklch(0.21 0.01 30)' }}
-          />
-        </div>
-      </div>
+      {modes.map((mode) => (
+        <ModeMiniature key={mode} mode={mode} className="flex-1" />
+      ))}
     </div>
   )
 }
@@ -120,13 +53,13 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
   const { t } = useTranslation()
 
   const options: ThemeOption[] = [
-    { id: 'light', labelKey: 'theme.light', icon: IconSun, preview: <LightPreview /> },
-    { id: 'dark', labelKey: 'theme.dark', icon: IconMoon, preview: <DarkPreview /> },
+    { id: 'light', labelKey: 'theme.light', icon: IconSun, preview: <Preview modes={['light']} /> },
+    { id: 'dark', labelKey: 'theme.dark', icon: IconMoon, preview: <Preview modes={['dark']} /> },
     {
       id: 'system',
       labelKey: 'theme.system',
       icon: IconDeviceDesktop,
-      preview: <SystemPreview />,
+      preview: <Preview modes={['light', 'dark']} />,
     },
   ]
 

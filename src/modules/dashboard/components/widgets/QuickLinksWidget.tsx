@@ -60,7 +60,7 @@ export function QuickLinksWidget({ className }: Readonly<QuickLinksWidgetProps>)
     <Card className={cn('border-border/60', className)}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-violet-500/10 text-violet-500">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
             <IconLayoutGrid className="h-4 w-4" aria-hidden />
           </span>
           {t('dashboard.overview.quickLinks.title')}

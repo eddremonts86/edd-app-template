@@ -41,6 +41,11 @@ export const CONTRAST_RULES: ContrastRule[] = [
   text('primary', 'card'),
   text('destructive', 'background'),
   text('destructive', 'card'),
+  ...(['success', 'warning', 'info'] as const).flatMap((status) => [
+    text(`${status}-foreground`, status),
+    text(status, 'background'),
+    text(status, 'card'),
+  ]),
   { front: 'ring', back: 'background', min: 3, blocks: true },
   { front: 'ring', back: 'card', min: 3, blocks: true },
   // Charts are told apart by more than colour, so a miss only warns.

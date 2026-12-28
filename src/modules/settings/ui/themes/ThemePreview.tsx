@@ -35,7 +35,7 @@ export function ThemePreview({ mode, draft }: Readonly<{ mode: ThemeMode; draft:
       title={t('settings.themes.previewOf', { mode: t(`settings.themes.mode.${mode}`) })}
       src={`/theme-preview?mode=${mode}`}
       onLoad={() => setLoads((count) => count + 1)}
-      className="h-[46rem] w-full rounded-lg border"
+      className="h-[50rem] w-full rounded-lg border"
     />
   )
 }

@@ -41,7 +41,7 @@ function renderTestResult(profile: DbProfile, label: string) {
   if (profile.lastTestResult === 'ok') {
     return (
       <Badge variant="secondary" className="gap-1">
-        <IconCheck className="h-3 w-3 text-green-600" /> OK
+        <IconCheck className="h-3 w-3 text-success" /> OK
       </Badge>
     )
   }

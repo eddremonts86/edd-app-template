@@ -49,13 +49,13 @@ export function ErrorStateView({
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center text-foreground">
       <div className="w-full max-w-2xl space-y-8">
         {/* Icon section */}
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-destructive/10">
           <div className="relative z-10">
             {icon ||
               (isAuthenticated ? (
-                <AlertCircle className="h-12 w-12 text-red-600 dark:text-red-400" />
+                <AlertCircle className="h-12 w-12 text-destructive" />
               ) : (
-                <Lock className="h-12 w-12 text-red-600 dark:text-red-400" />
+                <Lock className="h-12 w-12 text-destructive" />
               ))}
           </div>
           <motion.div
@@ -66,7 +66,7 @@ export function ErrorStateView({
               repeat: Infinity,
               repeatType: 'reverse',
             }}
-            className="absolute inset-0 rounded-full bg-red-500/10"
+            className="absolute inset-0 rounded-full bg-destructive/10"
           />
         </div>
 

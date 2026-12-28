@@ -35,8 +35,8 @@ const winter: ThemeVersion = { light: {}, dark: {}, radius: 0.5 }
 describe('theme model', () => {
   const css = readFileSync('src/shared/styles/globals.css', 'utf8')
 
-  it.each([':root', '.dark'])('knows every colour that %s declares', (selector) => {
-    const block = css.split(`\n${selector} {`)[1]!.split('\n}')[0]!
+  it.each(['light', 'dark'])('knows every colour that the %s block declares', (mode) => {
+    const block = css.split(`\n[data-theme-scope='${mode}'] {`)[1]!.split('\n}')[0]!
     const declared = [...block.matchAll(/^\s+--([a-z0-9-]+):\s*(?:oklch\(|#)/gm)]
       .map((match) => match[1])
       .filter((name) => !name!.startsWith('shadow'))
@@ -61,7 +61,7 @@ describe('theme model', () => {
         },
       }),
     ).toMatch(
-      /^:root:not\(\.dark\)\{--primary:oklch\(0\.6 0\.2 80\);--radius:0\.5rem\}:root\.dark\{--shadow:0px 4px 16px 0px oklch\(0 0 0 \/ 0\.2\);--font-sans:ui-sans-serif.+\}$/,
+      /^:root:not\(\.dark\),:root \[data-theme-scope='light'\]\{--primary:oklch\(0\.6 0\.2 80\);--radius:0\.5rem\}:root\.dark,:root \[data-theme-scope='dark'\]\{--shadow:0px 4px 16px 0px oklch\(0 0 0 \/ 0\.2\);--font-sans:ui-sans-serif.+\}$/,
     )
   })
 

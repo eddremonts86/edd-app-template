@@ -46,10 +46,10 @@ export function DevToolsPage() {
     <div className="space-y-6 outline-none animate-in fade-in slide-in-from-right-4 duration-500">
       <div className="grid grid-cols-1 gap-6">
         <section className="space-y-6">
-          <Card className="overflow-hidden border-border/60 bg-linear-to-br from-card via-card to-amber-500/5">
+          <Card className="overflow-hidden border-border/60 bg-linear-to-br from-card via-card to-warning/5">
             <CardHeader className="pb-4 flex flex-row items-start gap-4">
-              <div className="rounded-xl bg-amber-500/10 p-2.5 shrink-0 ring-1 ring-amber-500/20">
-                <IconAdjustmentsHorizontal className="size-5 text-amber-600 dark:text-amber-400" />
+              <div className="rounded-xl bg-warning/10 p-2.5 shrink-0 ring-1 ring-warning/20">
+                <IconAdjustmentsHorizontal className="size-5 text-warning" />
               </div>
               <div className="space-y-1">
                 <CardTitle className="text-lg font-semibold tracking-tight">
