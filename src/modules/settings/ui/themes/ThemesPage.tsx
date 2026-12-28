@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
+import { cn } from '@/shared/lib/utils'
 import type { StoredTheme } from '../../api/theme-store.server'
 import { useThemeActions, useThemes } from '../../api/theme.queries'
 import { isReadable, effectiveColors } from '../../model/contrast'
@@ -101,19 +102,18 @@ export function ThemesPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p className="text-muted-foreground">{t('settings.themes.defaultDesc')}</p>
-              <div className="flex flex-wrap gap-2">
-                {THEME_MODES.filter((mode) => !data.active[mode]).map((mode) => (
-                  <Badge key={mode}>
-                    {t('settings.themes.activeIn', { mode: t(`settings.themes.mode.${mode}`) })}
-                  </Badge>
-                ))}
-              </div>
+              <ActiveBadges modes={THEME_MODES.filter((mode) => !data.active[mode])} />
             </CardContent>
           </Card>
         </li>
         {data.themes.map((theme) => (
           <li key={theme.id}>
-            <Card className="h-full">
+            <Card
+              className={cn(
+                'h-full',
+                Object.values(data.active).includes(theme.id) && 'ring-2 ring-primary',
+              )}
+            >
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-2 text-base">
                   <span className="truncate">{theme.name}</span>
@@ -121,6 +121,7 @@ export function ThemesPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
+                <ActiveBadges modes={THEME_MODES.filter((m) => data.active[m] === theme.id)} />
                 {THEME_MODES.filter((mode) => theme.applied[mode]).map((mode) => (
                   <div key={mode} className="flex items-center gap-3">
                     <Switch
@@ -192,6 +193,22 @@ export function ThemesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+/** Says in words which modes a card is live in; the switches alone are easy to miss. */
+function ActiveBadges({ modes }: Readonly<{ modes: ThemeMode[] }>) {
+  const { t } = useTranslation()
+  if (modes.length === 0) return null
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {modes.map((mode) => (
+        <Badge key={mode}>
+          {t('settings.themes.activeIn', { mode: t(`settings.themes.mode.${mode}`) })}
+        </Badge>
+      ))}
     </div>
   )
 }
