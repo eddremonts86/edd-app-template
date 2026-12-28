@@ -36,3 +36,6 @@ overrides:
   # 3.7.2 again drops an earlier leading-* when a font size follows, which Tailwind v4 does not do;
   # it changes line heights here (form labels grew from 14 to 20 px).
   tailwind-merge: 3.7.1
+# Chat messages render as Markdown only. Drop this once the package ships the same change.
+patchedDependencies:
+  '@edd_remonts/ai-schadcn-chat@0.3.1': patches/@edd_remonts__ai-schadcn-chat@0.3.1.patch
