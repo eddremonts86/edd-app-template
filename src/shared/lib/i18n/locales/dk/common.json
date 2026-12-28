@@ -287,7 +287,8 @@
         "name": "Navn",
         "email": "E-mail",
         "role": "Rolle"
-      }
+      },
+      "cancelled": "Annulleret. Intet er ændret."
     }
   },
   "settings": {

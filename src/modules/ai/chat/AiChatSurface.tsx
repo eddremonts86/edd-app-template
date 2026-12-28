@@ -1,5 +1,6 @@
 import type { ChatConfig } from '@edd_remonts/ai-schadcn-chat'
 import * as React from 'react'
+import { cn } from '@/shared/lib/utils'
 
 export interface AiChatSurfaceProps {
   config: ChatConfig
@@ -28,7 +29,15 @@ const ChatPanel = React.lazy(async () => {
 
   return {
     default: (props: React.ComponentProps<typeof Panel>) => (
-      <Panel {...props} renderFooter={() => <Actions />} />
+      <Panel
+        {...props}
+        // Without wrapping, a long code line widens the answer past the panel.
+        className={cn(
+          '[&_pre]:whitespace-pre-wrap! [&_pre]:wrap-anywhere [&_pre_code]:whitespace-pre-wrap!',
+          props.className,
+        )}
+        renderFooter={() => <Actions />}
+      />
     ),
   }
 })

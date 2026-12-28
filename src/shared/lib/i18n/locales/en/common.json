@@ -287,7 +287,8 @@
         "name": "Name",
         "email": "Email",
         "role": "Role"
-      }
+      },
+      "cancelled": "Cancelled. Nothing was changed."
     }
   },
   "settings": {
