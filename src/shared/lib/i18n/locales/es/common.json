@@ -532,7 +532,8 @@
         "name": "Nombre",
         "email": "Correo",
         "role": "Rol"
-      }
+      },
+      "cancelled": "Cancelado. No se ha cambiado nada."
     }
   },
   "validation": {

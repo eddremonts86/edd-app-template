@@ -197,7 +197,10 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
         verb={verb}
         visualConfig={visualConfig}
         onConfirm={handleConfirm}
-        onCancel={() => setStatus('denied')}
+        onCancel={() => {
+          setStatus('denied')
+          setResultMessage(t('ai.actionCard.cancelled'))
+        }}
         resultMessage={resultMessage}
         confirmText={confirmText}
         cancelText={t('ai.actionCard.cancel')}
