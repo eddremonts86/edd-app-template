@@ -158,17 +158,24 @@ function MigrationsPanel({
   return (
     <TablePage
       title={title}
-      description={description}
+      // The totals sit under the description: beside the buttons they push them onto two rows.
+      description={
+        <>
+          {description}
+          <span className="mt-2 flex gap-2">
+            <Badge variant="secondary" className="px-3 py-1 text-xs">
+              {t('databaseAdmin.migrations.applied')}: {applied}
+            </Badge>
+            <Badge variant={pending > 0 ? 'default' : 'secondary'} className="px-3 py-1 text-xs">
+              {t('databaseAdmin.migrations.pending')}: {pending}
+            </Badge>
+          </span>
+        </>
+      }
       count={applied + pending}
       actions={
         <>
           {target}
-          <Badge variant="secondary" className="px-3 py-1 text-xs">
-            {t('databaseAdmin.migrations.applied')}: {applied}
-          </Badge>
-          <Badge variant={pending > 0 ? 'default' : 'secondary'} className="px-3 py-1 text-xs">
-            {t('databaseAdmin.migrations.pending')}: {pending}
-          </Badge>
           <Button
             variant="outline"
             size="icon"
