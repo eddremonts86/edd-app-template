@@ -128,11 +128,6 @@ export type {
 } from './config'
 export { buildDefaultConfig, normalizeConfig, normalizeStore } from './config'
 export type { AiProviderStatus } from './providers/types'
-export { getProviderHeaders } from './providers'
-export * as aiRuntimeConfig from './config'
-export * as aiRuntimeProviders from './providers'
-export * as aiRuntimeRag from './rag'
-export * as aiRuntimeStorage from './storage'
 ```
 
 ## Dependencies
@@ -244,8 +239,8 @@ This is a large copy. Plan for a half-day.
 6. **Register the module** in `src/modules/index.ts` and add `aiModule`
    to `core/registry.ts`. (The template already has the import.)
 7. **Bring the `settings` module** if you want the AI config form to be
-   reachable from the sidebar. The `settings` module reads from
-   `aiRuntimeConfig` and writes to `src/modules/ai/data/ai-config-store.json`.
+   reachable from the sidebar. The `settings` module goes through
+   the AI API routes and writes to `src/modules/ai/data/ai-config-store.json`.
 8. **(Optional) Ingest documents for RAG**:
    ```bash
    pnpm rag:ingest

@@ -10,8 +10,10 @@ SEARCH_URL="$BASE_URL/api/ai/search"
 echo "[smoke-ai] status target: $STATUS_URL"
 echo "[smoke-ai] query: $QUERY"
 
+COOKIE="$(node --env-file-if-exists=.env scripts/ai/session-cookie.mjs "$BASE_URL")"
+
 STATUS_FILE="$(mktemp)"
-STATUS_HTTP_CODE="$(curl -sS -o "$STATUS_FILE" -w "%{http_code}" "$STATUS_URL")"
+STATUS_HTTP_CODE="$(curl -sS -H "Cookie: $COOKIE" -o "$STATUS_FILE" -w "%{http_code}" "$STATUS_URL")"
 
 if [ "$STATUS_HTTP_CODE" != "200" ]; then
 	echo "[smoke-ai] status request failed with status: $STATUS_HTTP_CODE"
@@ -36,7 +38,7 @@ EOF
 )
 
 SEARCH_FILE="$(mktemp)"
-SEARCH_HTTP_CODE="$(curl -sS -o "$SEARCH_FILE" -w "%{http_code}" -X POST "$SEARCH_URL" -H "Content-Type: application/json" -d "$PAYLOAD")"
+SEARCH_HTTP_CODE="$(curl -sS -H "Cookie: $COOKIE" -o "$SEARCH_FILE" -w "%{http_code}" -X POST "$SEARCH_URL" -H "Content-Type: application/json" -d "$PAYLOAD")"
 
 if [ "$SEARCH_HTTP_CODE" = "200" ]; then
 	echo "[smoke-ai] search endpoint OK (200)"

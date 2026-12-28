@@ -1,5 +1,6 @@
 import type { AiConfigStore } from '@/modules/ai/config'
-import { readAiConfig, writeAiConfig } from '@/modules/ai/config/file-store'
+import { readAiConfig, readStoredAiConfig, writeAiConfig } from '@/modules/ai/config/file-store'
+import { restoreKeys } from './secrets'
 
 export async function readPersistedAiConfig() {
   return readAiConfig()
@@ -14,8 +15,17 @@ export async function readPersistedAiConfigOrEmpty() {
 }
 
 export async function writePersistedAiConfig(config: AiConfigStore) {
-  await writeAiConfig(config)
-  return config
+  const [stored, current] = await Promise.all([readStoredAiConfig(), readAiConfig()])
+  // The browser only holds the mask. Keep what was saved, never the key from the environment.
+  const providers = Object.fromEntries(
+    Object.entries(config.providers ?? {}).map(([id, provider]) => {
+      const key = id as keyof AiConfigStore['providers']
+      return [id, restoreKeys(provider, stored.providers?.[key], current.providers[key]?.baseUrl)]
+    }),
+  ) as AiConfigStore['providers']
+  const next = { ...config, providers }
+  await writeAiConfig(next)
+  return next
 }
 
 export function createEmptyAiConfigStore() {

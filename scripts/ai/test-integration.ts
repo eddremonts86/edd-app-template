@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import axios from 'axios'
 import dotenv from 'dotenv'
 
@@ -10,6 +11,13 @@ async function runIntegrationTest() {
   console.log(`📍 Target: ${BASE_URL}`)
 
   try {
+    // The AI routes need a session.
+    axios.defaults.headers.common.Cookie = execFileSync(
+      process.execPath,
+      ['scripts/ai/session-cookie.mjs', BASE_URL],
+      { encoding: 'utf-8' },
+    ).trim()
+
     console.log('\n🔍 Checking /api/ai/status...')
     const statusRes = await axios.get(`${BASE_URL}/api/ai/status`)
 

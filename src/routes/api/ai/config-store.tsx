@@ -1,10 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 async function handleConfigStoreWrite(request: Request): Promise<Response> {
+  const { refuseAccess } = await import('@/modules/ai/server')
+  const refusal = await refuseAccess('site_settings.update')
+  if (refusal) return refusal
+
   try {
-    const { createJsonResponse, writePersistedAiConfig } = await import('@/modules/ai/server')
+    const { createJsonResponse, maskKeys, writePersistedAiConfig } =
+      await import('@/modules/ai/server')
     const body = await request.json()
-    return createJsonResponse(await writePersistedAiConfig(body))
+    return createJsonResponse(maskKeys(await writePersistedAiConfig(body)))
   } catch (error) {
     const { createJsonErrorResponse, getErrorMessage } = await import('@/modules/ai/server')
     return createJsonErrorResponse('Failed to save config', 500, {
@@ -18,10 +23,14 @@ export const Route = createFileRoute('/api/ai/config-store')({
   server: {
     handlers: {
       GET: async () => {
+        const { refuseAccess } = await import('@/modules/ai/server')
+        const refusal = await refuseAccess('site_settings.read')
+        if (refusal) return refusal
+
         try {
-          const { createJsonResponse, readPersistedAiConfigOrEmpty } =
+          const { createJsonResponse, maskKeys, readPersistedAiConfigOrEmpty } =
             await import('@/modules/ai/server')
-          return createJsonResponse(await readPersistedAiConfigOrEmpty())
+          return createJsonResponse(maskKeys(await readPersistedAiConfigOrEmpty()))
         } catch (error) {
           const { createAiConfigReadErrorPayload, createJsonResponse } =
             await import('@/modules/ai/server')
