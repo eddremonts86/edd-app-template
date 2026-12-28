@@ -9,6 +9,7 @@ vi.mock('@/modules/ai/server', async () => ({
   ...(await import('@/modules/ai/server/http')),
   ...(await import('@/modules/ai/server/secrets')),
   refuseAccess: async () => null,
+  isSuperAdmin: async () => true,
   writePersistedAiConfig: write,
 }))
 

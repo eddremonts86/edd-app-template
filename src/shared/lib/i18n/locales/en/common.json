@@ -418,6 +418,7 @@
         "modelsCount": "{{count}} models",
         "updateError": "Failed to update provider."
       },
+      "connectionLocked": "Only a super admin can change the address and keys.",
       "statusTab": {
         "title": "System Status & Priority",
         "summary": "Current system status and intelligent fallback priority sequence.",

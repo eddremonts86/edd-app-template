@@ -1211,6 +1211,7 @@
         "modelsCount": "{{count}} modelos",
         "updateError": "No se pudo actualizar el proveedor."
       },
+      "connectionLocked": "Solo un super admin puede cambiar la dirección y las claves.",
       "statusTab": {
         "title": "Estado del sistema y prioridad",
         "summary": "Estado actual del sistema y orden de los proveedores de respaldo.",

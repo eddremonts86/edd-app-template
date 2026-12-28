@@ -418,6 +418,7 @@
         "modelsCount": "{{count}} modeller",
         "updateError": "Kunne ikke opdatere udbyderen."
       },
+      "connectionLocked": "Kun en superadministrator kan ændre adressen og nøglerne.",
       "statusTab": {
         "title": "Systemstatus og prioritet",
         "summary": "Systemets aktuelle status og rækkefølgen af reserveudbydere.",

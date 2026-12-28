@@ -34,9 +34,14 @@ export const Route = createFileRoute('/api/ai/models')({
             createJsonResponse,
             discoverModelsFromConfig,
             isAllowedProviderUrl,
+            isSuperAdmin,
+            withConfiguredConnection,
           } = await import('@/modules/ai/server')
-          const config = (await request.json()) as AiConfigFormData
-          if (!isAllowedProviderUrl(config?.baseUrl)) {
+          let config = (await request.json()) as AiConfigFormData | null
+          if (config?.provider && !(await isSuperAdmin())) {
+            config = await withConfiguredConnection(config)
+          }
+          if (!config || !isAllowedProviderUrl(config.baseUrl)) {
             return createJsonErrorResponse('INVALID_BASE_URL', 400)
           }
           const result = await discoverModelsFromConfig(config)

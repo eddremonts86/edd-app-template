@@ -28,6 +28,12 @@ export function refuseAccess(permission?: string): Promise<Response | null> {
   })
 }
 
+/** Whether the caller may change where the chats are sent: address, endpoints and keys. */
+export async function isSuperAdmin(): Promise<boolean> {
+  const { requireSuperAdmin } = await import('@/shared/lib/auth/authorize')
+  return (await refusalOf(requireSuperAdmin)) === null
+}
+
 const WINDOW_MS = 60_000
 const DEFAULT_PER_MINUTE = 20
 

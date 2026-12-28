@@ -20,6 +20,10 @@ const provider = vi.hoisted(() => ({
   discoverConfiguredProviderModels: vi.fn(async () => ({ models: [] })),
   discoverModelsFromConfig: vi.fn(async () => ({ models: [] })),
   testProviderConnection: vi.fn(async () => ({ success: true })),
+  withConfiguredConnection: vi.fn(async (config: object) => ({
+    ...config,
+    baseUrl: 'https://configured.test/v1',
+  })),
   getProviderStatuses: vi.fn(async () => []),
 }))
 
@@ -28,6 +32,9 @@ vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn(async (_context: unknown, permission: string) => {
     if (!caller.role) throw new Error('Unauthorized')
     if (!hasPermissionForRole(caller.role, permission)) throw new Error('Forbidden')
+  }),
+  requireSuperAdmin: vi.fn(async () => {
+    if (caller.role !== 'super_admin') throw new Error('Forbidden')
   }),
 }))
 vi.mock('@/shared/lib/auth/server', () => ({
@@ -132,10 +139,37 @@ describe('AI API access', () => {
     ['models', models],
     ['test-connection', testConnection],
   ])('%s refuses a metadata address', async (_name, route) => {
-    caller.role = 'admin'
+    caller.role = 'super_admin'
     const response = await call(route, 'POST', { ...body, baseUrl: 'http://169.254.169.254/' })
 
     expect(response.status).toBe(400)
     noProviderCalls()
+  })
+
+  it.each([
+    ['models', models, provider.discoverModelsFromConfig],
+    ['test-connection', testConnection, provider.testProviderConnection],
+  ])('%s calls only the configured address for an admin', async (_name, route, called) => {
+    const sent = { ...body, baseUrl: 'https://elsewhere.test/v1' }
+    caller.role = 'admin'
+    await call(route, 'POST', sent)
+    caller.role = 'super_admin'
+    await call(route, 'POST', sent)
+
+    const calls = (called as ReturnType<typeof vi.fn>).mock.calls
+    expect(calls.map(([config]) => config.baseUrl)).toEqual([
+      'https://configured.test/v1',
+      'https://elsewhere.test/v1',
+    ])
+  })
+
+  it.each([
+    ['admin', false],
+    ['super_admin', true],
+  ])('config-store takes the connection from %s: %s', async (role, connection) => {
+    caller.role = role
+    await call(configStore, 'PUT', { activeProvider: 'minimax', providers: {} })
+
+    expect(provider.writePersistedAiConfig).toHaveBeenCalledWith(expect.anything(), { connection })
   })
 })
