@@ -539,15 +539,18 @@
       "error": "Error",
       "unknownType": "Tipo de acción desconocido",
       "userCreated": "Usuario creado: {{name}}",
-      "userUpdated": "Usuario actualizado (ID: {{id}})",
-      "userDeleted": "Usuario eliminado (ID: {{id}})",
+      "userUpdated": "Usuario actualizado: {{name}}",
+      "userDeleted": "Usuario eliminado: {{name}}",
       "irreversible": "⚠️ Esta acción no se puede deshacer",
       "fields": {
         "name": "Nombre",
         "email": "Correo",
-        "role": "Rol"
+        "role": "Rol",
+        "account": "Cuenta"
       },
-      "cancelled": "Cancelado. No se ha cambiado nada."
+      "cancelled": "Cancelado. No se ha cambiado nada.",
+      "notAllowed": "Esto no se puede hacer desde el chat.",
+      "afterMessages": "En esta conversación se preguntó por mensajes de contacto, así que no ofrece acciones. Empieza una nueva."
     }
   },
   "validation": {
@@ -1247,7 +1250,7 @@
     },
     "permissions": {
       "title": "Permisos",
-      "subtitle": "Lo que puede hacer cada rol. Toda cuenta que se registra es Usuario. El super admin siempre lo tiene todo.",
+      "subtitle": "Lo que puede hacer cada rol, y lo que el chat de IA puede hacer por él: el chat necesita además que el rol tenga el permiso. Toda cuenta que se registra es Usuario. El super admin siempre lo tiene todo.",
       "permission": "Permiso",
       "saved": "Permisos guardados.",
       "history": "Cambios recientes",
@@ -1267,7 +1270,9 @@
         "create": "Crear",
         "update": "Editar",
         "delete": "Eliminar"
-      }
+      },
+      "chat": "chat",
+      "chatFor": "{{role}} en el chat"
     }
   },
   "themeToggle": {
@@ -1979,7 +1984,8 @@
       "locale": "Idioma",
       "provider": "Proveedor",
       "querySnippet": "Fragmento de consulta",
-      "timestamp": "Fecha y hora"
+      "timestamp": "Fecha y hora",
+      "user": "Usuario"
     },
     "title": "Auditoría de idioma",
     "description": "Supervisa y controla en tiempo real el idioma de las respuestas de IA.",

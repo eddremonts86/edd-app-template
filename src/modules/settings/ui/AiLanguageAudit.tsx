@@ -32,6 +32,8 @@ interface AuditLog {
   query: string
   providerId: string
   model: string
+  user?: string
+  sources?: string[]
 }
 
 type AuditRow = AuditLog & { id: string }
@@ -54,7 +56,7 @@ const auditCollection = perQueryClient((queryClient: QueryClient) =>
   }),
 )
 
-const SEARCH_FIELDS = ['query', 'providerId', 'model', 'locale']
+const SEARCH_FIELDS = ['query', 'providerId', 'model', 'locale', 'user']
 const DEFAULT_SORT = { column: 'timestamp', direction: 'desc' } as const
 const FILTER_IDS = ['providerId', 'locale']
 
@@ -125,11 +127,29 @@ function AuditLogTable({ actions }: Readonly<{ actions: React.ReactNode }>) {
         ),
       },
       {
+        accessorKey: 'user',
+        header: t('aiLanguageAudit.table.user'),
+        sortable: true,
+        className: 'w-44',
+        cell: ({ row }) => (
+          <div className="truncate text-xs" title={row.original.user}>
+            {row.original.user}
+          </div>
+        ),
+      },
+      {
         accessorKey: 'query',
         header: t('aiLanguageAudit.table.querySnippet'),
         cell: ({ row }) => (
-          <div className="truncate text-xs text-muted-foreground" title={row.original.query}>
-            {row.original.query}
+          <div className="text-muted-foreground text-xs">
+            <div className="truncate" title={row.original.query}>
+              {row.original.query}
+            </div>
+            {row.original.sources?.length ? (
+              <div className="truncate font-mono text-[10px]">
+                {row.original.sources.join(', ')}
+              </div>
+            ) : null}
           </div>
         ),
       },

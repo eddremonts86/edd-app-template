@@ -92,7 +92,17 @@ export interface AppModulePermission {
    * Each action and the roles that have it until someone changes it.
    * Super admin always has everything.
    */
-  actions: Record<string, { defaultRoles: ReadonlyArray<'admin' | 'user'> }>
+  actions: Record<
+    string,
+    {
+      defaultRoles: ReadonlyArray<'admin' | 'user'>
+      /**
+       * Set when the AI chat can do this too: the roles whose chat starts with it. The chat also
+       * needs the person to hold the action itself.
+       */
+      chat?: ReadonlyArray<'admin' | 'user'>
+    }
+  >
 }
 
 export interface AppModuleManifest {

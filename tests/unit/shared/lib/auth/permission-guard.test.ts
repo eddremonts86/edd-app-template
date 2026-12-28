@@ -30,7 +30,8 @@ const WITHOUT_PERMISSION: Record<string, string> = {
   'routes/api/users/export.ts': 'checked in the module’s exportUsers',
 }
 
-const CHECK = /\b(requirePermission|isAllowed|requireSuperAdmin)\(|\bdenied\('|\brefuseAccess\('/
+const CHECK =
+  /\b(requirePermission|isAllowed|chatMay|requireSuperAdmin)\(|\bdenied\('|\brefuseAccess\('/
 
 const SRC = join(process.cwd(), 'src')
 const sources = readdirSync(SRC, { recursive: true, encoding: 'utf-8' })
@@ -60,7 +61,7 @@ describe('permission guard', () => {
 
   it('checks only permissions that a module declares', () => {
     const used =
-      /(?:requirePermission\([^,()]*,\s*|isAllowed\(|refuseAccess\(|denied\(|\bcan\((?:\w+, )?|requiredPermission: |rolesWithPermission\()'([\w.-]+)'/g
+      /(?:requirePermission\([^,()]*,\s*|isAllowed\(|chatMay\(|refuseAccess\(|denied\(|\bcan\((?:\w+, )?|requiredPermission: |rolesWithPermission\()'([\w.-]+)'/g
     const unknown = sources.flatMap(({ file, code }) =>
       [...code.matchAll(used)]
         .filter(([, permission]) => !permissionCatalogue.has(permission))
@@ -75,10 +76,19 @@ describe('permission guard', () => {
       readFileSync(join(SRC, `shared/lib/i18n/locales/${language}/common.json`), 'utf-8'),
     )
     const missing = [...permissionCatalogue.keys()].filter((permission) => {
-      const [resource, action] = permission.split('.')
+      const [resource, action] = permission.replace('chat:', '').split('.')
       return !settings.permissions.resources[resource] || !settings.permissions.actions[action]
     })
 
     expect(missing).toEqual([])
+  })
+
+  it('lets the chat reach the database only through its registry of sources', () => {
+    const elsewhere = sources
+      .filter(({ file }) => file.startsWith('modules/ai/'))
+      .filter(({ file }) => file !== 'modules/ai/server/chat-sources.ts')
+      .filter(({ code }) => /shared\/lib\/db|\bgetDb\b|\bloadDb\b/.test(code))
+
+    expect(elsewhere.map(({ file }) => file)).toEqual([])
   })
 })

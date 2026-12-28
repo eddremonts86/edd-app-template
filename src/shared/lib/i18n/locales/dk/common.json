@@ -294,15 +294,18 @@
       "error": "Fejl",
       "unknownType": "Ukendt handlingstype",
       "userCreated": "Bruger oprettet: {{name}}",
-      "userUpdated": "Bruger opdateret (ID: {{id}})",
-      "userDeleted": "Bruger slettet (ID: {{id}})",
+      "userUpdated": "Bruger opdateret: {{name}}",
+      "userDeleted": "Bruger slettet: {{name}}",
       "irreversible": "⚠️ Handlingen kan ikke fortrydes",
       "fields": {
         "name": "Navn",
         "email": "E-mail",
-        "role": "Rolle"
+        "role": "Rolle",
+        "account": "Konto"
       },
-      "cancelled": "Annulleret. Intet er ændret."
+      "cancelled": "Annulleret. Intet er ændret.",
+      "notAllowed": "Det kan ikke gøres fra chatten.",
+      "afterMessages": "Samtalen har spurgt om kontaktbeskeder, så den tilbyder ingen handlinger. Start en ny."
     }
   },
   "settings": {
@@ -458,7 +461,7 @@
     },
     "permissions": {
       "title": "Rettigheder",
-      "subtitle": "Hvad hver rolle må. Alle der opretter en konto er Bruger. Superadministratoren har altid alt.",
+      "subtitle": "Hvad hver rolle må, og hvad AI-chatten må gøre for dem: chatten kræver også, at rollen har rettigheden. Alle der opretter en konto er Bruger. Superadministratoren har altid alt.",
       "permission": "Rettighed",
       "saved": "Rettighederne er gemt.",
       "history": "Seneste ændringer",
@@ -478,7 +481,9 @@
         "create": "Opret",
         "update": "Rediger",
         "delete": "Slet"
-      }
+      },
+      "chat": "chat",
+      "chatFor": "{{role}} i chatten"
     }
   },
   "dashboard": {
@@ -1979,7 +1984,8 @@
       "locale": "Sprog",
       "provider": "Udbyder",
       "querySnippet": "Forespørgselsuddrag",
-      "timestamp": "Tidsstempel"
+      "timestamp": "Tidsstempel",
+      "user": "Bruger"
     },
     "title": "Sprogrevision",
     "description": "Overvåg og styr AI-svarenes sprog i realtid.",

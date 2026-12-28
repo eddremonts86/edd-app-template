@@ -16,7 +16,8 @@ import { permissionCatalogue } from '@/modules/core/permissions'
 import { EDITABLE_ROLES, type EditableRole } from '../api/permissions.fn'
 import { usePermissions, useSavePermissions } from '../api/permissions.queries'
 
-const ids = [...permissionCatalogue.keys()]
+/** Each action once; its chat switch sits in the same row. */
+const ids = [...permissionCatalogue.keys()].filter((id) => !id.startsWith('chat:'))
 /** `contact_messages.read` is grouped under `contact_messages`. */
 const resources = [...new Set(ids.map((id) => id.split('.')[0]))].map(
   (resource) => [resource, ids.filter((id) => id.startsWith(`${resource}.`))] as const,
@@ -26,7 +27,7 @@ export function PermissionsPage() {
   const { t, i18n } = useTranslation()
   const { data, error, isLoading } = usePermissions()
   const save = useSavePermissions(t('settings.permissions.saved'))
-  // Only what was switched and not yet saved, keyed `role:permission`.
+  // Only what was switched and not yet saved, keyed `role|permission`.
   const [draft, setDraft] = React.useState<Record<string, boolean>>({})
 
   const resourceName = (resource: string) =>
@@ -36,23 +37,32 @@ export function PermissionsPage() {
   const roleName = (role: string) =>
     role === 'admin' ? t('users.form.roleAdmin') : t('users.form.roleUser')
   const describe = (id: string) => {
-    const [resource, action] = id.split('.')
-    return `${resourceName(resource)}: ${actionName(action)}`
+    const [resource, action] = id.replace('chat:', '').split('.')
+    const name = `${resourceName(resource)}: ${actionName(action)}`
+    return id.startsWith('chat:') ? `${name} (${t('settings.permissions.chat')})` : name
   }
+  const columns = [
+    ...EDITABLE_ROLES.map((role) => ({ role, prefix: '', label: roleName(role) })),
+    ...EDITABLE_ROLES.map((role) => ({
+      role,
+      prefix: 'chat:',
+      label: t('settings.permissions.chatFor', { role: roleName(role) }),
+    })),
+  ]
 
   const stored = (role: EditableRole, id: string) => data?.granted[role].includes(id) ?? false
 
   function toggle(role: EditableRole, id: string, allowed: boolean) {
     setDraft((current) => {
-      const next = { ...current, [`${role}:${id}`]: allowed }
-      if (allowed === stored(role, id)) delete next[`${role}:${id}`]
+      const next = { ...current, [`${role}|${id}`]: allowed }
+      if (allowed === stored(role, id)) delete next[`${role}|${id}`]
       return next
     })
   }
 
   function handleSave() {
     const changes = Object.entries(draft).map(([key, allowed]) => {
-      const [role, permission] = key.split(':')
+      const [role, permission] = key.split('|')
       return { role: role as EditableRole, permission, allowed }
     })
     save.mutate(changes, { onSuccess: () => setDraft({}) })
@@ -76,9 +86,9 @@ export function PermissionsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>{t('settings.permissions.permission')}</TableHead>
-                {EDITABLE_ROLES.map((role) => (
-                  <TableHead key={role} className="w-28 text-center">
-                    {roleName(role)}
+                {columns.map(({ label }) => (
+                  <TableHead key={label} className="w-20 text-center whitespace-normal">
+                    {label}
                   </TableHead>
                 ))}
               </TableRow>
@@ -86,23 +96,33 @@ export function PermissionsPage() {
             {resources.map(([resource, permissions]) => (
               <TableBody key={resource}>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead colSpan={3} scope="colgroup" className="pt-4">
+                  <TableHead colSpan={columns.length + 1} scope="colgroup" className="pt-4">
                     {resourceName(resource)}
                   </TableHead>
                 </TableRow>
                 {permissions.map((id) => (
                   <TableRow key={id}>
                     <TableCell className="pl-6">{actionName(id.split('.')[1])}</TableCell>
-                    {EDITABLE_ROLES.map((role) => (
-                      <TableCell key={role} className="text-center">
-                        <Switch
-                          aria-label={`${describe(id)}, ${roleName(role)}`}
-                          checked={draft[`${role}:${id}`] ?? stored(role, id)}
-                          onCheckedChange={(allowed) => toggle(role, id, allowed)}
-                          disabled={save.isPending}
-                        />
-                      </TableCell>
-                    ))}
+                    {columns.map(({ role, prefix, label }) => {
+                      const permission = `${prefix}${id}`
+                      if (!permissionCatalogue.has(permission)) {
+                        return (
+                          <TableCell key={label} className="text-muted-foreground text-center">
+                            —
+                          </TableCell>
+                        )
+                      }
+                      return (
+                        <TableCell key={label} className="text-center">
+                          <Switch
+                            aria-label={`${describe(id)}, ${label}`}
+                            checked={draft[`${role}|${permission}`] ?? stored(role, permission)}
+                            onCheckedChange={(allowed) => toggle(role, permission, allowed)}
+                            disabled={save.isPending}
+                          />
+                        </TableCell>
+                      )
+                    })}
                   </TableRow>
                 ))}
               </TableBody>

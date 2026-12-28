@@ -11,7 +11,9 @@ infrastructure.
 
 - Defines the **shape of a module manifest** (`AppModuleManifest`) — id,
   permissions, routes, navigation, widgets, dependencies. `permissions` is
-  required: what the module protects and which roles start with it.
+  required: what the module protects and which roles start with it. An action
+  with `chat` (the roles whose AI chat starts with it) is also offered to the
+  chat, as a second permission `chat:<resource>.<action>`.
 - Maintains the **module registry**: a single array that lists every module
   in the app (`moduleRegistry` in `registry.ts`).
 - Resolves which modules are **active** at runtime, reading

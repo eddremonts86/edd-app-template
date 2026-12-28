@@ -1,19 +1,9 @@
-import { users } from '@/shared/lib/db/schema'
+import { chatMay, chatSources } from '@/modules/ai/server/chat-sources'
+import { detectIntent, tokenize, type Intent } from './intents'
 
 // ---------------------------------------------------------------------------
 // Intent Detection
 // ---------------------------------------------------------------------------
-
-type Intent =
-  | 'users'
-  | 'contactMessages'
-  | 'dashboard'
-  | 'settings'
-  | 'ai'
-  | 'database'
-  | 'help'
-  | 'navigation'
-  | 'status'
 
 // ---------------------------------------------------------------------------
 // Action Detection (CRUD operations)
@@ -111,173 +101,6 @@ function detectActionIntent(query: string): ActionIntent | null {
 }
 
 // ---------------------------------------------------------------------------
-
-const INTENT_KEYWORDS: Record<Intent, string[]> = {
-  users: [
-    'user',
-    'users',
-    'usuario',
-    'usuarios',
-    'admin',
-    'admins',
-    'administrador',
-    'rol',
-    'roles',
-    'role',
-    'miembro',
-    'miembros',
-    'member',
-    'members',
-  ],
-  contactMessages: [
-    'contact',
-    'contacts',
-    'contacto',
-    'mensaje',
-    'mensajes',
-    'message',
-    'messages',
-    'inbox',
-    'bandeja',
-    'unread',
-    'sin leer',
-    'no leidos',
-    'no leídos',
-    'archivar',
-    'archive',
-    'responder',
-    'reply',
-  ],
-  dashboard: [
-    'dashboard',
-    'panel',
-    'inicio',
-    'home',
-    'estadísticas',
-    'estadisticas',
-    'stats',
-    'resumen',
-    'overview',
-    'actividad',
-    'activity',
-  ],
-  ai: [
-    'proveedor',
-    'proveedores',
-    'provider',
-    'providers',
-    'modelo',
-    'modelos',
-    'model',
-    'models',
-    'minimax',
-    'ollama',
-    'openai',
-    'anthropic',
-    'lm studio',
-    'temperature',
-    'temperatura',
-    'token',
-    'tokens',
-  ],
-  database: [
-    'database',
-    'base de datos',
-    'bd',
-    'migracion',
-    'migración',
-    'migraciones',
-    'migration',
-    'migrations',
-    'sql',
-    'postgres',
-    'esquema',
-    'schema',
-  ],
-  settings: [
-    'settings',
-    'configuración',
-    'configuracion',
-    'ajustes',
-    'idioma',
-    'language',
-    'tema',
-    'theme',
-    'dark',
-    'light',
-    'oscuro',
-    'claro',
-  ],
-  help: ['help', 'ayuda', 'asistente', 'assistant', 'chat', 'ia', 'ai'],
-  navigation: [
-    'donde',
-    'dónde',
-    'where',
-    'cómo llego',
-    'como llego',
-    'how to find',
-    'navigate',
-    'navegar',
-    'ir a',
-    'go to',
-    'página',
-    'pagina',
-    'page',
-    'sección',
-    'seccion',
-    'section',
-    'menú',
-    'menu',
-    'sidebar',
-    'barra lateral',
-    'ver lista',
-    'ver la lista',
-    'ver los',
-    'ver las',
-    'lista de',
-    'encontrar',
-    'find',
-    'acceder',
-    'access',
-    'abrir',
-    'open',
-    'mostrar',
-    'show',
-    'url',
-    'enlace',
-    'link',
-  ],
-  status: ['status', 'estado', 'system', 'sistema', 'health', 'salud'],
-}
-
-/**
- * Lowercased, punctuation turned into spaces, and padded — so a keyword can be
- * matched on word boundaries with a plain `includes`.
- *
- * Matching bare substrings made "Copenhagen" contain "open" and pulled a
- * navigation intent out of a question about the weather. Multi-word keywords
- * ('barra lateral', 'ir a') and accented ones ('sección') still work, which a
- * \b regex would not manage.
- */
-function tokenize(text: string): string {
-  return ` ${text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()} `
-}
-
-function detectIntent(query: string): Intent[] {
-  const intents: Intent[] = []
-  const haystack = tokenize(query)
-
-  for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
-    if (keywords.some((kw) => haystack.includes(tokenize(kw)))) {
-      intents.push(intent as Intent)
-    }
-  }
-
-  return intents
-}
 
 // ---------------------------------------------------------------------------
 // Application Knowledge Base (always injected as base context)
@@ -402,38 +225,19 @@ function buildCommonAnswersContext(knowledge: AppKnowledge, intents: Intent[]): 
 // Dynamic Context (data from DB)
 // ---------------------------------------------------------------------------
 
-async function fetchDynamicContext(intents: Intent[]): Promise<string | null> {
+async function fetchDynamicContext(intents: Intent[], used: string[] = []): Promise<string | null> {
   const sections: string[] = []
 
   try {
-    const { getDb } = await import('@/shared/lib/db/index')
-    const db = getDb()
-
     // The prompt is an answer to the caller: data they may not read never enters it.
-    let mayReadUsers = false
-    if (intents.includes('users')) {
-      const { isAllowed } = await import('@/shared/lib/auth/authorize')
-      mayReadUsers = await isAllowed('users.read')
-      if (!mayReadUsers) {
-        sections.push(
-          '[Users Data]\nThe current user does not have permission to see user accounts.',
-        )
+    for (const source of chatSources) {
+      if (!intents.includes(source.intent)) continue
+      if (!(await chatMay(source.permission))) {
+        sections.push(`[${source.title}]\nThe current user does not have permission to see this.`)
+        continue
       }
-    }
-
-    if (mayReadUsers) {
-      const [allUsers, totalUsers] = await Promise.all([
-        db.select().from(users).limit(10),
-        db.$count(users),
-      ])
-
-      sections.push(
-        [
-          `[Users Data — View at /dashboard/users]`,
-          `Total Users: ${totalUsers}`,
-          `Users: ${JSON.stringify(allUsers.map((u) => ({ name: u.name, email: u.email })))}`,
-        ].join('\n'),
-      )
+      sections.push(`[${source.title}]\n${await source.read()}`)
+      used.push(source.permission)
     }
 
     if (intents.includes('dashboard')) {
@@ -464,12 +268,13 @@ async function fetchDynamicContext(intents: Intent[]): Promise<string | null> {
 // Action Instructions (injected when user wants to perform an action)
 // ---------------------------------------------------------------------------
 
+// No role and no password: the chat never changes either.
 const ACTION_CREATE_SCHEMAS: Record<ActionEntity, string> = {
-  user: `{"name":"<user name>","email":"<user email>","role":"user"}`,
+  user: `{"name":"<user name>","email":"<user email>"}`,
 }
 
 const ACTION_UPDATE_SCHEMAS: Record<ActionEntity, string> = {
-  user: `{"name":"<new name>","email":"<new email>","role":"<admin|user>"}`,
+  user: `{"name":"<new name>","email":"<new email>"}`,
 }
 
 const ENTITY_LABELS: Record<ActionEntity, { en: string; es: string }> = {
@@ -518,7 +323,6 @@ function buildActionInstructions(actionIntent: ActionIntent, locale: string): st
       `5. After the code block, tell the user to click the button to confirm the update.`,
       `IMPORTANT: The code block language MUST be "action" (not json, not javascript). This triggers the UI button.`,
       `If you cannot identify which ${entityLabel} to update, ask the user to clarify.`,
-      `PERMISSION RULE: For tasks, only the creator (createdBy) or assignee (assignedTo) can update. Admins can update any task. If the task does not belong to the current user, warn them the action may be denied.`,
     ].join('\n')
   }
 
@@ -538,7 +342,6 @@ function buildActionInstructions(actionIntent: ActionIntent, locale: string): st
       `4. After the code block, warn the user this action cannot be undone and tell them to click confirm.`,
       `IMPORTANT: The code block language MUST be "action" (not json, not javascript). This triggers the UI button.`,
       `If you cannot identify which ${entityLabel} to delete, ask the user to clarify.`,
-      `PERMISSION RULE: For tasks, only the creator (createdBy) or assignee (assignedTo) can delete. Admins can delete any task. If the task does not belong to the current user, warn them the action may be denied.`,
     ].join('\n')
   }
 
@@ -549,7 +352,17 @@ function buildActionInstructions(actionIntent: ActionIntent, locale: string): st
 // Main Export
 // ---------------------------------------------------------------------------
 
-export async function injectDynamicContext(query: string, locale: string = 'en'): Promise<string> {
+const ACTION_PERMISSIONS: Record<ActionType, string> = {
+  create: 'users.create',
+  edit: 'users.update',
+  delete: 'users.delete',
+}
+
+export async function injectDynamicContext(
+  query: string,
+  locale: string = 'en',
+  used: string[] = [],
+): Promise<string> {
   const intents = detectIntent(query)
   const actionIntent = detectActionIntent(query)
   const contextParts: string[] = []
@@ -588,13 +401,15 @@ export async function injectDynamicContext(query: string, locale: string = 'en')
 
     // 2. Inject dynamic data from DB for data-related intents
     if (intents.length > 0) {
-      const dataCtx = await fetchDynamicContext(intents)
+      const dataCtx = await fetchDynamicContext(intents, used)
       if (dataCtx) contextParts.push(dataCtx)
     }
 
     // 3. Inject action instructions when user wants to perform a CRUD operation
     if (actionIntent) {
-      const actionInstructions = buildActionInstructions(actionIntent, locale)
+      const actionInstructions = (await chatMay(ACTION_PERMISSIONS[actionIntent.action]))
+        ? buildActionInstructions(actionIntent, locale)
+        : '[ACTION NOT ALLOWED]\nTell the user this cannot be done from the chat. Propose no action.'
       if (actionInstructions) contextParts.push(actionInstructions)
     }
   } catch (error) {

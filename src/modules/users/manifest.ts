@@ -10,10 +10,10 @@ export const usersModule: AppModuleManifest = {
     {
       resource: 'users',
       actions: {
-        read: { defaultRoles: ['admin'] },
-        create: { defaultRoles: ['admin'] },
-        update: { defaultRoles: ['admin'] },
-        delete: { defaultRoles: [] },
+        read: { defaultRoles: ['admin'], chat: ['admin'] },
+        create: { defaultRoles: ['admin'], chat: ['admin'] },
+        update: { defaultRoles: ['admin'], chat: ['admin'] },
+        delete: { defaultRoles: [], chat: [] },
       },
     },
   ],

@@ -140,6 +140,7 @@ export async function isDashboardDomainQuery(query?: string): Promise<boolean> {
 export async function injectReferenceContext(
   messages: ChatMessage[],
   locale: string,
+  sources: string[] = [],
 ): Promise<string> {
   const query = findLastUserQuery(messages)
   if (!query) {
@@ -157,7 +158,7 @@ export async function injectReferenceContext(
   ])
 
   const ragContext = await retrieveContext(query)
-  const dynamicContext = await injectDynamicContext(query, locale)
+  const dynamicContext = await injectDynamicContext(query, locale, sources)
   if (!ragContext && !dynamicContext) {
     return query
   }
