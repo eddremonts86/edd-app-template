@@ -6,6 +6,17 @@ export const usersModule: AppModuleManifest = {
   title: 'Users',
   description: 'User directory, profile state, and workforce administration for the workspace.',
   legacyFeatureKeys: ['Users'],
+  permissions: [
+    {
+      resource: 'users',
+      actions: {
+        read: { defaultRoles: ['admin'], chat: ['admin'] },
+        create: { defaultRoles: ['admin'], chat: ['admin'] },
+        update: { defaultRoles: ['admin'], chat: ['admin'] },
+        delete: { defaultRoles: [], chat: [] },
+      },
+    },
+  ],
   routes: [{ path: '/dashboard/users', kind: 'page' }],
   navigation: [
     {
@@ -21,6 +32,7 @@ export const usersModule: AppModuleManifest = {
           to: '/dashboard/users',
           icon: IconUsers,
           order: 10,
+          requiredPermission: 'users.read',
         },
       ],
     },

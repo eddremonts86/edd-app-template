@@ -24,8 +24,18 @@ function hasRequiredRole(requiredRole: AppRoleKey | undefined, userRole: AppRole
 interface SidebarNavigationOptions {
   t: TFunction
   roleKey?: AppRoleKey
+  /** Whether the reader holds a permission. Without it, items that ask for one stay hidden. */
+  can?: (permission: string) => boolean
   actions?: Partial<Record<ModuleActionId, () => void>>
   badges?: Partial<Record<ModuleBadgeId, ReactNode>>
+}
+
+function isVisible(
+  item: AppModuleNavigationItem,
+  { roleKey = 'user', can }: SidebarNavigationOptions,
+) {
+  if (!hasRequiredRole(item.requiredRole, roleKey)) return false
+  return !item.requiredPermission || Boolean(can?.(item.requiredPermission))
 }
 
 function toSidebarItem(
@@ -43,22 +53,18 @@ function toSidebarItem(
   }
 }
 
-export function getSidebarNavigation({
-  t,
-  roleKey = 'user',
-  actions,
-  badges,
-}: SidebarNavigationOptions): {
+export function getSidebarNavigation(options: SidebarNavigationOptions): {
   main: SidebarRuntimeSection[]
   secondary: SidebarRuntimeItem[]
 } {
+  const { t, actions, badges } = options
   const mainSections = new Map<string, SidebarRuntimeSection>()
   const secondaryItems: Array<SidebarRuntimeItem & { order: number }> = []
 
   for (const module of getEnabledModules()) {
     for (const section of module.navigation ?? []) {
       const sortedItems = [...section.items]
-        .filter((item) => hasRequiredRole(item.requiredRole, roleKey))
+        .filter((item) => isVisible(item, options))
         .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
       const runtimeItems = sortedItems.map((item) => toSidebarItem(item, t, actions, badges))
 
@@ -108,10 +114,8 @@ export interface SettingsRuntimeSection extends SidebarRuntimeSection {
   id: string
 }
 
-export function getSettingsNavigation({
-  t,
-  roleKey = 'user',
-}: SidebarNavigationOptions): SettingsRuntimeSection[] {
+export function getSettingsNavigation(options: SidebarNavigationOptions): SettingsRuntimeSection[] {
+  const { t } = options
   const sections = new Map<string, SettingsRuntimeSection>()
 
   for (const module of getEnabledModules()) {
@@ -119,7 +123,7 @@ export function getSettingsNavigation({
       if (section.kind !== 'settings') continue
 
       const items = [...section.items]
-        .filter((item) => hasRequiredRole(item.requiredRole, roleKey))
+        .filter((item) => isVisible(item, options))
         .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
         .map((item) => toSidebarItem(item, t))
 
@@ -145,8 +149,9 @@ export function getSettingsNavigation({
 export function getDashboardPageTitle(pathname: string, t: TFunction): string {
   // The title lookup is read-only and role-blind on purpose, since the route guard decides who
   // gets there. A settings page still needs a breadcrumb too.
-  const { main, secondary } = getSidebarNavigation({ t, roleKey: 'super_admin' })
-  const settings = getSettingsNavigation({ t, roleKey: 'super_admin' })
+  const everything: SidebarNavigationOptions = { t, roleKey: 'super_admin', can: () => true }
+  const { main, secondary } = getSidebarNavigation(everything)
+  const settings = getSettingsNavigation(everything)
   const candidates = [
     ...main.flatMap((section) => section.items),
     ...secondary,

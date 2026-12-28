@@ -43,6 +43,7 @@ import { Route as DashboardDashboardSettingsBillingRouteImport } from './routes/
 import { Route as DashboardDashboardSettingsDatabaseRouteImport } from './routes/_dashboard/dashboard/settings/database'
 import { Route as DashboardDashboardSettingsDev_toolsRouteImport } from './routes/_dashboard/dashboard/settings/dev_tools'
 import { Route as DashboardDashboardSettingsIa_configRouteImport } from './routes/_dashboard/dashboard/settings/ia_config'
+import { Route as DashboardDashboardSettingsPermissionsRouteImport } from './routes/_dashboard/dashboard/settings/permissions'
 import { Route as DashboardDashboardSettingsSite_settingsRouteImport } from './routes/_dashboard/dashboard/settings/site_settings'
 import { Route as DashboardDashboardSettingsSystemRouteImport } from './routes/_dashboard/dashboard/settings/system'
 import { Route as DashboardDashboardSettingsThemesRouteImport } from './routes/_dashboard/dashboard/settings/themes'
@@ -240,6 +241,12 @@ const DashboardDashboardSettingsIa_configRoute =
     path: '/ia_config',
     getParentRoute: () => DashboardDashboardSettingsRouteRoute,
   } as any)
+const DashboardDashboardSettingsPermissionsRoute =
+  DashboardDashboardSettingsPermissionsRouteImport.update({
+    id: '/permissions',
+    path: '/permissions',
+    getParentRoute: () => DashboardDashboardSettingsRouteRoute,
+  } as any)
 const DashboardDashboardSettingsSite_settingsRoute =
   DashboardDashboardSettingsSite_settingsRouteImport.update({
     id: '/site_settings',
@@ -387,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/database': typeof DashboardDashboardSettingsDatabaseRoute
   '/dashboard/settings/dev_tools': typeof DashboardDashboardSettingsDev_toolsRoute
   '/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
+  '/dashboard/settings/permissions': typeof DashboardDashboardSettingsPermissionsRoute
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
   '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
@@ -438,6 +446,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/database': typeof DashboardDashboardSettingsDatabaseRoute
   '/dashboard/settings/dev_tools': typeof DashboardDashboardSettingsDev_toolsRoute
   '/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
+  '/dashboard/settings/permissions': typeof DashboardDashboardSettingsPermissionsRoute
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
   '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
@@ -495,6 +504,7 @@ export interface FileRoutesById {
   '/_dashboard/dashboard/settings/database': typeof DashboardDashboardSettingsDatabaseRoute
   '/_dashboard/dashboard/settings/dev_tools': typeof DashboardDashboardSettingsDev_toolsRoute
   '/_dashboard/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
+  '/_dashboard/dashboard/settings/permissions': typeof DashboardDashboardSettingsPermissionsRoute
   '/_dashboard/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/_dashboard/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
   '/_dashboard/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
@@ -550,6 +560,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/database'
     | '/dashboard/settings/dev_tools'
     | '/dashboard/settings/ia_config'
+    | '/dashboard/settings/permissions'
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
     | '/dashboard/settings/themes'
@@ -601,6 +612,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/database'
     | '/dashboard/settings/dev_tools'
     | '/dashboard/settings/ia_config'
+    | '/dashboard/settings/permissions'
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
     | '/dashboard/settings/themes'
@@ -657,6 +669,7 @@ export interface FileRouteTypes {
     | '/_dashboard/dashboard/settings/database'
     | '/_dashboard/dashboard/settings/dev_tools'
     | '/_dashboard/dashboard/settings/ia_config'
+    | '/_dashboard/dashboard/settings/permissions'
     | '/_dashboard/dashboard/settings/site_settings'
     | '/_dashboard/dashboard/settings/system'
     | '/_dashboard/dashboard/settings/themes'
@@ -940,6 +953,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardSettingsIa_configRouteImport
       parentRoute: typeof DashboardDashboardSettingsRouteRoute
     }
+    '/_dashboard/dashboard/settings/permissions': {
+      id: '/_dashboard/dashboard/settings/permissions'
+      path: '/permissions'
+      fullPath: '/dashboard/settings/permissions'
+      preLoaderRoute: typeof DashboardDashboardSettingsPermissionsRouteImport
+      parentRoute: typeof DashboardDashboardSettingsRouteRoute
+    }
     '/_dashboard/dashboard/settings/site_settings': {
       id: '/_dashboard/dashboard/settings/site_settings'
       path: '/site_settings'
@@ -1089,6 +1109,7 @@ interface DashboardDashboardSettingsRouteRouteChildren {
   DashboardDashboardSettingsDatabaseRoute: typeof DashboardDashboardSettingsDatabaseRoute
   DashboardDashboardSettingsDev_toolsRoute: typeof DashboardDashboardSettingsDev_toolsRoute
   DashboardDashboardSettingsIa_configRoute: typeof DashboardDashboardSettingsIa_configRoute
+  DashboardDashboardSettingsPermissionsRoute: typeof DashboardDashboardSettingsPermissionsRoute
   DashboardDashboardSettingsSite_settingsRoute: typeof DashboardDashboardSettingsSite_settingsRoute
   DashboardDashboardSettingsSystemRoute: typeof DashboardDashboardSettingsSystemRoute
   DashboardDashboardSettingsThemesRoute: typeof DashboardDashboardSettingsThemesRoute
@@ -1107,6 +1128,8 @@ const DashboardDashboardSettingsRouteRouteChildren: DashboardDashboardSettingsRo
       DashboardDashboardSettingsDev_toolsRoute,
     DashboardDashboardSettingsIa_configRoute:
       DashboardDashboardSettingsIa_configRoute,
+    DashboardDashboardSettingsPermissionsRoute:
+      DashboardDashboardSettingsPermissionsRoute,
     DashboardDashboardSettingsSite_settingsRoute:
       DashboardDashboardSettingsSite_settingsRoute,
     DashboardDashboardSettingsSystemRoute:

@@ -3,11 +3,11 @@ import type { AiConfigStore } from '@/modules/ai/config'
 
 async function handleConfigStoreWrite(request: Request): Promise<Response> {
   const { refuseAccess } = await import('@/modules/ai/server')
-  const refusal = await refuseAccess('site_settings.update')
+  const refusal = await refuseAccess('ai_settings.update')
   if (refusal) return refusal
 
   try {
-    const { createJsonResponse, maskKeys, writePersistedAiConfig } =
+    const { createJsonResponse, isSuperAdmin, maskKeys, writePersistedAiConfig } =
       await import('@/modules/ai/server')
     const { aiConfigStoreSchema } = await import('@/modules/ai/config')
     const body = aiConfigStoreSchema.safeParse(await request.json().catch(() => null))
@@ -20,7 +20,8 @@ async function handleConfigStoreWrite(request: Request): Promise<Response> {
     }
     // Only the providers sent are saved; the others keep their defaults when read.
     const store = body.data as AiConfigStore
-    return createJsonResponse(maskKeys(await writePersistedAiConfig(store)))
+    const saved = await writePersistedAiConfig(store, { connection: await isSuperAdmin() })
+    return createJsonResponse(maskKeys(saved))
   } catch (error) {
     const { createJsonErrorResponse, getErrorMessage } = await import('@/modules/ai/server')
     return createJsonErrorResponse('Failed to save config', 500, {
@@ -35,7 +36,7 @@ export const Route = createFileRoute('/api/ai/config-store')({
     handlers: {
       GET: async () => {
         const { refuseAccess } = await import('@/modules/ai/server')
-        const refusal = await refuseAccess('site_settings.read')
+        const refusal = await refuseAccess('ai_settings.read')
         if (refusal) return refusal
 
         try {

@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { admin } from 'better-auth/plugins'
+import { userAc } from 'better-auth/plugins/admin/access'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import {
   isEmailConfigured,
@@ -60,5 +61,10 @@ export const auth = betterAuth({
       await sendEmail({ to: user.email, ...message, kind: 'verification', link: url })
     },
   },
-  plugins: [admin(), tanstackStartCookies()],
+  plugins: [
+    // The app's own server functions manage accounts. On its defaults this plugin also gives
+    // role `admin` its own HTTP endpoints (passwords, impersonation) that ignore `super_admin`.
+    admin({ roles: { admin: userAc, user: userAc } }),
+    tanstackStartCookies(),
+  ],
 })

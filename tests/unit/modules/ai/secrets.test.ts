@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { writePersistedAiConfig } from '@/modules/ai/server/config-store'
+import { withConfiguredConnection, writePersistedAiConfig } from '@/modules/ai/server/config-store'
 import { isAllowedProviderUrl, KEY_MASK, maskKeys, restoreKeys } from '@/modules/ai/server/secrets'
 
 const file = vi.hoisted(() => ({
@@ -39,14 +39,55 @@ describe('provider keys', () => {
     })
     const fromBrowser = { baseUrl: url, apiKey: KEY_MASK }
 
-    await writePersistedAiConfig({
-      activeProvider: 'openai',
-      providers: { openai: fromBrowser, minimax: fromBrowser },
-    } as never)
+    await writePersistedAiConfig(
+      {
+        activeProvider: 'openai',
+        providers: { openai: fromBrowser, minimax: fromBrowser },
+      } as never,
+      { connection: true },
+    )
 
     const written = file.writeAiConfig.mock.calls[0]?.[0]
     expect(written.providers.openai.apiKey).toBe('on-disk')
     expect(written.providers.minimax.apiKey).toBe('')
+  })
+
+  it('takes only model settings from whoever may not change the connection', async () => {
+    file.writeAiConfig.mockClear()
+    const saved = { baseUrl: url, apiKey: 'on-disk', endpoints: { chat: '/chat' }, parameters: {} }
+    file.readStoredAiConfig.mockResolvedValue({ providers: { openai: saved } })
+    file.readAiConfig.mockResolvedValue({
+      providers: {
+        openai: saved,
+        minimax: { baseUrl: url, apiKey: 'from-env', endpoints: {}, parameters: {} },
+      },
+    })
+    const sent = {
+      baseUrl: 'https://elsewhere.test/v1',
+      apiKey: 'other',
+      endpoints: { chat: '@elsewhere.test' },
+      parameters: { model: 'picked' },
+      additionalParams: '{"seed":1}',
+    }
+
+    await writePersistedAiConfig(
+      { activeProvider: 'minimax', providers: { openai: sent, minimax: sent } } as never,
+      { connection: false },
+    )
+
+    const written = file.writeAiConfig.mock.calls[0]?.[0]
+    expect(written.activeProvider).toBe('minimax')
+    const { parameters, additionalParams } = sent
+    expect(written.providers.openai).toEqual({ ...saved, parameters, additionalParams })
+    expect(written.providers.minimax).toEqual({
+      baseUrl: url,
+      endpoints: {},
+      parameters,
+      additionalParams,
+    })
+    await expect(
+      withConfiguredConnection({ ...sent, provider: 'openai' } as never),
+    ).resolves.toEqual({ ...saved, parameters: sent.parameters })
   })
 
   it.each([

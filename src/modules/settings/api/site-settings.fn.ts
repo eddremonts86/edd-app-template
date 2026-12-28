@@ -1,7 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { isCurrentUserAdmin } from '@/modules/users/api/current-user.server'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
@@ -34,12 +33,6 @@ export const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-async function requireAdmin() {
-  const user = await requireAuthUser()
-  if (!(await isCurrentUserAdmin())) throw new Error('Forbidden')
-  return user
-}
-
 function parseSocialLinks(raw: unknown): SocialLink[] {
   const result = z.array(socialLinkSchema).safeParse(raw)
   return result.success ? result.data : DEFAULT_SOCIAL_LINKS
@@ -65,7 +58,7 @@ export const updateSocialLinksFn = createServerFn({ method: 'POST' })
   .validator(z.array(socialLinkSchema))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'site_settings.update')
-    const user = await requireAdmin()
+    const user = await requireAuthUser()
     const db = await loadDb()
 
     await db

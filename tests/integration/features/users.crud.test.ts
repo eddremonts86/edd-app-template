@@ -114,6 +114,14 @@ describe('Users CRUD server functions', () => {
     const createdAt = new Date('2026-03-03T10:00:00.000Z')
     const updatedAt = new Date('2026-03-03T11:00:00.000Z')
 
+    // Every update first looks up the target, to check the actor may change it.
+    const selectChain = {
+      from: vi.fn().mockReturnThis(),
+      leftJoin: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue([{ user: { role: 'user' }, authRole: null }]),
+    }
+
     const dbMock = {
       update: vi.fn(() => ({
         set: vi.fn(() => ({
@@ -134,7 +142,7 @@ describe('Users CRUD server functions', () => {
       })),
       insert: vi.fn(),
       delete: vi.fn(),
-      select: vi.fn(),
+      select: vi.fn(() => selectChain),
     }
 
     vi.mocked(getDb).mockReturnValue(dbMock as never)
@@ -178,5 +186,26 @@ describe('Users CRUD server functions', () => {
 
     expect(dbMock.delete).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ success: true })
+  })
+
+  it.each([
+    ['demote', () => updateUserFn({ data: { id: 'boss', data: { roleKey: 'user' } } })],
+    ['delete', () => deleteUserFn({ data: 'boss' })],
+  ])('refuses to %s the last super admin', async (_name, act) => {
+    const selectChain = {
+      from: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      // The target, then the super admins there are.
+      limit: vi
+        .fn()
+        .mockResolvedValueOnce([{ role: 'super_admin' }])
+        .mockResolvedValueOnce([{ id: 'boss' }]),
+    }
+    const dbMock = { select: vi.fn(() => selectChain), update: vi.fn(), delete: vi.fn() }
+    vi.mocked(getDb).mockReturnValue(dbMock as never)
+
+    await expect(act()).rejects.toThrow('last super admin')
+    expect(dbMock.update).not.toHaveBeenCalled()
+    expect(dbMock.delete).not.toHaveBeenCalled()
   })
 })

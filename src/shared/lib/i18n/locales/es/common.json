@@ -539,15 +539,18 @@
       "error": "Error",
       "unknownType": "Tipo de acción desconocido",
       "userCreated": "Usuario creado: {{name}}",
-      "userUpdated": "Usuario actualizado (ID: {{id}})",
-      "userDeleted": "Usuario eliminado (ID: {{id}})",
+      "userUpdated": "Usuario actualizado: {{name}}",
+      "userDeleted": "Usuario eliminado: {{name}}",
       "irreversible": "⚠️ Esta acción no se puede deshacer",
       "fields": {
         "name": "Nombre",
         "email": "Correo",
-        "role": "Rol"
+        "role": "Rol",
+        "account": "Cuenta"
       },
-      "cancelled": "Cancelado. No se ha cambiado nada."
+      "cancelled": "Cancelado. No se ha cambiado nada.",
+      "notAllowed": "Esto no se puede hacer desde el chat.",
+      "afterMessages": "En esta conversación se preguntó por mensajes de contacto, así que no ofrece acciones. Empieza una nueva."
     }
   },
   "validation": {
@@ -1108,6 +1111,8 @@
       "branding": "Marca",
       "brandingDesc": "Redes, identidad",
       "socialLinks": "Redes Sociales",
+      "access": "Acceso",
+      "permissions": "Permisos",
       "themes": "Temas"
     },
     "socialLinks": {
@@ -1211,6 +1216,7 @@
         "modelsCount": "{{count}} modelos",
         "updateError": "No se pudo actualizar el proveedor."
       },
+      "connectionLocked": "Solo un super admin puede cambiar la dirección y las claves.",
       "statusTab": {
         "title": "Estado del sistema y prioridad",
         "summary": "Estado actual del sistema y orden de los proveedores de respaldo.",
@@ -1241,6 +1247,32 @@
     },
     "devTools": {
       "description": "Controla las herramientas de desarrollo y depuración del entorno."
+    },
+    "permissions": {
+      "title": "Permisos",
+      "subtitle": "Lo que puede hacer cada rol, y lo que el chat de IA puede hacer por él: el chat necesita además que el rol tenga el permiso. Toda cuenta que se registra es Usuario. El super admin siempre lo tiene todo.",
+      "permission": "Permiso",
+      "saved": "Permisos guardados.",
+      "history": "Cambios recientes",
+      "historyDesc": "Los últimos 20 cambios, el más nuevo primero.",
+      "noChanges": "Todavía no se ha cambiado nada.",
+      "on": "activado",
+      "off": "desactivado",
+      "resources": {
+        "users": "Usuarios",
+        "contact_messages": "Mensajes de contacto",
+        "site_settings": "Marca y redes sociales",
+        "ai_settings": "Configuración de IA",
+        "ai_log": "Registro de actividad de IA"
+      },
+      "actions": {
+        "read": "Ver",
+        "create": "Crear",
+        "update": "Editar",
+        "delete": "Eliminar"
+      },
+      "chat": "chat",
+      "chatFor": "{{role}} en el chat"
     },
     "themes": {
       "title": "Temas",
@@ -2078,7 +2110,8 @@
       "locale": "Idioma",
       "provider": "Proveedor",
       "querySnippet": "Fragmento de consulta",
-      "timestamp": "Fecha y hora"
+      "timestamp": "Fecha y hora",
+      "user": "Usuario"
     },
     "title": "Auditoría de idioma",
     "description": "Supervisa y controla en tiempo real el idioma de las respuestas de IA.",

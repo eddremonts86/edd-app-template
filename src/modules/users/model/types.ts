@@ -11,6 +11,8 @@ export interface User {
   authUserId?: string | null
   provider?: 'better-auth' | 'clerk' | 'local'
   roleKey?: AppRoleKey
+  /** Set on the signed-in user only: what its role may do. */
+  permissions?: string[]
   createdAt: string
   updatedAt?: string
 }

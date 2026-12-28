@@ -294,15 +294,18 @@
       "error": "Error",
       "unknownType": "Unknown action type",
       "userCreated": "User created: {{name}}",
-      "userUpdated": "User updated (ID: {{id}})",
-      "userDeleted": "User deleted (ID: {{id}})",
+      "userUpdated": "User updated: {{name}}",
+      "userDeleted": "User deleted: {{name}}",
       "irreversible": "⚠️ This action cannot be undone",
       "fields": {
         "name": "Name",
         "email": "Email",
-        "role": "Role"
+        "role": "Role",
+        "account": "Account"
       },
-      "cancelled": "Cancelled. Nothing was changed."
+      "cancelled": "Cancelled. Nothing was changed.",
+      "notAllowed": "This cannot be done from the chat.",
+      "afterMessages": "This conversation asked about contact messages, so it offers no actions. Start a new one."
     }
   },
   "settings": {
@@ -326,6 +329,8 @@
       "branding": "Branding",
       "brandingDesc": "Social, identity",
       "socialLinks": "Social Links",
+      "access": "Access",
+      "permissions": "Permissions",
       "themes": "Themes"
     },
     "language": {
@@ -419,6 +424,7 @@
         "modelsCount": "{{count}} models",
         "updateError": "Failed to update provider."
       },
+      "connectionLocked": "Only a super admin can change the address and keys.",
       "statusTab": {
         "title": "System Status & Priority",
         "summary": "Current system status and intelligent fallback priority sequence.",
@@ -453,6 +459,32 @@
     },
     "devTools": {
       "description": "Control developer tools and debugging utilities inside the environment."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "subtitle": "What each role can do, and what the AI chat may do for them: the chat also needs the role to have the permission. Every account that signs up is a User. Super admin always has everything.",
+      "permission": "Permission",
+      "saved": "Permissions saved.",
+      "history": "Recent changes",
+      "historyDesc": "The last 20 switches, newest first.",
+      "noChanges": "Nothing has been changed yet.",
+      "on": "on",
+      "off": "off",
+      "resources": {
+        "users": "Users",
+        "contact_messages": "Contact messages",
+        "site_settings": "Branding and social links",
+        "ai_settings": "AI settings",
+        "ai_log": "AI activity log"
+      },
+      "actions": {
+        "read": "View",
+        "create": "Create",
+        "update": "Edit",
+        "delete": "Delete"
+      },
+      "chat": "chat",
+      "chatFor": "{{role}} in chat"
     },
     "themes": {
       "title": "Themes",
@@ -2078,7 +2110,8 @@
       "locale": "Locale",
       "provider": "Provider",
       "querySnippet": "Query Snippet",
-      "timestamp": "Timestamp"
+      "timestamp": "Timestamp",
+      "user": "User"
     },
     "title": "Language Enforcement Audit",
     "description": "Monitor and control AI language compliance in real time.",

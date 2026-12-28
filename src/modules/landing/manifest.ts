@@ -5,5 +5,6 @@ export const landingModule: AppModuleManifest = {
   title: 'Landing',
   description: 'Public marketing and entry routes for the template.',
   dependencies: ['updates'],
+  permissions: [],
   routes: [{ path: '/', kind: 'page' }],
 }

@@ -19,6 +19,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
 import { toast } from '@/shared/lib/toast'
 import { TablePage, TableSkeleton, useTableTotal } from '@/shared/ui/tables'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useCreateUser, useUpdateUser } from '../api/users.queries'
 import { usersCollection, usersSource } from '../api/users.table'
 import type { User } from '../model/types'
@@ -31,12 +32,18 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = React.useState<User | null>(null)
   const [deletingUser, setDeletingUser] = React.useState<User | null>(null)
   const { user: currentUser } = useAppAuth()
+  const { can } = useCurrentUser()
 
   const queryClient = useQueryClient()
   const totalCount = useTableTotal(usersSource).data?.totalCount ?? 0
 
   const createMutation = useCreateUser()
   const updateMutation = useUpdateUser()
+
+  // The form stays open on a refusal, so say why.
+  const showSaveError = (error: unknown) => {
+    toast.error(error instanceof Error ? error.message : t('common.unknownError'))
+  }
 
   // Deleting a user is irreversible, so it gets a focus-trapped modal that names
   // the account — not a transient toast in the opposite corner that never says
@@ -55,10 +62,12 @@ export function UsersPage() {
       count={totalCount > 0 ? totalCount : undefined}
       description={t('users.subtitle')}
       actions={
-        <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-          <UserPlus className="h-4 w-4" />
-          {t('users.actions.new')}
-        </Button>
+        can('users.create') && (
+          <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+            <UserPlus className="h-4 w-4" />
+            {t('users.actions.new')}
+          </Button>
+        )
       }
     >
       <ClientOnly fallback={<TableSkeleton rows={5} />}>
@@ -76,7 +85,11 @@ export function UsersPage() {
           <CrudSheetBody className="p-6">
             <UserForm
               onSubmit={async (values) => {
-                await createMutation.mutateAsync(values)
+                try {
+                  await createMutation.mutateAsync(values)
+                } catch (error) {
+                  return showSaveError(error)
+                }
                 setIsCreateOpen(false)
               }}
               onCancel={() => setIsCreateOpen(false)}
@@ -99,8 +112,12 @@ export function UsersPage() {
               <UserForm
                 defaultValues={editingUser}
                 onSubmit={async (values) => {
-                  await updateMutation.mutateAsync({ id: editingUser.id, data: values })
-                  setEditingUser(null)
+                  try {
+                    await updateMutation.mutateAsync({ id: editingUser.id, data: values })
+                    setEditingUser(null)
+                  } catch (error) {
+                    showSaveError(error)
+                  }
                 }}
                 onCancel={() => setEditingUser(null)}
                 isLoading={updateMutation.isPending}

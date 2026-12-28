@@ -13,6 +13,7 @@ export const billingModule: AppModuleManifest = {
   title: 'Billing',
   description: 'Subscriptions through Stripe — hosted checkout, hosted portal, webhooks.',
   tags: ['integration'],
+  permissions: [],
   routes: [
     { path: '/dashboard/settings/billing', kind: 'page' },
     { path: '/api/billing/webhook', kind: 'api' },

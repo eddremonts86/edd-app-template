@@ -294,15 +294,18 @@
       "error": "Fejl",
       "unknownType": "Ukendt handlingstype",
       "userCreated": "Bruger oprettet: {{name}}",
-      "userUpdated": "Bruger opdateret (ID: {{id}})",
-      "userDeleted": "Bruger slettet (ID: {{id}})",
+      "userUpdated": "Bruger opdateret: {{name}}",
+      "userDeleted": "Bruger slettet: {{name}}",
       "irreversible": "⚠️ Handlingen kan ikke fortrydes",
       "fields": {
         "name": "Navn",
         "email": "E-mail",
-        "role": "Rolle"
+        "role": "Rolle",
+        "account": "Konto"
       },
-      "cancelled": "Annulleret. Intet er ændret."
+      "cancelled": "Annulleret. Intet er ændret.",
+      "notAllowed": "Det kan ikke gøres fra chatten.",
+      "afterMessages": "Samtalen har spurgt om kontaktbeskeder, så den tilbyder ingen handlinger. Start en ny."
     }
   },
   "settings": {
@@ -326,6 +329,8 @@
       "branding": "Branding",
       "brandingDesc": "Sociale, identitet",
       "socialLinks": "Sociale Links",
+      "access": "Adgang",
+      "permissions": "Rettigheder",
       "themes": "Temaer"
     },
     "language": {
@@ -419,6 +424,7 @@
         "modelsCount": "{{count}} modeller",
         "updateError": "Kunne ikke opdatere udbyderen."
       },
+      "connectionLocked": "Kun en superadministrator kan ændre adressen og nøglerne.",
       "statusTab": {
         "title": "Systemstatus og prioritet",
         "summary": "Systemets aktuelle status og rækkefølgen af reserveudbydere.",
@@ -453,6 +459,32 @@
     },
     "devTools": {
       "description": "Styr udviklerværktøjer og fejlfinding i miljøet."
+    },
+    "permissions": {
+      "title": "Rettigheder",
+      "subtitle": "Hvad hver rolle må, og hvad AI-chatten må gøre for dem: chatten kræver også, at rollen har rettigheden. Alle der opretter en konto er Bruger. Superadministratoren har altid alt.",
+      "permission": "Rettighed",
+      "saved": "Rettighederne er gemt.",
+      "history": "Seneste ændringer",
+      "historyDesc": "De seneste 20 ændringer, nyeste først.",
+      "noChanges": "Intet er ændret endnu.",
+      "on": "til",
+      "off": "fra",
+      "resources": {
+        "users": "Brugere",
+        "contact_messages": "Kontaktbeskeder",
+        "site_settings": "Branding og sociale links",
+        "ai_settings": "AI-indstillinger",
+        "ai_log": "AI-aktivitetslog"
+      },
+      "actions": {
+        "read": "Se",
+        "create": "Opret",
+        "update": "Rediger",
+        "delete": "Slet"
+      },
+      "chat": "chat",
+      "chatFor": "{{role}} i chatten"
     },
     "themes": {
       "title": "Temaer",
@@ -2078,7 +2110,8 @@
       "locale": "Sprog",
       "provider": "Udbyder",
       "querySnippet": "Forespørgselsuddrag",
-      "timestamp": "Tidsstempel"
+      "timestamp": "Tidsstempel",
+      "user": "Bruger"
     },
     "title": "Sprogrevision",
     "description": "Overvåg og styr AI-svarenes sprog i realtid.",

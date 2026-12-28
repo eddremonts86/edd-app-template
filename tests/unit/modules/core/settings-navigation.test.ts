@@ -45,6 +45,19 @@ describe('getSettingsNavigation', () => {
 })
 
 describe('getSidebarNavigation', () => {
+  it('shows an entry to whoever holds its permission, whatever the role', () => {
+    const urls = (can: (permission: string) => boolean) =>
+      getSidebarNavigation({ t, roleKey: 'user', can })
+        .main.flatMap((section) => section.items)
+        .map((item) => item.url)
+
+    expect(urls(() => false)).not.toContain('/dashboard/users')
+    expect(urls((permission) => permission === 'users.read')).toContain('/dashboard/users')
+    expect(urls((permission) => permission === 'users.read')).not.toContain(
+      '/dashboard/contact-messages',
+    )
+  })
+
   it('no longer claims the settings entries', () => {
     const { main, secondary } = getSidebarNavigation({ t, roleKey: 'super_admin' })
     const urls = [...main.flatMap((section) => section.items), ...secondary].map((item) => item.url)
