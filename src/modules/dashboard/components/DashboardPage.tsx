@@ -27,6 +27,8 @@ export function DashboardPage() {
   const cm = data?.contactMessages
   const sessions = data?.sessions
   const newDelta = users ? users.newThisWeek - users.newLastWeek : 0
+  // The server sends null to a caller who may not read accounts: leave those cards out.
+  const showUsers = users !== null
 
   return (
     <div className="flex flex-col gap-5 animate-in fade-in duration-500">
@@ -51,34 +53,38 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {/* Core KPIs Row */}
         <div className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatCard
-            label={t('dashboard.overview.stats.totalUsers')}
-            value={users?.total ?? 0}
-            hint={t('dashboard.overview.stats.registeredUsers')}
-            icon={<IconUsers className="h-5 w-5" aria-hidden />}
-            isLoading={isLoading}
-            accent="primary"
-            trend={
-              users
-                ? {
-                    value: Math.abs(newDelta),
-                    label: t(
-                      newDelta >= 0
-                        ? 'dashboard.overview.stats.trendUp'
-                        : 'dashboard.overview.stats.trendDown',
-                    ),
-                  }
-                : undefined
-            }
-          />
-          <StatCard
-            label={t('dashboard.overview.stats.activeSessions')}
-            value={sessions?.active ?? 0}
-            hint={t('dashboard.overview.stats.activeSessionsHint')}
-            icon={<IconShieldCheck className="h-5 w-5" aria-hidden />}
-            isLoading={isLoading}
-            accent="violet"
-          />
+          {showUsers ? (
+            <>
+              <StatCard
+                label={t('dashboard.overview.stats.totalUsers')}
+                value={users?.total ?? 0}
+                hint={t('dashboard.overview.stats.registeredUsers')}
+                icon={<IconUsers className="h-5 w-5" aria-hidden />}
+                isLoading={isLoading}
+                accent="primary"
+                trend={
+                  users
+                    ? {
+                        value: Math.abs(newDelta),
+                        label: t(
+                          newDelta >= 0
+                            ? 'dashboard.overview.stats.trendUp'
+                            : 'dashboard.overview.stats.trendDown',
+                        ),
+                      }
+                    : undefined
+                }
+              />
+              <StatCard
+                label={t('dashboard.overview.stats.activeSessions')}
+                value={sessions?.active ?? 0}
+                hint={t('dashboard.overview.stats.activeSessionsHint')}
+                icon={<IconShieldCheck className="h-5 w-5" aria-hidden />}
+                isLoading={isLoading}
+                accent="violet"
+              />
+            </>
+          ) : null}
           <StatCard
             label={t('dashboard.overview.stats.unreadMessages')}
             value={cm?.unread ?? 0}
@@ -92,8 +98,12 @@ export function DashboardPage() {
         </div>
 
         {/* Users Overview & Recent Signups */}
-        <UsersOverviewWidget className="md:col-span-2 xl:col-span-2" />
-        <RecentSignupsWidget className="md:col-span-1 xl:col-span-1" />
+        {showUsers ? (
+          <>
+            <UsersOverviewWidget className="md:col-span-2 xl:col-span-2" />
+            <RecentSignupsWidget className="md:col-span-1 xl:col-span-1" />
+          </>
+        ) : null}
 
         {/* Feedback / Contact & Action Links */}
         <div className="md:col-span-1 xl:col-span-1">

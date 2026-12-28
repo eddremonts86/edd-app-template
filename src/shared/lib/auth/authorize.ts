@@ -104,6 +104,18 @@ export async function requirePermission(context: unknown, permission: string): P
   if (!allowed) throw new Error('Forbidden')
 }
 
+/** `requirePermission` as a yes or no, for data that is only one part of an answer. */
+export async function isAllowed(permission: string): Promise<boolean> {
+  try {
+    await requirePermission({}, permission)
+    return true
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    if (message !== 'Unauthorized' && message !== 'Forbidden') throw error
+    return false
+  }
+}
+
 /**
  * Stricter guard that only allows the `super_admin` DB role. Used by the
  * database-admin module — we cannot rely on `can()` alone because we

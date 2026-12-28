@@ -409,7 +409,19 @@ async function fetchDynamicContext(intents: Intent[]): Promise<string | null> {
     const { getDb } = await import('@/shared/lib/db/index')
     const db = getDb()
 
+    // The prompt is an answer to the caller: data they may not read never enters it.
+    let mayReadUsers = false
     if (intents.includes('users')) {
+      const { isAllowed } = await import('@/shared/lib/auth/authorize')
+      mayReadUsers = await isAllowed('users.read')
+      if (!mayReadUsers) {
+        sections.push(
+          '[Users Data]\nThe current user does not have permission to see user accounts.',
+        )
+      }
+    }
+
+    if (mayReadUsers) {
       const [allUsers, totalUsers] = await Promise.all([
         db.select().from(users).limit(10),
         db.$count(users),
