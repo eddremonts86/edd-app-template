@@ -21,11 +21,19 @@ const generateLocalEmbedding = async (text: string) => {
   return embeddings[0] ?? []
 }
 
-export async function generateEmbedding(text: string): Promise<number[]> {
+/**
+ * `strict` is for indexing: it fails instead of falling back to the built-in
+ * model, whose vectors cannot be compared with the server's.
+ */
+export async function generateEmbedding(
+  text: string,
+  { strict = false }: { strict?: boolean } = {},
+): Promise<number[]> {
   const EMBEDDING_API_URL = process.env.AI_EMBEDDING_URL || 'http://localhost:1234/v1/embeddings'
   const EMBEDDING_MODEL = process.env.AI_EMBEDDING_MODEL || 'text-embedding-nomic-embed-text-v1.5'
   const controller = new AbortController()
-  const timeoutMs = Number(process.env.AI_EMBEDDING_TIMEOUT_MS || 4000)
+  // Indexing can wait while the server loads the model; a chat reply cannot.
+  const timeoutMs = strict ? 60_000 : Number(process.env.AI_EMBEDDING_TIMEOUT_MS || 4000)
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
@@ -52,8 +60,10 @@ export async function generateEmbedding(text: string): Promise<number[]> {
       return data.data[0].embedding
     }
 
+    if (strict) throw new Error('The embedding server returned no vector')
     return await generateLocalEmbedding(text)
   } catch (error) {
+    if (strict) throw error
     console.error('Error generating embedding:', error)
     return await generateLocalEmbedding(text)
   } finally {
