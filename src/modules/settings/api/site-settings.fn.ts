@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { isCurrentUserAdmin } from '@/modules/users/api/current-user.server'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
@@ -33,14 +34,9 @@ export const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-function isAdminUser(user: Awaited<ReturnType<typeof requireAuthUser>>): boolean {
-  if (user.provider === 'bypass') return true
-  return user.role === 'admin' || user.role === 'super_admin'
-}
-
 async function requireAdmin() {
   const user = await requireAuthUser()
-  if (!isAdminUser(user)) throw new Error('Forbidden')
+  if (!(await isCurrentUserAdmin())) throw new Error('Forbidden')
   return user
 }
 

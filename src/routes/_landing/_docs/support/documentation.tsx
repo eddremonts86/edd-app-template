@@ -73,7 +73,7 @@ function SupportDocumentationPage() {
         consulting, email us at:
       </p>
       <pre className="p-4 rounded-xl bg-muted/80 border border-border/40 overflow-x-auto text-xs md:text-sm font-mono mt-4">
-        <code>support@eddremonts.com</code>
+        <code>{import.meta.env.VITE_SUPPORT_EMAIL || 'support@example.com'}</code>
       </pre>
       <p>
         Please include your project name, a short description of the issue, and any relevant logs or
