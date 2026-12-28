@@ -14,6 +14,7 @@ interface UserTableProps {
 }
 
 const SEARCH_FIELDS = ['name', 'email']
+const FILTER_IDS = ['roleKey', 'provider']
 const DEFAULT_SORT = { column: 'createdAt', direction: 'desc' } as const
 
 export function UserTable({ onEdit, onDelete }: UserTableProps) {
@@ -22,6 +23,7 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
     collection: usersCollection(useQueryClient()),
     searchFields: SEARCH_FIELDS,
     defaultSort: DEFAULT_SORT,
+    filterIds: FILTER_IDS,
     remote: usersSource,
   })
 

@@ -16,6 +16,7 @@ import { type AuditRow, auditCollection } from '../api/db-admin.tables'
 
 const SEARCH_FIELDS = ['actor', 'action', 'message']
 const DEFAULT_SORT = { column: 'timestamp', direction: 'desc' } as const
+const FILTER_IDS = ['action', 'result']
 
 function renderDiff(entry: AuditRow) {
   if (!entry.diff) return null
@@ -33,6 +34,7 @@ function AuditTable({ title, description }: Readonly<{ title: string; descriptio
     collection,
     searchFields: SEARCH_FIELDS,
     defaultSort: DEFAULT_SORT,
+    filterIds: FILTER_IDS,
   })
   const { data: entries } = useLiveQuery((q) => q.from({ entry: collection }))
 

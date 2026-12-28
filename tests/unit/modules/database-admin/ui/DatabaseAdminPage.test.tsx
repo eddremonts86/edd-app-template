@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 // Heavy module mocks (keep UI tests fast + client-only)
 // ---------------------------------------------------------------------------
 
+vi.mock('@/shared/hooks/use-route-search', () => ({
+  useRouteSearch: () => [{}, vi.fn()],
+}))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (_k: string, fallback?: string) => fallback ?? _k }),
 }))

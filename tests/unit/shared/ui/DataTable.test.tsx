@@ -322,6 +322,56 @@ describe('DataTable', () => {
   })
 })
 
+describe('DataTable state in the URL', () => {
+  const box = () => screen.getByRole('searchbox') as HTMLInputElement
+
+  it('opens with the search, filter and order of the address', async () => {
+    renderTable({ rows: named() }, {}, undefined, '/?q=han&team=Blue&sort=name&dir=desc')
+
+    await shows(['Bo Than', 'Anna Hansen'])
+    expect(box().value).toBe('han')
+  })
+
+  it('writes what the user picks, replacing the history entry', async () => {
+    const { router } = renderTable({ rows: people(10) })
+    await loaded()
+    const entries = router.history.length
+
+    search('person 00')
+    await waitFor(() => expect(router.state.location.search).toEqual({ q: 'person 00' }))
+    pickFilter('Team: Red')
+    fireEvent.click(header('Name'))
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        q: 'person 00',
+        team: 'Red',
+        sort: 'name',
+        dir: 'desc',
+      }),
+    )
+    expect(router.history.length).toBe(entries)
+
+    // Back to the default order: no params for it.
+    fireEvent.click(header('Name'))
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('sort'))
+  })
+
+  it('follows the address when it changes by itself', async () => {
+    const { router } = renderTable({ rows: named() })
+    await loaded()
+
+    await act(() => router.navigate({ to: '.', search: { q: 'ann' } as never }))
+    await shows(['Ann', 'Anna Hansen'])
+    expect(box().value).toBe('ann')
+  })
+
+  it('ignores values the address should not have', async () => {
+    renderTable({ rows: named() }, {}, undefined, '/?team=Green&sort=password&dir=up')
+
+    await shows(['Ann', 'Anna Hansen', 'Bo Than', 'Hans Bo'])
+  })
+})
+
 describe('DataTable over a very long list', () => {
   it('stops loading at the cap and says so', async () => {
     cap.rows = 90

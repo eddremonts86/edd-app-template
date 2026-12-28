@@ -56,6 +56,7 @@ const auditCollection = perQueryClient((queryClient: QueryClient) =>
 
 const SEARCH_FIELDS = ['query', 'providerId', 'model', 'locale']
 const DEFAULT_SORT = { column: 'timestamp', direction: 'desc' } as const
+const FILTER_IDS = ['providerId', 'locale']
 
 function AuditLogTable({ actions }: Readonly<{ actions: React.ReactNode }>) {
   const { t } = useTranslation()
@@ -64,6 +65,7 @@ function AuditLogTable({ actions }: Readonly<{ actions: React.ReactNode }>) {
     collection,
     searchFields: SEARCH_FIELDS,
     defaultSort: DEFAULT_SORT,
+    filterIds: FILTER_IDS,
   })
   const { data: logs } = useLiveQuery((q) => q.from({ log: collection }))
 
