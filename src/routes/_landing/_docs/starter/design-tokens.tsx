@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/starter/design-tokens')({
@@ -6,52 +7,50 @@ export const Route = createFileRoute('/_landing/_docs/starter/design-tokens')({
 })
 
 function DesignTokensPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'oklch-colors', title: 'OKLCH Color Variables' },
-    { id: 'fonts', title: 'Font Stack Configuration' },
-    { id: 'radii-shadows', title: 'Radii & Custom Shadows' },
-    { id: 'theme-customization', title: 'Theme Switcher Logic' },
+    { id: 'oklch-colors', title: t('docs.pages.designTokens.t1') },
+    { id: 'fonts', title: t('docs.pages.designTokens.t2') },
+    { id: 'radii-shadows', title: t('docs.pages.designTokens.t3') },
+    { id: 'theme-customization', title: t('docs.pages.designTokens.t4') },
   ]
 
   const relatedLinks = [
-    { label: 'Module Map details', to: '/starter/module-map' },
-    { label: 'Codebase Conventions', to: '/starter/conventions' },
+    { label: t('docs.pages.designTokens.t5'), to: '/starter/module-map' },
+    { label: t('docs.pages.designTokens.t6'), to: '/starter/conventions' },
   ]
 
   return (
     <DocPage
-      title="Design Tokens"
-      summary="Make branding changes fast and keep UI consistent across products."
+      title={t('docs.pages.designTokens.t7')}
+      summary={t('docs.pages.designTokens.t8')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
       <p>
-        Design tokens are the foundational visual values of our design system. We define them as CSS
-        variables inside <code>src/shared/styles/globals.css</code>, allowing you to update your
-        brand's colors, fonts, margins, and borders from a single file.
+        <Trans i18nKey="docs.pages.designTokens.t9" components={{ c0: <code /> }} />
       </p>
 
-      <h2 id="oklch-colors">OKLCH Color Variables</h2>
+      <h2 id="oklch-colors">{t('docs.pages.designTokens.t1')}</h2>
       <p>
-        The template uses the <strong>OKLCH</strong> color model. OKLCH is a modern color space that
-        provides consistent perceived brightness across different hues. This makes it easier to
-        maintain accessibility and contrast ratios when switching between light and dark modes.
+        <Trans i18nKey="docs.pages.designTokens.t10" components={{ c0: <strong /> }} />
       </p>
 
       <table className="min-w-full divide-y divide-border/40">
         <thead>
           <tr>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Variable
+              {t('docs.pages.designTokens.t11')}
             </th>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Light Theme Value
+              {t('docs.pages.designTokens.t12')}
             </th>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Dark Theme Value
+              {t('docs.pages.designTokens.t13')}
             </th>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Usage Context
+              {t('docs.pages.designTokens.t14')}
             </th>
           </tr>
         </thead>
@@ -60,79 +59,82 @@ function DesignTokensPage() {
             <td className="py-2 font-mono text-xs">--background</td>
             <td className="py-2 font-mono text-xs">oklch(1 0 0)</td>
             <td className="py-2 font-mono text-xs">oklch(0.14 0 0)</td>
-            <td className="py-2">Base app background</td>
+            <td className="py-2">{t('docs.pages.designTokens.t15')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">--foreground</td>
             <td className="py-2 font-mono text-xs">oklch(0.14 0 0)</td>
             <td className="py-2 font-mono text-xs">oklch(0.99 0 0)</td>
-            <td className="py-2">Primary body text</td>
+            <td className="py-2">{t('docs.pages.designTokens.t16')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">--primary</td>
             <td className="py-2 font-mono text-xs">oklch(0.2 0 0)</td>
             <td className="py-2 font-mono text-xs">oklch(0.92 0 0)</td>
-            <td className="py-2">Buttons, active tags, highlights</td>
+            <td className="py-2">{t('docs.pages.designTokens.t17')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">--card</td>
             <td className="py-2 font-mono text-xs">oklch(1 0 0)</td>
             <td className="py-2 font-mono text-xs">oklch(0.2 0 0)</td>
-            <td className="py-2">Dashboard widgets, cards</td>
+            <td className="py-2">{t('docs.pages.designTokens.t18')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">--border</td>
             <td className="py-2 font-mono text-xs">oklch(0.92 0 0)</td>
             <td className="py-2 font-mono text-xs">oklch(1 0 0 / 10%)</td>
-            <td className="py-2">Layout dividing borders</td>
+            <td className="py-2">{t('docs.pages.designTokens.t19')}</td>
           </tr>
         </tbody>
       </table>
 
-      <h2 id="fonts">Font Stack Configuration</h2>
-      <p>
-        We use system font stacks to ensure fast loading times and a consistent native feel across
-        operating systems:
-      </p>
+      <h2 id="fonts">{t('docs.pages.designTokens.t2')}</h2>
+      <p>{t('docs.pages.designTokens.t20')}</p>
       <ul>
         <li>
-          <strong>Sans (Interface Text):</strong> Mapped to <code>Geist</code>, with Apple and Segoe
-          UI system fonts as fallbacks.
+          <Trans
+            i18nKey="docs.pages.designTokens.t21"
+            components={{ c0: <strong />, c1: <code /> }}
+          />
         </li>
         <li>
-          <strong>Mono (Data & Code):</strong> Standardized on <code>Geist Mono</code> for code
-          blocks, telemetry logs, and financial tables.
+          <Trans
+            i18nKey="docs.pages.designTokens.t22"
+            components={{ c0: <strong />, c1: <code /> }}
+          />
         </li>
       </ul>
 
-      <h2 id="radii-shadows">Radii & Custom Shadows</h2>
-      <p>The border radius scales dynamically to keep layout elements consistent:</p>
+      <h2 id="radii-shadows">{t('docs.pages.designTokens.t3')}</h2>
+      <p>{t('docs.pages.designTokens.t23')}</p>
       <ul>
         <li>
-          <strong>
-            Border Radius (<code>--radius</code>):
-          </strong>{' '}
-          Set to a default of <code>0.625rem</code> (10px). Inner elements adjust automatically
-          (e.g. <code>--radius-sm</code> resolves to <code>var(--radius) - 4px</code>).
+          <Trans
+            i18nKey="docs.pages.designTokens.t24"
+            components={{ c0: <strong />, c1: <code />, c2: <code />, c3: <code />, c4: <code /> }}
+          />
         </li>
         <li>
-          <strong>Box Shadows:</strong> Preconfigured with elevation scales from{' '}
-          <code>shadow-xs</code> (1px offset) up to <code>shadow-2xl</code> (for dialog containers).
+          <Trans
+            i18nKey="docs.pages.designTokens.t25"
+            components={{ c0: <strong />, c1: <code />, c2: <code /> }}
+          />
         </li>
       </ul>
 
-      <h2 id="theme-customization">Theme Switcher Logic</h2>
+      <h2 id="theme-customization">{t('docs.pages.designTokens.t4')}</h2>
       <p>
-        We support system preference detection and manual theme overrides using{' '}
-        <code>next-themes</code>. To customize your brand's appearance:
+        <Trans i18nKey="docs.pages.designTokens.t26" components={{ c0: <code /> }} />
       </p>
       <ol>
         <li>
-          Update the color coordinates in <code>src/shared/styles/globals.css</code>.
+          <Trans i18nKey="docs.pages.designTokens.t27" components={{ c0: <code /> }} />
         </li>
         <li>
-          Avoid using hardcoded hex values in your components. Instead, rely on tailwind classes
-          that consume these tokens (e.g. <code>bg-primary</code> or <code>border-border</code>).
+          <Trans
+            i18nKey="docs.pages.designTokens.t28"
+            components={{ c0: <code />, c1: <code /> }}
+          />
         </li>
       </ol>
     </DocPage>

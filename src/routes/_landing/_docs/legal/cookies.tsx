@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/legal/cookies')({
@@ -6,50 +7,41 @@ export const Route = createFileRoute('/_landing/_docs/legal/cookies')({
 })
 
 function CookiesPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'cookie-usage', title: 'Cookie Usage' },
-    { id: 'cookie-settings', title: 'Managing Cookies' },
+    { id: 'cookie-usage', title: t('docs.pages.cookies.t1') },
+    { id: 'cookie-settings', title: t('docs.pages.cookies.t2') },
   ]
 
   const relatedLinks = [
-    { label: 'Privacy Policy', to: '/legal/privacy' },
-    { label: 'Terms of Use', to: '/legal/terms' },
+    { label: t('docs.pages.cookies.t3'), to: '/legal/privacy' },
+    { label: t('docs.pages.cookies.t4'), to: '/legal/terms' },
   ]
 
   return (
     <DocPage
-      title="Cookies Policy"
-      summary="Cookie usage in the project context."
+      title={t('docs.pages.cookies.t5')}
+      summary={t('docs.pages.cookies.t6')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        This cookies policy explains how our application uses cookies and similar tracking
-        technologies to improve your browsing experience.
-      </p>
+      <p>{t('docs.pages.cookies.t7')}</p>
 
-      <h2 id="cookie-usage">Cookie Usage</h2>
-      <p>We use cookies for the following purposes:</p>
+      <h2 id="cookie-usage">{t('docs.pages.cookies.t1')}</h2>
+      <p>{t('docs.pages.cookies.t8')}</p>
       <ul>
         <li>
-          <strong>Essential Cookies:</strong> Required to keep you signed in, secure your session,
-          and store basic site configuration preferences.
+          <Trans i18nKey="docs.pages.cookies.t9" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Analytics Cookies:</strong> Help us understand how visitors interact with the site
-          by gathering anonymous usage statistics.
+          <Trans i18nKey="docs.pages.cookies.t10" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="cookie-settings">Managing Cookies</h2>
-      <p>
-        You can control and manage cookies using your browser settings. If you block all cookies,
-        some features of the application (such as user authentication) may not function correctly.
-      </p>
-      <p>
-        To update your preferences, consult your browser's help documentation for managing cookie
-        settings.
-      </p>
+      <h2 id="cookie-settings">{t('docs.pages.cookies.t2')}</h2>
+      <p>{t('docs.pages.cookies.t11')}</p>
+      <p>{t('docs.pages.cookies.t12')}</p>
     </DocPage>
   )
 }

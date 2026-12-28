@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/support/guides')({
@@ -6,120 +7,137 @@ export const Route = createFileRoute('/_landing/_docs/support/guides')({
 })
 
 function GuidesPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'setup', title: 'Cloning & Setup' },
-    { id: 'branding', title: 'Visual Customization' },
-    { id: 'modules', title: 'Managing Modules' },
-    { id: 'deploy', title: 'Deployment' },
+    { id: 'setup', title: t('docs.pages.guides.t1') },
+    { id: 'branding', title: t('docs.pages.guides.t2') },
+    { id: 'modules', title: t('docs.pages.guides.t3') },
+    { id: 'deploy', title: t('docs.pages.guides.t4') },
   ]
 
   const relatedLinks = [
-    { label: 'Documentation Index', to: '/support/documentation' },
-    { label: 'Frequently Asked Questions', to: '/support/faq' },
+    { label: t('docs.pages.guides.t5'), to: '/support/documentation' },
+    { label: t('docs.pages.guides.t6'), to: '/support/faq' },
   ]
 
   return (
     <DocPage
-      title="Guides"
-      summary="Step-by-step execution beats random setup every time."
+      title={t('docs.pages.guides.t7')}
+      summary={t('docs.pages.guides.t8')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        Follow these step-by-step guides to get your application running locally and deployed to
-        production.
-      </p>
+      <p>{t('docs.pages.guides.t9')}</p>
 
-      <h2 id="setup">1. Cloning & Setup</h2>
-      <p>Get the project running on your local development machine:</p>
+      <h2 id="setup">{t('docs.pages.guides.t10')}</h2>
+      <p>{t('docs.pages.guides.t11')}</p>
       <ol>
         <li>
-          <strong>Clone the repository:</strong>
+          <strong>{t('docs.pages.guides.t12')}</strong>
           <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
             <code>git clone https://github.com/eddremonts86/edd-app-template.git my-app</code>
           </pre>
         </li>
         <li>
-          <strong>Install dependencies:</strong> Make sure you have{' '}
-          <a href="https://pnpm.io/" target="_blank" rel="noopener noreferrer">
-            pnpm
-          </a>{' '}
-          installed.
-          <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
-            <code>pnpm install</code>
-          </pre>
+          <Trans
+            i18nKey="docs.pages.guides.t13"
+            components={{
+              c0: <strong />,
+              c1: <a href="https://pnpm.io/" target="_blank" rel="noopener noreferrer" />,
+              c2: <pre className="p-3 rounded-lg bg-muted text-xs font-mono" />,
+              c3: <code />,
+            }}
+          />
         </li>
         <li>
-          <strong>Start the local database:</strong> Spin up the local PostgreSQL container.
-          <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
-            <code>pnpm db:up</code>
-          </pre>
+          <Trans
+            i18nKey="docs.pages.guides.t14"
+            components={{
+              c0: <strong />,
+              c1: <pre className="p-3 rounded-lg bg-muted text-xs font-mono" />,
+              c2: <code />,
+            }}
+          />
         </li>
         <li>
-          <strong>Run database migrations:</strong> Create tables and seed initial database records.
-          <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
-            <code>pnpm db:migrate && pnpm db:seed:admin</code>
-          </pre>
+          <Trans
+            i18nKey="docs.pages.guides.t15"
+            components={{
+              c0: <strong />,
+              c1: <pre className="p-3 rounded-lg bg-muted text-xs font-mono" />,
+              c2: <code />,
+            }}
+          />
         </li>
         <li>
-          <strong>Start the development server:</strong>
-          <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
-            <code>pnpm dev</code>
-          </pre>
-          Open{' '}
-          <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer">
-            http://localhost:3000
-          </a>{' '}
-          in your browser to verify the installation.
+          <Trans
+            i18nKey="docs.pages.guides.t16"
+            components={{
+              c0: <strong />,
+              c1: <pre className="p-3 rounded-lg bg-muted text-xs font-mono" />,
+              c2: <code />,
+              c3: <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer" />,
+            }}
+          />
         </li>
       </ol>
 
-      <h2 id="branding">2. Visual Customization</h2>
-      <p>Update the branding to match your company or product identity:</p>
+      <h2 id="branding">{t('docs.pages.guides.t17')}</h2>
+      <p>{t('docs.pages.guides.t18')}</p>
       <ul>
         <li>
-          <strong>Theme Colors:</strong> Open <code>src/shared/styles/globals.css</code> and update
-          the <code>--primary</code>, <code>--radius</code>, and <code>--background</code> values in
-          the <code>:root</code> (light) and <code>.dark</code> (dark) blocks.
+          <Trans
+            i18nKey="docs.pages.guides.t19"
+            components={{
+              c0: <strong />,
+              c1: <code />,
+              c2: <code />,
+              c3: <code />,
+              c4: <code />,
+              c5: <code />,
+              c6: <code />,
+            }}
+          />
         </li>
         <li>
-          <strong>Logos & Copy:</strong> Modify the landing page layouts and text located in{' '}
-          <code>src/modules/landing/components/</code>.
+          <Trans i18nKey="docs.pages.guides.t20" components={{ c0: <strong />, c1: <code /> }} />
         </li>
       </ul>
 
-      <h2 id="modules">3. Managing Modules</h2>
-      <p>Keep your codebase lean by disabling features you don't need:</p>
+      <h2 id="modules">{t('docs.pages.guides.t21')}</h2>
+      <p>{t('docs.pages.guides.t22')}</p>
       <ul>
+        <li>{t('docs.pages.guides.t23')}</li>
         <li>
-          To disable the local AI integrations, remove the AI modules imports in your page layouts
-          and remove the corresponding routes from your route directory.
-        </li>
-        <li>
-          Ensure you maintain strict <a href="/starter/conventions">module boundaries</a> to prevent
-          changes in one area from breaking other parts of your app.
+          <Trans
+            i18nKey="docs.pages.guides.t24"
+            components={{ c0: <a href="/starter/conventions" /> }}
+          />
         </li>
       </ul>
 
-      <h2 id="deploy">4. Deployment</h2>
-      <p>When you are ready to publish your application to production:</p>
+      <h2 id="deploy">{t('docs.pages.guides.t25')}</h2>
+      <p>{t('docs.pages.guides.t26')}</p>
       <ol>
+        <li>{t('docs.pages.guides.t27')}</li>
         <li>
-          Configure your production environment variables (database credentials, Clerk API keys,
-          Sentry endpoints) in your hosting dashboard.
+          <Trans
+            i18nKey="docs.pages.guides.t28"
+            components={{
+              c0: <pre className="p-3 rounded-lg bg-muted text-xs font-mono" />,
+              c1: <code />,
+            }}
+          />
         </li>
         <li>
-          Ensure database migrations run automatically during deployment by adding the migration
-          step to your build commands or release phases:
-          <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
-            <code>pnpm db:migrate</code>
-          </pre>
-        </li>
-        <li>
-          Build your production assets and start the application server:
-          <pre className="p-3 rounded-lg bg-muted text-xs font-mono">
-            <code>pnpm build && pnpm preview</code>
-          </pre>
+          <Trans
+            i18nKey="docs.pages.guides.t29"
+            components={{
+              c0: <pre className="p-3 rounded-lg bg-muted text-xs font-mono" />,
+              c1: <code />,
+            }}
+          />
         </li>
       </ol>
     </DocPage>

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/product/changelog')({
@@ -6,89 +7,75 @@ export const Route = createFileRoute('/_landing/_docs/product/changelog')({
 })
 
 function ChangelogPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'v011', title: 'v0.1.1 — Documentation & Access' },
-    { id: 'v010', title: 'v0.1.0 — Kernel Launch' },
-    { id: 'standards', title: 'Formatting Guidelines' },
+    { id: 'v011', title: t('docs.pages.changelog.t1') },
+    { id: 'v010', title: t('docs.pages.changelog.t2') },
+    { id: 'standards', title: t('docs.pages.changelog.t3') },
   ]
 
   const relatedLinks = [
-    { label: 'Release Notes Narrative', to: '/product/release-notes' },
-    { label: 'Product Roadmap', to: '/product/roadmap' },
+    { label: t('docs.pages.changelog.t4'), to: '/product/release-notes' },
+    { label: t('docs.pages.changelog.t5'), to: '/product/roadmap' },
   ]
 
   return (
     <DocPage
-      title="Changelog"
-      summary="Versioned updates focusing on what changed and why."
+      title={t('docs.pages.changelog.t6')}
+      summary={t('docs.pages.changelog.t7')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        Keep track of new features, bug fixes, performance optimizations, and security updates in
-        the edd Starter template.
-      </p>
+      <p>{t('docs.pages.changelog.t8')}</p>
 
-      <h2 id="v011">v0.1.1 (June 2026)</h2>
-      <p>
-        This release introduces the documentation routing layouts, sidebar panels, and accessibility
-        fixes:
-      </p>
-      <h3>Added</h3>
+      <h2 id="v011">{t('docs.pages.changelog.t9')}</h2>
+      <p>{t('docs.pages.changelog.t10')}</p>
+      <h3>{t('docs.pages.changelog.t11')}</h3>
       <ul>
         <li>
-          <strong>Documentation Layout:</strong> Added a responsive, pathless sidebar layout (
-          <code>_docs.tsx</code>) that sticky-positions navigation on desktop and collapses into a
-          menu drawer on mobile.
+          <Trans i18nKey="docs.pages.changelog.t12" components={{ c0: <strong />, c1: <code /> }} />
         </li>
         <li>
-          <strong>
-            Standardized Page Layout (<code>_DocPage.tsx</code>):
-          </strong>{' '}
-          Added a reusable documentation component that supports anchor index arrays, headers, and
-          related link footers.
+          <Trans i18nKey="docs.pages.changelog.t13" components={{ c0: <strong />, c1: <code /> }} />
         </li>
       </ul>
-      <h3>Improved</h3>
+      <h3>{t('docs.pages.changelog.t14')}</h3>
       <ul>
         <li>
-          <strong>Accessible Navigation Links:</strong> Updated footer buttons to native, search
-          engine crawlable <code>&lt;Link&gt;</code> tags.
+          <Trans i18nKey="docs.pages.changelog.t15" components={{ c0: <strong />, c1: <code /> }} />
         </li>
         <li>
-          <strong>Code Quality:</strong> Resolved ESLint issues (type checking, imports ordering,
-          explicit any types) across layouts and routing directories.
+          <Trans i18nKey="docs.pages.changelog.t16" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="v010">v0.1.0 (June 2026)</h2>
-      <p>Initial release of the template.</p>
-      <h3>Added</h3>
+      <h2 id="v010">{t('docs.pages.changelog.t17')}</h2>
+      <p>{t('docs.pages.changelog.t18')}</p>
+      <h3>{t('docs.pages.changelog.t11')}</h3>
       <ul>
         <li>
-          <strong>Core Modular Engine:</strong> Added the module registry system (
-          <code>src/modules/core/</code>) to dynamically load routes and navigation manifests.
+          <Trans i18nKey="docs.pages.changelog.t19" components={{ c0: <strong />, c1: <code /> }} />
         </li>
         <li>
-          <strong>Unified AI Workspace:</strong> Added adapters to switch between local LLMs
-          (Ollama, LM Studio) and cloud APIs (OpenAI, Anthropic).
+          <Trans i18nKey="docs.pages.changelog.t20" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Database Client:</strong> Pre-wired connection configuration templates for
-          PostgreSQL using Drizzle ORM.
+          <Trans i18nKey="docs.pages.changelog.t21" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="standards">Formatting Guidelines</h2>
-      <p>When adding entries to the changelog, follow these formatting guidelines:</p>
+      <h2 id="standards">{t('docs.pages.changelog.t3')}</h2>
+      <p>{t('docs.pages.changelog.t22')}</p>
       <ol>
         <li>
-          Group entries under clear categories: <code>Added</code> (for new features),{' '}
-          <code>Improved</code> (for optimizations or refactoring), or <code>Fixed</code> (for bug
-          fixes).
+          <Trans
+            i18nKey="docs.pages.changelog.t23"
+            components={{ c0: <code />, c1: <code />, c2: <code /> }}
+          />
         </li>
-        <li>List all changed files and directories to keep the history clear.</li>
-        <li>Explain the reason behind changes to help contributors understand the updates.</li>
+        <li>{t('docs.pages.changelog.t24')}</li>
+        <li>{t('docs.pages.changelog.t25')}</li>
       </ol>
     </DocPage>
   )

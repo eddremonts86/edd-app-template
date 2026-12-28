@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/starter/module-map')({
@@ -6,103 +7,94 @@ export const Route = createFileRoute('/_landing/_docs/starter/module-map')({
 })
 
 function ModuleMapPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'registry', title: 'Registry Mechanism' },
-    { id: 'module-catalog', title: 'Codebase Modules Catalog' },
-    { id: 'manifest', title: 'Manifest Syntax' },
-    { id: 'resolution', title: 'Module Resolution Flow' },
+    { id: 'registry', title: t('docs.pages.moduleMap.t1') },
+    { id: 'module-catalog', title: t('docs.pages.moduleMap.t2') },
+    { id: 'manifest', title: t('docs.pages.moduleMap.t3') },
+    { id: 'resolution', title: t('docs.pages.moduleMap.t4') },
   ]
 
   const relatedLinks = [
-    { label: 'Architecture Overview', to: '/starter/architecture' },
-    { label: 'Development Conventions', to: '/starter/conventions' },
+    { label: t('docs.pages.moduleMap.t5'), to: '/starter/architecture' },
+    { label: t('docs.pages.moduleMap.t6'), to: '/starter/conventions' },
   ]
 
   return (
     <DocPage
-      title="Module Map"
-      summary="Included blocks and where they fit in the base architecture."
+      title={t('docs.pages.moduleMap.t7')}
+      summary={t('docs.pages.moduleMap.t8')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
       <p>
-        The codebase is organized into self-contained modules located under{' '}
-        <code>src/modules/*</code>. This modular setup makes it easy to add new features or remove
-        unused modules.
+        <Trans i18nKey="docs.pages.moduleMap.t9" components={{ c0: <code /> }} />
       </p>
 
-      <h2 id="registry">Registry Mechanism</h2>
+      <h2 id="registry">{t('docs.pages.moduleMap.t1')}</h2>
       <p>
-        Modules register with the application by exposing an <code>AppModuleManifest</code> object.
-        This manifest defines their routes, navigation structure, dependencies, and widget
-        components. The core kernel (<code>src/modules/core</code>) reads these manifests to
-        dynamically configure layouts, sidebars, and widgets.
+        <Trans i18nKey="docs.pages.moduleMap.t10" components={{ c0: <code />, c1: <code /> }} />
       </p>
 
-      <h2 id="module-catalog">Codebase Modules Catalog</h2>
-      <p>The following modules are built into the template:</p>
+      <h2 id="module-catalog">{t('docs.pages.moduleMap.t2')}</h2>
+      <p>{t('docs.pages.moduleMap.t11')}</p>
       <table className="min-w-full divide-y divide-border/40">
         <thead>
           <tr>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Module ID
+              {t('docs.pages.moduleMap.t12')}
             </th>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Purpose
+              {t('docs.pages.moduleMap.t13')}
             </th>
             <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground py-2">
-              Features Included
+              {t('docs.pages.moduleMap.t14')}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/30">
           <tr>
             <td className="py-2 font-mono text-xs">landing</td>
-            <td className="py-2">Marketing & Conversion</td>
-            <td className="py-2">
-              Glowy wave hero, comparison tables, interactive rollout checklists
-            </td>
+            <td className="py-2">{t('docs.pages.moduleMap.t15')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t16')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">auth</td>
-            <td className="py-2">Access Control</td>
-            <td className="py-2">
-              Multi-tenant session validation, Clerk SSO integrations, route middleware
-            </td>
+            <td className="py-2">{t('docs.pages.moduleMap.t17')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t18')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">dashboard</td>
-            <td className="py-2">Product Core</td>
-            <td className="py-2">Telemetry graphs, database query lists, transactions overview</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t19')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t20')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">ai</td>
-            <td className="py-2">Cognitive Operations</td>
-            <td className="py-2">
-              Local models (Ollama, LM Studio), cloud models (OpenAI, Anthropic), audit logs
-            </td>
+            <td className="py-2">{t('docs.pages.moduleMap.t21')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t22')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">users</td>
-            <td className="py-2">Directory & Profiles</td>
-            <td className="py-2">Role management (admin, member), edit forms, activity logs</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t23')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t24')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">settings</td>
-            <td className="py-2">System Config</td>
-            <td className="py-2">Visual layout controls, developer toggle visibility settings</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t25')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t26')}</td>
           </tr>
           <tr>
             <td className="py-2 font-mono text-xs">help</td>
-            <td className="py-2">Support Interface</td>
-            <td className="py-2">Interactive diagnostic logs, connection testing helpers</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t27')}</td>
+            <td className="py-2">{t('docs.pages.moduleMap.t28')}</td>
           </tr>
         </tbody>
       </table>
 
-      <h2 id="manifest">Manifest Syntax</h2>
+      <h2 id="manifest">{t('docs.pages.moduleMap.t3')}</h2>
       <p>
-        Each module declares its configuration in a <code>manifest.ts</code> file. For example:
+        <Trans i18nKey="docs.pages.moduleMap.t29" components={{ c0: <code /> }} />
       </p>
       <pre className="p-4 rounded-xl bg-muted/80 border border-border/40 overflow-x-auto text-xs md:text-sm font-mono">
         <code>{`import { IconSearch } from '@tabler/icons-react'
@@ -136,11 +128,8 @@ export const aiModule: AppModuleManifest = {
 }`}</code>
       </pre>
 
-      <h2 id="resolution">Module Resolution Flow</h2>
-      <p>
-        The diagram below shows how the application resolves dependencies and loads modules
-        dynamically:
-      </p>
+      <h2 id="resolution">{t('docs.pages.moduleMap.t4')}</h2>
+      <p>{t('docs.pages.moduleMap.t30')}</p>
 
       {/* Mermaid diagram */}
       <pre className="mermaid p-4 rounded-xl bg-muted/40 border border-border/30 overflow-x-auto text-xs">
