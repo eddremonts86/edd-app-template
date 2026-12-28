@@ -65,8 +65,7 @@ This is a modern full-stack web application template built with TanStack Start, 
 
 ### Code Quality
 
-- **ESLint** - Linting (flat config, typescript-eslint)
-- **Prettier** - Code formatting
+- **Vite+** (`vp`) - Dev, build, test, Oxlint and Oxfmt; rules in `vite.config.ts`
 - **Playwright** - E2E testing
 - **Vitest** - Unit testing
 
@@ -187,9 +186,9 @@ pnpm dev          # Start dev server + mock API
 pnpm dev:server   # Start only Vite dev server
 pnpm dev:mock     # Start only json-server
 pnpm build        # Production build
-pnpm lint         # Run ESLint
-pnpm lint:fix     # Fix lint issues
-pnpm format       # Format code with Prettier
+pnpm check        # Format, lint and type-check
+pnpm check:fix    # Same, with auto-fix
+pnpm format       # Format code with Oxfmt
 pnpm format:check # Check formatting
 pnpm type-check   # TypeScript check
 pnpm test:e2e     # Run Playwright tests

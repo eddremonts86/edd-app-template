@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { getAllAiConfigs } from '@/modules/ai/config/store'
 import { detectBestProvider, probeProvider } from '@/modules/ai/providers'
 

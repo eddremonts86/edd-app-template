@@ -30,7 +30,8 @@ Always read SPEC.md and the relevant `docs/` page before changing behavior — t
 - **AI:** Custom multi-provider client (OpenAI, Anthropic, Ollama, LM Studio, llama.cpp) + RAG via ChromaDB. See [`docs/ai/architecture.md`](docs/ai/architecture.md).
 - **UI:** Tailwind v4 + shadcn/ui + Radix.
 - **i18n:** i18next with EN + ES + DK.
-- **Testing:** Vitest (unit) + Playwright (E2E).
+- **Testing:** Vitest (unit, via `vp test`) + Playwright (E2E).
+- **Toolchain:** [Vite+](https://viteplus.dev) (`vp`): dev, build, test, Oxlint, Oxfmt, script runner (`vpx`) and Git hooks. Lint, format and staged rules live in `vite.config.ts`. The version is pinned in `pnpm-workspace.yaml`; newer releases bundle Vite 8.4, which grew the entry chunk from 0.5 to 2.6 MB, so measure `pnpm build` before raising it.
 - **Observability:** Sentry.
 
 ---
@@ -49,20 +50,20 @@ Full ownership and layering rules: [`docs/architecture/module-ownership-audit.md
 
 ## Commands you'll actually use
 
-| Want to…                    | Run                                                                      |
-| --------------------------- | ------------------------------------------------------------------------ |
-| Boot dev (full)             | `pnpm dev` — db:up + migrate + admin seed + AI check + Vite              |
-| Boot dev (fast)             | `pnpm dev:fast` — assumes DB is running                                  |
-| Type-check                  | `pnpm type-check`                                                        |
-| Lint / format               | `pnpm lint` · `pnpm format`                                              |
-| Run all unit tests          | `pnpm test`                                                              |
-| Run E2E (Playwright)        | `pnpm test:e2e`                                                          |
-| Full pre-commit gate        | `pnpm validate` — type-check + lint + prettier + i18n check + unit tests |
-| Generate / apply migrations | `pnpm db:generate` then `pnpm db:migrate`                                |
-| Verify i18n parity          | `pnpm i18n:check`                                                        |
-| Smoke-test AI stack         | `pnpm docker:ai:smoke`                                                   |
+| Want to…                    | Run                                                                |
+| --------------------------- | ------------------------------------------------------------------ |
+| Boot dev (full)             | `pnpm dev` — db:up + migrate + admin seed + AI check + Vite        |
+| Boot dev (fast)             | `pnpm dev:fast` — assumes DB is running                            |
+| Type-check                  | `pnpm type-check`                                                  |
+| Format, lint and types      | `pnpm check` · `pnpm check:fix`                                    |
+| Run all unit tests          | `pnpm test`                                                        |
+| Run E2E (Playwright)        | `pnpm test:e2e`                                                    |
+| Full pre-commit gate        | `pnpm validate` — `vp check` + env check + i18n check + unit tests |
+| Generate / apply migrations | `pnpm db:generate` then `pnpm db:migrate`                          |
+| Verify i18n parity          | `pnpm i18n:check`                                                  |
+| Smoke-test AI stack         | `pnpm docker:ai:smoke`                                             |
 
-Husky + lint-staged runs prettier + i18n check on every commit. Don't bypass with `--no-verify` unless explicitly asked.
+The Vite+ hook in `.vite-hooks/pre-commit` runs `vp staged` (`vp check --fix` on staged files) + i18n check on every commit. Don't bypass with `--no-verify` unless explicitly asked.
 
 ---
 

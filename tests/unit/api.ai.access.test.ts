@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { KEY_MASK } from '@/modules/ai/server/secrets'
 import { Route as completions } from '@/routes/api/ai/chat/completions'
 import { Route as chat } from '@/routes/api/ai/chat/route'

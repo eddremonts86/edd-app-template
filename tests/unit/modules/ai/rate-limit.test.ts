@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { refuseAiUse } from '@/modules/ai/server/access'
 
 const session = vi.hoisted(() => ({ userId: '', provider: 'better-auth' }))

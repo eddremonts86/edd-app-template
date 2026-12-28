@@ -106,3 +106,4 @@ src/modules/ai/data/audit-logs.json
 # re-included before a file inside it can be.
 !scripts/env/
 !scripts/env/**
+.vitest/

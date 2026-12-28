@@ -1,6 +1,6 @@
 import { createLiveQueryCollection } from '@tanstack/react-db'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { invalidateAfterWrite } from '@/shared/lib/query/invalidateAfterWrite'
 import { fakeServer, people, renderTable } from './table-harness'
 import { viewport } from './virtualizer-mock'

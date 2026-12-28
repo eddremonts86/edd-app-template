@@ -1110,6 +1110,7 @@ export function AiConfigForm() {
                   </div>
 
                   <Separator className="my-2 opacity-50" />
+                  {/* oxlint-disable-next-line react/static-components */}
                   <AdvancedEndpointsCollapsible />
                 </CardContent>
               </Card>

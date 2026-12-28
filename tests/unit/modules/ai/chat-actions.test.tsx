@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@edd_remonts/ai-schadcn-chat'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { ChatActions } from '@/modules/ai/chat/ChatActions'
 
 vi.mock('@/modules/ai/components/ActionConfirmationCard', () => ({

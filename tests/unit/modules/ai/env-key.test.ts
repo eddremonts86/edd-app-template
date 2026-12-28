@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
 
 // The defaults read the environment when first imported.
 vi.stubEnv('MINIMAX_API_KEY', 'env-key')

@@ -49,7 +49,7 @@ function resolveConnectionString(): { url: string; source: 'env' | 'override' } 
       // Fall through to env.
     }
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   const envUrl = process.env.DATABASE_URL || (import.meta as any).env?.DATABASE_URL
   if (!envUrl) {
     throw new Error('DATABASE_URL is not defined and no active override profile is configured')

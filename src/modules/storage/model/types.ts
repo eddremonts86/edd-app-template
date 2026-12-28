@@ -29,7 +29,11 @@ export interface StorageObjectMetadata {
 }
 
 export type StorageErrorCode =
-  'not_found' | 'access_denied' | 'invalid_key' | 'provider_unavailable' | 'unconfigured'
+  | 'not_found'
+  | 'access_denied'
+  | 'invalid_key'
+  | 'provider_unavailable'
+  | 'unconfigured'
 
 export class StorageProviderError extends Error {
   constructor(

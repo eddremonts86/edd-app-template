@@ -1,5 +1,5 @@
 import { chat } from '@tanstack/ai'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test'
 import { logAudit } from '@/modules/ai/audit'
 import { getActiveAiConfig, getAllAiConfigs, validateAiConfig } from '@/modules/ai/config/store'
 import { detectBestProvider, probeProvider } from '@/modules/ai/providers'

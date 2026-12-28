@@ -36,3 +36,7 @@ overrides:
   # 3.7.2 again drops an earlier leading-* when a font size follows, which Tailwind v4 does not do;
   # it changes line heights here (form labels grew from 14 to 20 px).
   tailwind-merge: 3.7.1
+  vite@*: 'catalog:'
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0

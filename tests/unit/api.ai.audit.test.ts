@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Route } from '@/routes/api/ai/audit'
 import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
 

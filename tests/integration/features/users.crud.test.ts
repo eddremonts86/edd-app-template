@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createUserFn, deleteUserFn, updateUserFn } from '@/modules/users'
 import { getDb } from '@/shared/lib/db'
 

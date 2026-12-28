@@ -266,7 +266,7 @@ pnpm drizzle-kit generate
 pnpm drizzle-kit migrate
 
 # 5. Seed if needed
-pnpm tsx scripts/db/seed-complex.ts
+pnpm exec vpx scripts/db/seed-complex.ts
 ```
 
 ---

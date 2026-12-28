@@ -37,14 +37,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: TypeScript type-check
-        run: pnpm type-check
-
-      - name: ESLint
-        run: pnpm lint
-
-      - name: Prettier
-        run: pnpm format:check
+      - name: Format, lint and type-check (Vite+)
+        run: pnpm check
 
       - name: Environment contract
         run: pnpm env:check

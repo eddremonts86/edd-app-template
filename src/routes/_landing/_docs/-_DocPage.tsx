@@ -91,7 +91,7 @@ export function DocPage({ title, summary, children, relatedLinks, sections }: Do
               ) : (
                 <Link
                   key={link.to}
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
                   to={link.to as any}
                   className="flex items-center justify-between p-3.5 rounded-xl border border-border/40 bg-secondary/10 hover:bg-secondary/20 hover:border-border transition-all group"
                 >

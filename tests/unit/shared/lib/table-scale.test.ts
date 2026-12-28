@@ -1,6 +1,6 @@
 import { eq, gt, ilike, lower, or } from '@tanstack/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { csvResponse } from '@/shared/lib/db/csv-response'
 import { poolOptions } from '@/shared/lib/db/index'
 import { users } from '@/shared/lib/db/schema'

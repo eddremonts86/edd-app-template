@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import * as React from 'react'
-import { vi } from 'vitest'
+import { vi } from 'vite-plus/test'
 import type { TableQuery } from '@/shared/lib/table/query'
 import { createLocalCollection, createRemoteCollection } from '@/shared/ui/tables/collections'
 import { DataTable, type DataTableFilter } from '@/shared/ui/tables/DataTable'

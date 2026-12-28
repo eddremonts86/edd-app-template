@@ -194,20 +194,20 @@ pnpm drizzle-kit migrate
 
 ```bash
 # Full seed (complex data with relations)
-pnpm tsx scripts/db/seed-complex.ts
+pnpm exec vpx scripts/db/seed-complex.ts
 
 # Simple seed
-pnpm tsx scripts/db/seed-db.ts
+pnpm exec vpx scripts/db/seed-db.ts
 
 # Random transactions
-pnpm tsx scripts/db/seed-transactions-random.ts
+pnpm exec vpx scripts/db/seed-transactions-random.ts
 ```
 
 ## Integrity Check
 
 ```bash
 # Quickest repo-native integrity check for orphaned references
-pnpm tsx scripts/audit-db.ts
+pnpm exec vpx scripts/audit-db.ts
 ```
 
 ## ID Convention

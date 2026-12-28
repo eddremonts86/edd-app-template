@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { getDashboardStatsFn } from '@/modules/dashboard/api/dashboard.fn'
 import { syncAuthenticatedUserFn } from '@/modules/users/api/users.fn'
 

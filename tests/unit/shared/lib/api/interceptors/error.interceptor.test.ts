@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react'
 import axios from 'axios'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test'
 import { setupErrorInterceptor } from '@/shared/lib/api/interceptors/error.interceptor'
 import { toast } from '@/shared/lib/toast'
 

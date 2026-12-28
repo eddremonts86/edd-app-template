@@ -1,5 +1,5 @@
 import { PgDialect } from 'drizzle-orm/pg-core'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { isCurrentUserAdmin, listAdminUserIds } from '@/modules/users/api/current-user.server'
 
 const db = vi.hoisted(() => ({

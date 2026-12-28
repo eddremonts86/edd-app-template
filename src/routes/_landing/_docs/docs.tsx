@@ -110,7 +110,7 @@ function DocsIndexPage() {
                   {cat.links.map((link) => (
                     <Link
                       key={link.to}
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
                       to={link.to as any}
                       className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center justify-between group"
                     >
@@ -149,7 +149,7 @@ function DocsIndexPage() {
           </pre>
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <Link
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              // oxlint-disable-next-line @typescript-eslint/no-explicit-any
               to={'/starter/architecture' as any}
               className="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"
             >
@@ -157,7 +157,7 @@ function DocsIndexPage() {
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
             <Link
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              // oxlint-disable-next-line @typescript-eslint/no-explicit-any
               to={'/product/roadmap' as any}
               className="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold border border-border bg-background hover:bg-muted/50 transition-colors"
             >
