@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { ACTIVE_THEME_KEY, readActiveTheme } from '@/modules/settings/api/theme-store.server'
+import { activeKey, readActiveTheme } from '@/modules/settings/api/theme-store.server'
 import {
   buildThemeCss,
   COLOR_TOKENS,
@@ -14,19 +14,15 @@ const rows = vi.hoisted(() => new Map<string, unknown>())
 
 vi.mock('drizzle-orm', async (original) => ({
   ...(await original<typeof import('drizzle-orm')>()),
-  eq: (_column: unknown, key: string) => [key],
   inArray: (_column: unknown, keys: string[]) => keys,
 }))
 vi.mock('@/shared/lib/db/load', () => ({
   loadDb: async () => ({
     select: () => ({
       from: (table: unknown) => ({
-        where: (keys: string[]) => {
+        where: async (keys: string[]) => {
           expect(table).toBe(siteSettings)
-          const found = keys.flatMap((key) =>
-            rows.has(key) ? [{ key, value: rows.get(key) }] : [],
-          )
-          return Object.assign(Promise.resolve(found), { limit: async () => found })
+          return keys.flatMap((key) => (rows.has(key) ? [{ key, value: rows.get(key) }] : []))
         },
       }),
     }),
@@ -99,7 +95,8 @@ describe('the active theme', () => {
 
   it('takes each mode from the theme switched on for it, applied values only', async () => {
     rows.clear()
-    rows.set(ACTIVE_THEME_KEY, { light: 'a', dark: 'b' })
+    rows.set(activeKey('light'), 'a')
+    rows.set(activeKey('dark'), 'b')
     rows.set('theme:a', { name: 'Summer', applied: summer, draft: winter })
     rows.set('theme:b', { name: 'Winter', applied: winter, draft: summer })
     await expect(readActiveTheme()).resolves.toEqual({
@@ -110,7 +107,8 @@ describe('the active theme', () => {
 
   it('ignores a slot whose theme is gone or unreadable', async () => {
     rows.clear()
-    rows.set(ACTIVE_THEME_KEY, { light: 'gone', dark: 'bad' })
+    rows.set(activeKey('light'), 'gone')
+    rows.set(activeKey('dark'), 'bad')
     rows.set('theme:bad', { applied: { radius: 'wide' } })
     await expect(readActiveTheme()).resolves.toEqual({})
   })
