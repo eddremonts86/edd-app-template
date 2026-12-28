@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/urbanist';
 /* The chat's own styles, plus the Tailwind classes its components use. It reads
    the app's tokens and does not redefine them. */
 @import '@edd_remonts/ai-schadcn-chat/tailwind.css';

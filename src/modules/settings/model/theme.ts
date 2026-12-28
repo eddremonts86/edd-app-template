@@ -64,10 +64,12 @@ const MONO_FALLBACK =
 export const FONTS = {
   sans: {
     geist: `'Geist Variable', ${SANS_FALLBACK}`,
+    urbanist: `'Urbanist Variable', ${SANS_FALLBACK}`,
     system: SANS_FALLBACK,
   },
   serif: {
     geist: `'Geist Variable', ${SERIF_FALLBACK}`,
+    urbanist: `'Urbanist Variable', ${SERIF_FALLBACK}`,
     system: SERIF_FALLBACK,
   },
   mono: {

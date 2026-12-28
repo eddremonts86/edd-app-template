@@ -571,7 +571,8 @@
       "fontName": {
         "geist": "Geist",
         "geist-mono": "Geist Mono",
-        "system": "Enhedens skrifttype"
+        "system": "Enhedens skrifttype",
+        "urbanist": "Urbanist"
       },
       "preset": {
         "summer": "Sommer",

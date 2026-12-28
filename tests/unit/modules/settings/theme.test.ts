@@ -5,6 +5,7 @@ import { activeKey, readActiveTheme } from '@/modules/settings/api/theme-store.s
 import {
   buildThemeCss,
   COLOR_TOKENS,
+  FONTS,
   themeVersionSchema,
   type ThemeVersion,
 } from '@/modules/settings/model/theme'
@@ -63,6 +64,16 @@ describe('theme model', () => {
     ).toMatch(
       /^:root:not\(\.dark\),:root \[data-theme-scope='light'\]\{--primary:oklch\(0\.6 0\.2 80\);--radius:0\.5rem\}:root\.dark,:root \[data-theme-scope='dark'\]\{--shadow:0px 4px 16px 0px oklch\(0 0 0 \/ 0\.2\);--font-sans:ui-sans-serif.+\}$/,
     )
+  })
+
+  it('imports every font a theme can pick', () => {
+    const families = Object.values(FONTS)
+      .flatMap((fonts) => Object.values(fonts))
+      .flatMap((stack) => /^'(.+) Variable'/.exec(stack)?.[1] ?? [])
+    for (const family of new Set(families)) {
+      const name = family.toLowerCase().replaceAll(' ', '-')
+      expect(css).toContain(`@import '@fontsource-variable/${name}';`)
+    }
   })
 
   it('writes nothing for a theme that changes nothing', () => {

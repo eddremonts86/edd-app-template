@@ -1360,7 +1360,8 @@
       "fontName": {
         "geist": "Geist",
         "geist-mono": "Geist Mono",
-        "system": "La del dispositivo"
+        "system": "La del dispositivo",
+        "urbanist": "Urbanist"
       },
       "preset": {
         "summer": "Verano",
