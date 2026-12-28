@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { buildDefaultConfig } from '@/modules/ai/config/defaults'
 import { KEY_MASK } from '@/modules/ai/server/secrets'
 import { Route as completions } from '@/routes/api/ai/chat/completions'
 import { Route as chat } from '@/routes/api/ai/chat/route'
@@ -57,6 +58,7 @@ const handler = (route: unknown, method: string) =>
   ]
 
 const body = {
+  activeProvider: 'minimax',
   provider: 'minimax',
   baseUrl: 'https://api.minimax.io/v1',
   query: 'status',
@@ -117,7 +119,8 @@ describe('AI API access', () => {
   it.each(['GET', 'POST'])('config-store never sends a key back (%s)', async (method) => {
     caller.role = 'admin'
     const response = await call(configStore, method, {
-      providers: { minimax: { apiKey: 'server-secret' } },
+      activeProvider: 'minimax',
+      providers: { minimax: { ...buildDefaultConfig('minimax'), apiKey: 'server-secret' } },
     })
     const text = await response.text()
 

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { createAiConfigSchema } from '@/modules/ai/config'
 import type { AiConfigFormData, AiProvider } from '@/modules/ai/config'
 import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import { toast } from '@/shared/lib/toast'
@@ -383,61 +384,65 @@ export function AiConfigForm() {
           )}
         </button>
 
-        {showAdvanced && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-200">
-            <form.AppField name="endpoints.chat">
-              {(field) => (
-                <field.TextField
-                  label={t('settings.ai.fields.chatEndpoint')}
-                  inputClassName="bg-muted/20"
-                />
-              )}
-            </form.AppField>
+        {/* Hidden rather than removed: a field that unmounts forgets its error. */}
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-200',
+            !showAdvanced && 'hidden',
+          )}
+        >
+          <form.AppField name="endpoints.chat">
+            {(field) => (
+              <field.TextField
+                label={t('settings.ai.fields.chatEndpoint')}
+                inputClassName="bg-muted/20"
+              />
+            )}
+          </form.AppField>
 
-            <form.AppField name="endpoints.models">
-              {(field) => (
-                <field.TextField
-                  label={t('settings.ai.fields.modelsEndpoint')}
-                  inputClassName="bg-muted/20"
-                />
-              )}
-            </form.AppField>
+          <form.AppField name="endpoints.models">
+            {(field) => (
+              <field.TextField
+                label={t('settings.ai.fields.modelsEndpoint')}
+                inputClassName="bg-muted/20"
+              />
+            )}
+          </form.AppField>
 
-            <form.Subscribe selector={(state) => state.values.provider}>
-              {(provider) =>
-                ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? (
-                  <>
-                    <form.AppField name="endpoints.load">
-                      {(field) => (
-                        <field.TextField
-                          label={t('settings.ai.fields.loadEndpoint')}
-                          inputClassName="bg-muted/20"
-                        />
-                      )}
-                    </form.AppField>
-                    <form.AppField name="endpoints.download">
-                      {(field) => (
-                        <field.TextField
-                          label={t('settings.ai.fields.downloadEndpoint')}
-                          inputClassName="bg-muted/20"
-                        />
-                      )}
-                    </form.AppField>
-                    <form.AppField name="endpoints.status">
-                      {(field) => (
-                        <field.TextField
-                          label={t('settings.ai.fields.statusEndpoint')}
-                          inputClassName="bg-muted/20"
-                          className="sm:col-span-2"
-                        />
-                      )}
-                    </form.AppField>
-                  </>
-                ) : null
-              }
-            </form.Subscribe>
-          </div>
-        )}
+          <form.Subscribe selector={(state) => state.values.provider}>
+            {(provider) =>
+              ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? (
+                <>
+                  <form.AppField name="endpoints.load">
+                    {(field) => (
+                      <field.TextField
+                        label={t('settings.ai.fields.loadEndpoint')}
+                        inputClassName="bg-muted/20"
+                      />
+                    )}
+                  </form.AppField>
+                  <form.AppField name="endpoints.download">
+                    {(field) => (
+                      <field.TextField
+                        label={t('settings.ai.fields.downloadEndpoint')}
+                        inputClassName="bg-muted/20"
+                      />
+                    )}
+                  </form.AppField>
+                  <form.AppField name="endpoints.status">
+                    {(field) => (
+                      <field.TextField
+                        label={t('settings.ai.fields.statusEndpoint')}
+                        inputClassName="bg-muted/20"
+                        className="sm:col-span-2"
+                      />
+                    )}
+                  </form.AppField>
+                </>
+              ) : null
+            }
+          </form.Subscribe>
+        </div>
       </div>
     )
   }
@@ -485,6 +490,12 @@ export function AiConfigForm() {
 
   const form = useAppForm({
     defaultValues,
+    validators: { onChange: createAiConfigSchema((key, options) => t(key, { ...options })) },
+    // The endpoints start collapsed: open them when the problem is in there.
+    onSubmitInvalid: ({ formApi }) => {
+      const invalid = Object.keys(formApi.state.errorMap.onChange ?? {})
+      if (invalid.some((name) => name.startsWith('endpoints.'))) setShowAdvanced(true)
+    },
     onSubmit: async ({ value }) => {
       try {
         await updateMutation.mutateAsync(value)
@@ -735,6 +746,7 @@ export function AiConfigForm() {
         e.stopPropagation()
         form.handleSubmit()
       }}
+      noValidate
       className="flex min-h-0 flex-1 flex-col gap-6"
     >
       <Tabs
@@ -1106,7 +1118,7 @@ export function AiConfigForm() {
                     <Button
                       type="submit"
                       className="w-full shadow-md"
-                      disabled={updateMutation.isPending || !form.state.canSubmit}
+                      disabled={updateMutation.isPending}
                     >
                       {updateMutation.isPending ? (
                         <IconLoader2 className="mr-2 size-4 animate-spin" />

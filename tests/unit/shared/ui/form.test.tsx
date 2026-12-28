@@ -69,4 +69,17 @@ describe('shared form', () => {
     await send()
     expect(onSubmit).toHaveBeenCalledWith({ email: 'ada@example.com', port: 7 })
   })
+
+  it('leaves an emptied number field empty instead of turning it into 0', async () => {
+    const onSubmit = vi.fn()
+    render(<Harness onSubmit={onSubmit} />)
+
+    await type('Email', 'ada@example.com')
+    await type('Port', '')
+    await send()
+
+    expect(screen.getByLabelText<HTMLInputElement>('Port').value).toBe('')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
 })

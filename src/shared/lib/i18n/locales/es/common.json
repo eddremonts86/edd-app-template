@@ -559,7 +559,11 @@
     "minAmount": "Debe ser mayor que 0",
     "minLength": "Debe tener al menos {{count}} caracteres",
     "maxLength": "Debe tener como máximo {{count}} caracteres",
-    "invalidUrl": "URL inválida"
+    "invalidUrl": "URL inválida",
+    "numberRange": "Introduce un número entre {{min}} y {{max}}",
+    "wholeNumberRange": "Introduce un número entero entre {{min}} y {{max}}",
+    "wholeNumberMin": "Introduce un número entero de al menos {{min}}",
+    "invalidJson": "Introduce un objeto JSON o déjalo vacío"
   },
   "todos": {
     "form": {

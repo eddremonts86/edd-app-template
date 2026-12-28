@@ -72,7 +72,8 @@ export function TextField({
     ...aria,
     id: controlId,
     name: name ?? field.name,
-    value,
+    // An emptied number field stays empty, for validation to report, instead of turning into 0.
+    value: Number.isNaN(value) ? '' : value,
     className: inputClassName,
     onBlur: () => {
       field.handleBlur()
@@ -81,7 +82,9 @@ export function TextField({
     },
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const next = event.target.value
-      field.handleChange(typeof value === 'number' ? Number(next) : next)
+      field.handleChange(
+        typeof value === 'number' ? (next === '' ? Number.NaN : Number(next)) : next,
+      )
     },
   }
   const input = multiline ? (

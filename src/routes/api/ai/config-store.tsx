@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import type { AiConfigStore } from '@/modules/ai/config'
 
 async function handleConfigStoreWrite(request: Request): Promise<Response> {
   const { refuseAccess } = await import('@/modules/ai/server')
@@ -8,8 +9,18 @@ async function handleConfigStoreWrite(request: Request): Promise<Response> {
   try {
     const { createJsonResponse, maskKeys, writePersistedAiConfig } =
       await import('@/modules/ai/server')
-    const body = await request.json()
-    return createJsonResponse(maskKeys(await writePersistedAiConfig(body)))
+    const { aiConfigStoreSchema } = await import('@/modules/ai/config')
+    const body = aiConfigStoreSchema.safeParse(await request.json().catch(() => null))
+    if (!body.success) {
+      const fields = body.error.issues.map((issue) => issue.path.join('.')).join(', ')
+      return createJsonResponse(
+        { error: 'Invalid configuration', message: `Invalid AI configuration: ${fields}` },
+        400,
+      )
+    }
+    // Only the providers sent are saved; the others keep their defaults when read.
+    const store = body.data as AiConfigStore
+    return createJsonResponse(maskKeys(await writePersistedAiConfig(store)))
   } catch (error) {
     const { createJsonErrorResponse, getErrorMessage } = await import('@/modules/ai/server')
     return createJsonErrorResponse('Failed to save config', 500, {
