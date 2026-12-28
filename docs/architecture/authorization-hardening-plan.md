@@ -105,7 +105,8 @@ create table resource_roles (
 create index resource_roles_resource_idx on resource_roles(resource_type, resource_id);
 ```
 
-Seed data in `scripts/db/seed-rbac.ts`:
+Nothing is seeded any more: each module declares its permissions in its manifest, and a row in
+`role_permissions` overrides that default. The original seed list, for reference:
 
 ```ts
 const perms = [
@@ -237,7 +238,7 @@ export const deleteContactMessageFn = createServerFn()
 - Better Auth & Clerk both let us inject custom claims. For Better Auth, extend the session callback; for Clerk, use a session token template.
 - Client picks them up via `useAppAuth().permissions: Set<string>`.
 
-### `<Can>` primitive (`src/shared/ui/auth/Can.tsx` — NEW)
+### `<Can>` primitive (not kept: screens call `useCurrentUser().can()`)
 
 ```tsx
 <Can permission="contact_messages.delete">

@@ -2,6 +2,7 @@ import type { ChatMessage } from '@edd_remonts/ai-schadcn-chat'
 import * as React from 'react'
 import { ActionConfirmationCard } from '../components/ActionConfirmationCard'
 import { ActionStatesContext } from '../components/useActionStates'
+import { detectIntent } from '../rag/intents'
 import type { PersistedActionState } from '../storage/chat-storage'
 
 const ACTION_BLOCK = /```action\s*\n([\s\S]*?)```/
@@ -42,10 +43,15 @@ export function ChatActions({
   const actionJson = ACTION_BLOCK.exec(last.content)?.[1]?.trim()
   if (!actionJson) return null
 
+  const askedAboutMessages = messages.some(
+    (message) =>
+      message.role === 'user' && detectIntent(message.content).includes('contactMessages'),
+  )
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4">
       <SavedActionStates key={last.id} id={last.id}>
-        <ActionConfirmationCard actionJson={actionJson} />
+        <ActionConfirmationCard actionJson={actionJson} askedAboutMessages={askedAboutMessages} />
       </SavedActionStates>
     </div>
   )

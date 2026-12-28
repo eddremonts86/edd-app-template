@@ -22,6 +22,11 @@ configuration UI that lets the user switch providers at runtime.
 - **Action cards** — the model can request structured actions
   (e.g. "create a user"), which are surfaced in the UI as
   `ActionConfirmationCard`s that the user must approve before they run.
+  The server checks the permission and its chat switch, ignores roles and
+  passwords, and shows the account as stored.
+- **What the chat reads** — only the sources in `server/chat-sources.ts`,
+  each guarded by a permission and its chat switch. Contact messages start
+  switched off; a conversation that asked about them offers no actions.
 - **Audit trail** — every configuration change and every chat turn is
   persisted to `src/modules/ai/data/audit-logs.json` (and an
   `app-knowledge.json` for RAG).

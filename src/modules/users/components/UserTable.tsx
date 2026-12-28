@@ -6,6 +6,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { type DataColumnDef, DataTable, RowActions, useTableData } from '@/shared/ui/tables'
 import { type UserRow, usersCollection, usersSource } from '../api/users.table'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+import { canDeleteUser, canEditUser } from '../model/permissions'
 import type { User } from '../model/types'
 
 interface UserTableProps {
@@ -19,6 +21,7 @@ const DEFAULT_SORT = { column: 'createdAt', direction: 'desc' } as const
 
 export function UserTable({ onEdit, onDelete }: UserTableProps) {
   const { t } = useTranslation()
+  const { roleKey: actorRole, can } = useCurrentUser()
   const table = useTableData<UserRow>({
     collection: usersCollection(useQueryClient()),
     searchFields: SEARCH_FIELDS,
@@ -112,22 +115,30 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
         header: () => <div className="text-right">{t('common.actions.label')}</div>,
         className: 'w-28',
         enableHiding: false,
-        cell: ({ row }) => (
-          <RowActions
-            actions={[
-              { label: t('common.edit'), icon: Pencil, onClick: () => onEdit(row.original) },
-              {
-                label: t('common.delete'),
-                icon: Trash2,
-                destructive: true,
-                onClick: () => onDelete(row.original),
-              },
-            ]}
-          />
-        ),
+        // Only what the server would accept: the permission, and nobody above the actor.
+        cell: ({ row }) => {
+          const target = row.original.roleKey ?? 'user'
+          const actions = []
+          if (can('users.update') && canEditUser(actorRole, target)) {
+            actions.push({
+              label: t('common.edit'),
+              icon: Pencil,
+              onClick: () => onEdit(row.original),
+            })
+          }
+          if (can('users.delete') && canDeleteUser(actorRole, target)) {
+            actions.push({
+              label: t('common.delete'),
+              icon: Trash2,
+              destructive: true,
+              onClick: () => onDelete(row.original),
+            })
+          }
+          return actions.length > 0 && <RowActions actions={actions} />
+        },
       },
     ],
-    [t, onEdit, onDelete],
+    [t, onEdit, onDelete, actorRole, can],
   )
 
   const filters = React.useMemo(

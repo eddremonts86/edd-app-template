@@ -77,7 +77,7 @@ export const listMyProjects = createServerFn().handler(async ({ context }) => {
 | Connecting as the owner role in prod                        | RLS is bypassed silently. Audits will flag this.                        | Two connection strings: `DATABASE_URL` (migrations) + `DATABASE_URL_APP` (runtime). |
 | `SET app.current_user_id` (no LOCAL)                        | Leaks across connection-pool checkouts.                                 | Always `SET LOCAL` inside a transaction.                                            |
 | Hard-coding `where ownerUserId = userId` in addition to RLS | OK as defense-in-depth, but if you forget RLS, you've still got a leak. | Do both. The query filter is fast-path; RLS is the safety net.                      |
-| Adding RLS without seeding `permissions`                    | App breaks the moment you flip the switch.                              | Roll out per-table. Seed permissions in `scripts/db/seed-rbac.ts` first.            |
+| Adding RLS without seeding `permissions`                    | App breaks the moment you flip the switch.                              | Roll out per-table. Declare permissions in the module manifest first.               |
 | Forgetting `with check` on `update`/`insert` policies       | Users can move rows out of their tenant.                                | Always include `with check`.                                                        |
 
 ## Per-tenant patterns

@@ -84,7 +84,10 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       runtime: { config: finalConfig, provider, providerId, resolvedModel },
     } = providerRuntime
 
-    const contextualQuery = await injectReferenceContext(messages, locale)
+    const sources: string[] = []
+    const contextualQuery = await injectReferenceContext(messages, locale, sources)
+    const { requireAuthUser } = await import('@/shared/lib/auth/server')
+    const asker = await requireAuthUser()
 
     const consolidatedMessages = consolidateChatMessages(messages)
 
@@ -95,6 +98,8 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       providerId: providerId || 'unknown',
       model: resolvedModel ?? 'unknown',
       contextLength: 0,
+      user: asker.email ?? asker.userId,
+      sources,
     }).catch(() => undefined)
 
     return dispatchProviderChat({

@@ -4,6 +4,7 @@ import {
   useUser as useClerkUser,
 } from '@clerk/tanstack-react-start'
 import * as React from 'react'
+import { keepChatFor } from './account-storage'
 import { authClient, useSession as useBetterAuthSession } from './better-auth-client'
 import { getClientTestUserId, isClientAuthBypassEnabled } from './bypass'
 import { getAuthMode, getClerkPublishableKey, isBetterAuthEnabled, isClerkEnabled } from './config'
@@ -150,6 +151,7 @@ function buildAppAuthValue({
       canSignOut: true,
       signOut: async () => {
         await authClient.signOut()
+        keepChatFor(null)
         redirectToHomeAfterSignOut()
       },
     }
@@ -166,6 +168,7 @@ function buildAppAuthValue({
       canSignOut: true,
       signOut: async () => {
         await clerk.signOut()
+        keepChatFor(null)
         redirectToHomeAfterSignOut()
       },
     }
@@ -203,10 +206,14 @@ function AppAuthContextProvider({
     () => false,
   )
 
-  const value = React.useMemo(
-    () => buildAppAuthValue({ isHydrated, betterAuth, clerk }),
-    [betterAuth, clerk, isHydrated],
-  )
+  const value = React.useMemo(() => {
+    const next = buildAppAuthValue({ isHydrated, betterAuth, clerk })
+    // Here and not in an effect: the chat reads storage while its first render runs,
+    // before any effect of this provider.
+    // Signing out clears in `signOut`: a failed session request also reads as signed out.
+    if (next.userId && typeof window !== 'undefined') keepChatFor(next.userId)
+    return next
+  }, [betterAuth, clerk, isHydrated])
 
   return <AppAuthContext.Provider value={value}>{children}</AppAuthContext.Provider>
 }
@@ -240,6 +247,7 @@ function ClerkAwareAppAuthProvider({
         : null,
       signOut: async () => {
         await clerk.signOut()
+        keepChatFor(null)
         redirectToHomeAfterSignOut()
       },
     }),

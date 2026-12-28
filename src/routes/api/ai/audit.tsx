@@ -19,13 +19,13 @@ export const Route = createFileRoute('/api/ai/audit')({
   server: {
     handlers: {
       GET: async () => {
-        const refusal = await denied('site_settings.read')
+        const refusal = await denied('ai_log.read')
         if (refusal) return refusal
         const { createJsonResponse, readAuditData } = await import('@/modules/ai/server')
         return createJsonResponse(await readAuditData())
       },
       POST: async ({ request }: { request: Request }) => {
-        const refusal = await denied('site_settings.update')
+        const refusal = await denied('ai_settings.update')
         if (refusal) return refusal
         try {
           const { createJsonResponse, writeAuditSettings } = await import('@/modules/ai/server')

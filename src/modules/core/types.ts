@@ -52,8 +52,10 @@ export interface AppModuleNavigationItem {
   action?: ModuleActionId
   badgeId?: ModuleBadgeId
   order?: number
-  /** Minimum role required to see this item. Omit to show to everyone. */
+  /** Minimum role, for what no switch can grant. */
   requiredRole?: AppRoleKey
+  /** Shown to whoever holds this permission, such as `users.read`. */
+  requiredPermission?: string
 }
 
 export interface AppModuleNavigationSection {
@@ -84,6 +86,25 @@ export interface AppModuleCapability {
   unconfiguredKey: string
 }
 
+export interface AppModulePermission {
+  resource: string
+  /**
+   * Each action and the roles that have it until someone changes it.
+   * Super admin always has everything.
+   */
+  actions: Record<
+    string,
+    {
+      defaultRoles: ReadonlyArray<'admin' | 'user'>
+      /**
+       * Set when the AI chat can do this too: the roles whose chat starts with it. The chat also
+       * needs the person to hold the action itself.
+       */
+      chat?: ReadonlyArray<'admin' | 'user'>
+    }
+  >
+}
+
 export interface AppModuleManifest {
   id: string
   title: string
@@ -93,6 +114,8 @@ export interface AppModuleManifest {
   tags?: string[]
   legacyFeatureKeys?: string[]
   routes: AppModuleRouteDefinition[]
+  /** Required, so a new module cannot forget them. Empty when it protects nothing. */
+  permissions: AppModulePermission[]
   navigation?: AppModuleNavigationSection[]
   widgets?: WidgetDefinition[]
   /** Omit for modules with no third-party dependency — they are always configured. */

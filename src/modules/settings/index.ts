@@ -1,4 +1,5 @@
 export { SiteSettingsPage } from './ui/SiteSettingsPage'
+export { PermissionsPage } from './ui/PermissionsPage'
 export { getActiveThemeFn } from './api/theme.fn'
 export { ThemeGallery, ThemesPage } from './ui/themes/lazy'
 export { buildThemeCss } from './model/theme'

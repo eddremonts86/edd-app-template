@@ -5,6 +5,13 @@ export const aiModule: AppModuleManifest = {
   id: 'ai',
   title: 'AI Workspace',
   description: 'AI assistants, provider integrations, audit endpoints, and workspace search.',
+  permissions: [
+    {
+      resource: 'ai_settings',
+      actions: { read: { defaultRoles: ['admin'] }, update: { defaultRoles: ['admin'] } },
+    },
+    { resource: 'ai_log', actions: { read: { defaultRoles: ['admin'] } } },
+  ],
   routes: [
     { path: '/api/ai/audit', kind: 'api' },
     { path: '/api/ai/chat', kind: 'api' },
