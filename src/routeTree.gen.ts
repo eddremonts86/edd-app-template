@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as DashboardRouteRouteImport } from './routes/_dashboard/route'
 import { Route as LandingRouteRouteImport } from './routes/_landing/route'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
+import { Route as ThemePreviewRouteImport } from './routes/theme-preview'
 import { Route as DashboardDashboardRouteRouteImport } from './routes/_dashboard/dashboard/route'
 import { Route as LandingIndexRouteImport } from './routes/_landing/index'
 import { Route as LandingDocsRouteImport } from './routes/_landing/_docs'
@@ -44,6 +45,7 @@ import { Route as DashboardDashboardSettingsDev_toolsRouteImport } from './route
 import { Route as DashboardDashboardSettingsIa_configRouteImport } from './routes/_dashboard/dashboard/settings/ia_config'
 import { Route as DashboardDashboardSettingsSite_settingsRouteImport } from './routes/_dashboard/dashboard/settings/site_settings'
 import { Route as DashboardDashboardSettingsSystemRouteImport } from './routes/_dashboard/dashboard/settings/system'
+import { Route as DashboardDashboardSettingsThemesRouteImport } from './routes/_dashboard/dashboard/settings/themes'
 import { Route as LandingDocsLegalCookiesRouteImport } from './routes/_landing/_docs/legal/cookies'
 import { Route as LandingDocsLegalLicensesRouteImport } from './routes/_landing/_docs/legal/licenses'
 import { Route as LandingDocsLegalPrivacyRouteImport } from './routes/_landing/_docs/legal/privacy'
@@ -73,6 +75,11 @@ const LandingRouteRoute = LandingRouteRouteImport.update({
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThemePreviewRoute = ThemePreviewRouteImport.update({
+  id: '/theme-preview',
+  path: '/theme-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardDashboardRouteRoute = DashboardDashboardRouteRouteImport.update({
@@ -245,6 +252,12 @@ const DashboardDashboardSettingsSystemRoute =
     path: '/system',
     getParentRoute: () => DashboardDashboardSettingsRouteRoute,
   } as any)
+const DashboardDashboardSettingsThemesRoute =
+  DashboardDashboardSettingsThemesRouteImport.update({
+    id: '/themes',
+    path: '/themes',
+    getParentRoute: () => DashboardDashboardSettingsRouteRoute,
+  } as any)
 const LandingDocsLegalCookiesRoute = LandingDocsLegalCookiesRouteImport.update({
   id: '/legal/cookies',
   path: '/legal/cookies',
@@ -346,6 +359,7 @@ const ApiAiChatCompletionsRoute = ApiAiChatCompletionsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof LandingIndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/theme-preview': typeof ThemePreviewRoute
   '/dashboard': typeof DashboardDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
@@ -375,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
+  '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
   '/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -397,6 +412,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof LandingIndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/theme-preview': typeof ThemePreviewRoute
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
@@ -424,6 +440,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
+  '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
   '/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -448,6 +465,7 @@ export interface FileRoutesById {
   '/_dashboard': typeof DashboardRouteRouteWithChildren
   '/_landing': typeof LandingRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
+  '/theme-preview': typeof ThemePreviewRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRouteRouteWithChildren
   '/_landing/_docs': typeof LandingDocsRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -479,6 +497,7 @@ export interface FileRoutesById {
   '/_dashboard/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
   '/_dashboard/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/_dashboard/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
+  '/_dashboard/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
   '/_landing/_docs/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/_landing/_docs/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/_landing/_docs/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -503,6 +522,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/theme-preview'
     | '/dashboard'
     | '/api/health'
     | '/auth/sign-in'
@@ -532,6 +552,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/ia_config'
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
+    | '/dashboard/settings/themes'
     | '/legal/cookies'
     | '/legal/licenses'
     | '/legal/privacy'
@@ -554,6 +575,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/theme-preview'
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
@@ -581,6 +603,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/ia_config'
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
+    | '/dashboard/settings/themes'
     | '/legal/cookies'
     | '/legal/licenses'
     | '/legal/privacy'
@@ -604,6 +627,7 @@ export interface FileRouteTypes {
     | '/_dashboard'
     | '/_landing'
     | '/auth'
+    | '/theme-preview'
     | '/_dashboard/dashboard'
     | '/_landing/_docs'
     | '/api/health'
@@ -635,6 +659,7 @@ export interface FileRouteTypes {
     | '/_dashboard/dashboard/settings/ia_config'
     | '/_dashboard/dashboard/settings/site_settings'
     | '/_dashboard/dashboard/settings/system'
+    | '/_dashboard/dashboard/settings/themes'
     | '/_landing/_docs/legal/cookies'
     | '/_landing/_docs/legal/licenses'
     | '/_landing/_docs/legal/privacy'
@@ -659,6 +684,7 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   LandingRouteRoute: typeof LandingRouteRouteWithChildren
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  ThemePreviewRoute: typeof ThemePreviewRoute
   ApiHealthRoute: typeof ApiHealthRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   ApiAiChatRouteRoute: typeof ApiAiChatRouteRouteWithChildren
@@ -695,6 +721,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/theme-preview': {
+      id: '/theme-preview'
+      path: '/theme-preview'
+      fullPath: '/theme-preview'
+      preLoaderRoute: typeof ThemePreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/dashboard': {
@@ -921,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardSettingsSystemRouteImport
       parentRoute: typeof DashboardDashboardSettingsRouteRoute
     }
+    '/_dashboard/dashboard/settings/themes': {
+      id: '/_dashboard/dashboard/settings/themes'
+      path: '/themes'
+      fullPath: '/dashboard/settings/themes'
+      preLoaderRoute: typeof DashboardDashboardSettingsThemesRouteImport
+      parentRoute: typeof DashboardDashboardSettingsRouteRoute
+    }
     '/_landing/_docs/legal/cookies': {
       id: '/_landing/_docs/legal/cookies'
       path: '/legal/cookies'
@@ -1051,6 +1091,7 @@ interface DashboardDashboardSettingsRouteRouteChildren {
   DashboardDashboardSettingsIa_configRoute: typeof DashboardDashboardSettingsIa_configRoute
   DashboardDashboardSettingsSite_settingsRoute: typeof DashboardDashboardSettingsSite_settingsRoute
   DashboardDashboardSettingsSystemRoute: typeof DashboardDashboardSettingsSystemRoute
+  DashboardDashboardSettingsThemesRoute: typeof DashboardDashboardSettingsThemesRoute
   DashboardDashboardSettingsIndexRoute: typeof DashboardDashboardSettingsIndexRoute
 }
 
@@ -1070,6 +1111,8 @@ const DashboardDashboardSettingsRouteRouteChildren: DashboardDashboardSettingsRo
       DashboardDashboardSettingsSite_settingsRoute,
     DashboardDashboardSettingsSystemRoute:
       DashboardDashboardSettingsSystemRoute,
+    DashboardDashboardSettingsThemesRoute:
+      DashboardDashboardSettingsThemesRoute,
     DashboardDashboardSettingsIndexRoute: DashboardDashboardSettingsIndexRoute,
   }
 
@@ -1202,6 +1245,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   LandingRouteRoute: LandingRouteRouteWithChildren,
   AuthRouteRoute: AuthRouteRouteWithChildren,
+  ThemePreviewRoute: ThemePreviewRoute,
   ApiHealthRoute: ApiHealthRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   ApiAiChatRouteRoute: ApiAiChatRouteRouteWithChildren,

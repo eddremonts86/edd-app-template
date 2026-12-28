@@ -325,6 +325,8 @@ const config = defineConfig((configEnv) => {
         'tests/unit/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
         'tests/integration/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
       ],
+      // The theme defaults are read from the stylesheet, which tests otherwise blank.
+      css: { include: [/globals\.css/] },
       // The chat package imports its own CSS, which Node cannot load unless Vite transforms it.
       server: { deps: { inline: ['@edd_remonts/ai-schadcn-chat'] } },
       deps: {
