@@ -13,31 +13,7 @@ export function DatabaseAdminPage() {
   const { data: status, isLoading } = useDbAdminStatus()
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <header className="space-y-2">
-        <div className="flex items-center gap-3">
-          <IconDatabase className="h-7 w-7 text-primary" />
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t('databaseAdmin.title', 'Database administration')}
-          </h1>
-          {status?.activeProfileId ? (
-            <Badge variant="default">
-              {t('databaseAdmin.status.usingOverride', 'Using override profile')}
-            </Badge>
-          ) : (
-            <Badge variant="secondary">
-              {t('databaseAdmin.status.usingEnv', 'Using .env DATABASE_URL')}
-            </Badge>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            'databaseAdmin.subtitle',
-            'Manage connection profiles, test connectivity, and run migrations. Only super_admin can access this surface.',
-          )}
-        </p>
-      </header>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {!isLoading && status && !status.encryptionAvailable ? (
         <Alert variant="destructive">
           <IconAlertTriangle className="h-4 w-4" />
@@ -53,29 +29,45 @@ export function DatabaseAdminPage() {
         </Alert>
       ) : null}
 
-      <Tabs defaultValue="profiles" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="profiles" className="gap-2">
-            <IconUsers className="h-4 w-4" />
-            {t('databaseAdmin.tabs.profiles', 'Profiles')}
-          </TabsTrigger>
-          <TabsTrigger value="migrations" className="gap-2">
-            <IconDatabase className="h-4 w-4" />
-            {t('databaseAdmin.tabs.migrations', 'Migrations')}
-          </TabsTrigger>
-          <TabsTrigger value="audit" className="gap-2">
-            <IconHistory className="h-4 w-4" />
-            {t('databaseAdmin.tabs.audit', 'Audit log')}
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="profiles" className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <TabsList>
+            <TabsTrigger value="profiles" className="gap-2">
+              <IconUsers className="h-4 w-4" />
+              {t('databaseAdmin.tabs.profiles', 'Profiles')}
+            </TabsTrigger>
+            <TabsTrigger value="migrations" className="gap-2">
+              <IconDatabase className="h-4 w-4" />
+              {t('databaseAdmin.tabs.migrations', 'Migrations')}
+            </TabsTrigger>
+            <TabsTrigger value="audit" className="gap-2">
+              <IconHistory className="h-4 w-4" />
+              {t('databaseAdmin.tabs.audit', 'Audit log')}
+            </TabsTrigger>
+          </TabsList>
+          <Badge variant={status?.activeProfileId ? 'default' : 'secondary'}>
+            {status?.activeProfileId
+              ? t('databaseAdmin.status.usingOverride', 'Using override profile')
+              : t('databaseAdmin.status.usingEnv', 'Using .env DATABASE_URL')}
+          </Badge>
+        </div>
 
-        <TabsContent value="profiles">
+        <TabsContent
+          value="profiles"
+          className="min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
+        >
           <ProfilesTab encryptionAvailable={status?.encryptionAvailable ?? false} />
         </TabsContent>
-        <TabsContent value="migrations">
+        <TabsContent
+          value="migrations"
+          className="min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
+        >
           <MigrationsTab />
         </TabsContent>
-        <TabsContent value="audit">
+        <TabsContent
+          value="audit"
+          className="min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
+        >
           <AuditTab />
         </TabsContent>
       </Tabs>

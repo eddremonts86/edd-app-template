@@ -35,7 +35,7 @@ export function TableEmptyState({
           {isSearchActive ? t(noResultsKey) : t(noDataKey)}
         </p>
         {isSearchActive && (
-          <Button variant="ghost" size="sm" onClick={onClearSearch}>
+          <Button type="button" variant="ghost" size="sm" onClick={onClearSearch}>
             {t(clearSearchKey)}
           </Button>
         )}
@@ -75,7 +75,7 @@ export function TableErrorState({
           <h2 className="text-xl font-bold tracking-tight">{t(titleKey)}</h2>
           <p className="text-muted-foreground text-sm">{t(descriptionKey)}</p>
         </div>
-        <Button variant="outline" onClick={onRetry}>
+        <Button type="button" variant="outline" onClick={onRetry}>
           {t(retryKey)}
         </Button>
       </div>

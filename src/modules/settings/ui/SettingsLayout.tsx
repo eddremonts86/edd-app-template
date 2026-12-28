@@ -159,24 +159,25 @@ export function SettingsLayout() {
     .sort((left, right) => left.order - right.order)
 
   return (
-    <div className="w-full pb-6">
-      <div className="flex flex-col gap-1 mb-8">
+    // A screen with a table brings its own heading and takes the height of the window.
+    <div className="group/settings flex w-full flex-col pb-6 md:has-[[data-table-page]]:h-full md:has-[[data-table-page]]:min-h-0 md:has-[[data-table-page]]:pb-0">
+      <div className="mb-8 flex flex-col gap-1 group-has-[[data-table-page]]/settings:hidden">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('settings.title')}</h1>
         <p className="text-muted-foreground max-w-2xl">{t('settings.description')}</p>
       </div>
 
       {/* Single column on phones: a 208px shrink-0 rail beside the content left
           it 103px wide at 375px, which clipped every settings card. */}
-      <div className="flex flex-col gap-6 md:flex-row md:gap-8 md:items-start">
+      <div className="flex flex-col gap-6 md:flex-row md:gap-8 md:items-start md:group-has-[[data-table-page]]/settings:min-h-0 md:group-has-[[data-table-page]]/settings:flex-1 md:group-has-[[data-table-page]]/settings:items-stretch">
         {/* Left nav */}
-        <nav className="flex flex-col gap-1 md:w-52 md:shrink-0">
+        <nav className="flex flex-col gap-1 md:w-52 md:shrink-0 md:overflow-y-auto">
           {visibleSections.map((section) => (
             <SettingsNavSection key={section.id} section={section} currentPath={pathname} />
           ))}
         </nav>
 
         {/* Content */}
-        <div className="min-w-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Outlet />
         </div>
       </div>

@@ -5,7 +5,13 @@ import { ClientOnly } from '@tanstack/react-router'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
-import { type DataColumnDef, DataTable, TableSkeleton, useTableData } from '@/shared/ui/tables'
+import {
+  type DataColumnDef,
+  DataTable,
+  TablePage,
+  TableSkeleton,
+  useTableData,
+} from '@/shared/ui/tables'
 import { type AuditRow, auditCollection } from '../api/db-admin.tables'
 
 const SEARCH_FIELDS = ['actor', 'action', 'message']
@@ -20,7 +26,7 @@ function renderDiff(entry: AuditRow) {
   )
 }
 
-function AuditTable() {
+function AuditTable({ title, description }: Readonly<{ title: string; description: string }>) {
   const { t } = useTranslation()
   const collection = auditCollection(useQueryClient())
   const table = useTableData<AuditRow>({
@@ -111,29 +117,35 @@ function AuditTable() {
   )
 
   return (
-    <DataTable
-      table={table}
-      columns={columns}
-      filters={filters}
-      renderExpanded={renderDiff}
-      minWidth={900}
-      exportFileName="database-audit.csv"
-    />
+    <TablePage title={title} description={description} count={entries.length}>
+      <DataTable
+        table={table}
+        columns={columns}
+        filters={filters}
+        renderExpanded={renderDiff}
+        exportFileName="database-audit.csv"
+      />
+    </TablePage>
   )
 }
 
 export function AuditTab() {
   const { t } = useTranslation()
 
+  const heading = {
+    title: t('databaseAdmin.audit.title'),
+    description: t('databaseAdmin.audit.subtitle'),
+  }
+
   return (
-    <div className="space-y-3">
-      <div>
-        <h2 className="text-lg font-semibold">{t('databaseAdmin.audit.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('databaseAdmin.audit.subtitle')}</p>
-      </div>
-      <ClientOnly fallback={<TableSkeleton rows={6} />}>
-        <AuditTable />
-      </ClientOnly>
-    </div>
+    <ClientOnly
+      fallback={
+        <TablePage {...heading}>
+          <TableSkeleton rows={6} />
+        </TablePage>
+      }
+    >
+      <AuditTable {...heading} />
+    </ClientOnly>
   )
 }

@@ -15,7 +15,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { toast } from '@/shared/lib/toast'
-import { type DataColumnDef, DataTable, TableSkeleton, useTableData } from '@/shared/ui/tables'
+import {
+  type DataColumnDef,
+  DataTable,
+  TablePage,
+  TableSkeleton,
+  useTableData,
+} from '@/shared/ui/tables'
 import {
   useDbAdminStatus,
   useDbProfiles,
@@ -109,10 +115,15 @@ function useMigrationCounts(profileId: string | null) {
   }
 }
 
+type Heading = { title: string; description: string; target: React.ReactNode }
+
 function MigrationsPanel({
   profileId,
   label,
-}: Readonly<{ profileId: string | null; label: string }>) {
+  title,
+  description,
+  target,
+}: Readonly<{ profileId: string | null; label: string } & Heading>) {
   const { t } = useTranslation()
   const { pending, applied, refresh } = useMigrationCounts(profileId)
   const dryRun = useDryRunDbMigrations()
@@ -145,43 +156,53 @@ function MigrationsPanel({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3 text-sm">
-        <Badge variant="secondary">
-          {t('databaseAdmin.migrations.applied')}: {applied}
-        </Badge>
-        <Badge variant={pending > 0 ? 'default' : 'secondary'}>
-          {t('databaseAdmin.migrations.pending')}: {pending}
-        </Badge>
-        <Button
-          variant="outline"
-          size="icon"
-          className="ml-auto"
-          aria-label={t('common.actions.refresh')}
-          onClick={refresh}
-        >
-          <IconRefresh className="h-4 w-4" />
-        </Button>
-      </div>
-
+    <TablePage
+      title={title}
+      description={description}
+      count={applied + pending}
+      actions={
+        <>
+          {target}
+          <Badge variant="secondary" className="px-3 py-1 text-xs">
+            {t('databaseAdmin.migrations.applied')}: {applied}
+          </Badge>
+          <Badge variant={pending > 0 ? 'default' : 'secondary'} className="px-3 py-1 text-xs">
+            {t('databaseAdmin.migrations.pending')}: {pending}
+          </Badge>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t('common.actions.refresh')}
+            title={t('common.actions.refresh')}
+            onClick={refresh}
+          >
+            <IconRefresh className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" onClick={handleDryRun} disabled={dryRun.isPending || !pending}>
+            {dryRun.isPending
+              ? t('databaseAdmin.actions.testing')
+              : t('databaseAdmin.actions.dryRun')}
+          </Button>
+          <Button
+            onClick={handleRun}
+            disabled={runMutation.isPending || !pending}
+            className="gap-2"
+          >
+            <IconPlayerPlay className="h-4 w-4" />
+            {runMutation.isPending
+              ? t('databaseAdmin.actions.applying')
+              : t('databaseAdmin.actions.apply')}
+          </Button>
+        </>
+      }
+    >
       <MigrationsTable profileId={profileId} />
-
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={handleDryRun} disabled={dryRun.isPending || !pending}>
-          {dryRun.isPending
-            ? t('databaseAdmin.actions.testing')
-            : t('databaseAdmin.actions.dryRun')}
-        </Button>
-        <Button onClick={handleRun} disabled={runMutation.isPending || !pending} className="gap-2">
-          <IconPlayerPlay className="h-4 w-4" />
-          {runMutation.isPending
-            ? t('databaseAdmin.actions.applying')
-            : t('databaseAdmin.actions.apply')}
-        </Button>
-      </div>
-
-      {report ? <MigrationReportCard report={report} /> : null}
-    </div>
+      {report ? (
+        <div className="max-h-64 shrink-0 overflow-y-auto">
+          <MigrationReportCard report={report} />
+        </div>
+      ) : null}
+    </TablePage>
   )
 }
 
@@ -197,42 +218,44 @@ export function MigrationsTab() {
       ? t('databaseAdmin.envProfile')
       : (profiles?.find((p) => p.id === target)?.label ?? target)
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">{t('databaseAdmin.migrations.title')}</h2>
-          <p className="text-sm text-muted-foreground">{t('databaseAdmin.migrations.subtitle')}</p>
-        </div>
-        <div className="space-y-1 min-w-56">
-          <label className="text-xs text-muted-foreground">
-            {t('databaseAdmin.migrations.target')}
-          </label>
-          <Select value={target} onValueChange={setTarget}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__env__">
-                {t('databaseAdmin.envProfile')}
-                {status?.activeProfileId ? '' : ' (active)'}
-              </SelectItem>
-              {profiles?.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.label}
-                  {p.id === status?.activeProfileId ? ' (active)' : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+  const heading: Heading = {
+    title: t('databaseAdmin.migrations.title'),
+    description: t('databaseAdmin.migrations.subtitle'),
+    target: (
+      <Select value={target} onValueChange={setTarget}>
+        <SelectTrigger
+          className="w-auto min-w-56"
+          aria-label={t('databaseAdmin.migrations.target')}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__env__">
+            {t('databaseAdmin.envProfile')}
+            {status?.activeProfileId ? '' : ' (active)'}
+          </SelectItem>
+          {profiles?.map((p) => (
+            <SelectItem key={p.id} value={p.id}>
+              {p.label}
+              {p.id === status?.activeProfileId ? ' (active)' : ''}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ),
+  }
 
-      <ClientOnly fallback={<TableSkeleton rows={6} />}>
-        {/* Keyed so that changing the target starts from a clean table and report. */}
-        <MigrationsPanel key={target} profileId={profileId} label={label} />
-      </ClientOnly>
-    </div>
+  return (
+    <ClientOnly
+      fallback={
+        <TablePage title={heading.title} description={heading.description}>
+          <TableSkeleton rows={6} />
+        </TablePage>
+      }
+    >
+      {/* Keyed so that changing the target starts from a clean table and report. */}
+      <MigrationsPanel key={target} profileId={profileId} label={label} {...heading} />
+    </ClientOnly>
   )
 }
 

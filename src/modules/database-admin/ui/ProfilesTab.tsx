@@ -6,6 +6,7 @@ import {
   IconPlugConnected,
   IconTrash,
 } from '@tabler/icons-react'
+import { useLiveQuery } from '@tanstack/react-db'
 import { useQueryClient } from '@tanstack/react-query'
 import { ClientOnly } from '@tanstack/react-router'
 import * as React from 'react'
@@ -19,6 +20,7 @@ import {
   type DataColumnDef,
   DataTable,
   RowActions,
+  TablePage,
   TableSkeleton,
   useTableData,
 } from '@/shared/ui/tables'
@@ -49,6 +51,11 @@ function renderTestResult(profile: DbProfile, label: string) {
   return <span className="text-muted-foreground">{label}</span>
 }
 
+type TableHeading = Pick<
+  React.ComponentProps<typeof TablePage>,
+  'title' | 'description' | 'actions'
+>
+
 const SEARCH_FIELDS = ['label', 'name', 'target']
 const DEFAULT_SORT = { column: 'label', direction: 'asc' } as const
 
@@ -59,7 +66,9 @@ function ProfilesTable({
   onTest,
   onEdit,
   onDelete,
+  header,
 }: Readonly<{
+  header: TableHeading
   activeId: string | null
   encryptionAvailable: boolean
   onActivate: (profile: DbProfile) => void
@@ -68,8 +77,10 @@ function ProfilesTable({
   onDelete: (profile: DbProfile) => void
 }>) {
   const { t } = useTranslation()
+  const collection = profilesCollection(useQueryClient())
+  const { data: profiles } = useLiveQuery((q) => q.from({ profile: collection }))
   const table = useTableData<ProfileRow>({
-    collection: profilesCollection(useQueryClient()),
+    collection,
     searchFields: SEARCH_FIELDS,
     defaultSort: DEFAULT_SORT,
   })
@@ -169,7 +180,11 @@ function ProfilesTable({
     [t, activeId, encryptionAvailable, onActivate, onTest, onEdit, onDelete],
   )
 
-  return <DataTable table={table} columns={columns} exportFileName="database-profiles.csv" />
+  return (
+    <TablePage {...header} count={profiles.length}>
+      <DataTable table={table} columns={columns} exportFileName="database-profiles.csv" />
+    </TablePage>
+  )
 }
 
 export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>) {
@@ -236,39 +251,42 @@ export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>)
 
   const activeId = status?.activeProfileId ?? null
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {t('databaseAdmin.profiles.title', 'Connection profiles')}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'databaseAdmin.profiles.subtitle',
-              'Define alternative databases. Activate one to hot-swap without restarting.',
-            )}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {activeId ? (
-            <Button variant="outline" onClick={() => handleActivate(null)}>
-              {t('databaseAdmin.actions.revertToEnv', 'Revert to .env')}
-            </Button>
-          ) : null}
-          <Button
-            onClick={() => setIsCreateOpen(true)}
-            disabled={!encryptionAvailable}
-            className="gap-2"
-          >
-            <IconPlus className="h-4 w-4" />
-            {t('databaseAdmin.actions.newProfile', 'New profile')}
+  const header: TableHeading = {
+    title: t('databaseAdmin.profiles.title', 'Connection profiles'),
+    description: t(
+      'databaseAdmin.profiles.subtitle',
+      'Define alternative databases. Activate one to hot-swap without restarting.',
+    ),
+    actions: (
+      <>
+        {activeId ? (
+          <Button variant="outline" onClick={() => handleActivate(null)}>
+            {t('databaseAdmin.actions.revertToEnv', 'Revert to .env')}
           </Button>
-        </div>
-      </div>
+        ) : null}
+        <Button
+          onClick={() => setIsCreateOpen(true)}
+          disabled={!encryptionAvailable}
+          className="gap-2"
+        >
+          <IconPlus className="h-4 w-4" />
+          {t('databaseAdmin.actions.newProfile', 'New profile')}
+        </Button>
+      </>
+    ),
+  }
 
-      <ClientOnly fallback={<TableSkeleton rows={4} />}>
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ClientOnly
+        fallback={
+          <TablePage {...header}>
+            <TableSkeleton rows={4} />
+          </TablePage>
+        }
+      >
         <ProfilesTable
+          header={header}
           activeId={activeId}
           encryptionAvailable={encryptionAvailable}
           onActivate={handleActivate}

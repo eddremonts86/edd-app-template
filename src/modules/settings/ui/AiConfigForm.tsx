@@ -812,12 +812,12 @@ export function AiConfigForm() {
         e.stopPropagation()
         form.handleSubmit()
       }}
-      className="space-y-6"
+      className="flex min-h-0 flex-1 flex-col gap-6"
     >
       <Tabs
         value={tab}
         onValueChange={(v) => setTab(v as AiConfigTab)}
-        className="w-full space-y-6"
+        className="flex min-h-0 w-full flex-1 flex-col gap-6"
       >
         <TabsList
           variant="line"
@@ -1384,8 +1384,11 @@ export function AiConfigForm() {
           </div>
         </TabsContent>
 
-        <TabsContent value="logs" className="mt-0 space-y-4">
-          <AiLanguageAudit className="mt-0" />
+        <TabsContent
+          value="logs"
+          className="mt-0 min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
+        >
+          <AiLanguageAudit />
         </TabsContent>
       </Tabs>
     </form>

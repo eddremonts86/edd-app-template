@@ -1384,8 +1384,6 @@
     }
   },
   "databaseAdmin": {
-    "title": "Administración de base de datos",
-    "subtitle": "Gestiona perfiles de conexión, prueba conectividad y ejecuta migraciones. Solo super_admin tiene acceso.",
     "envProfile": ".env DATABASE_URL",
     "nav": {
       "title": "Base de datos"

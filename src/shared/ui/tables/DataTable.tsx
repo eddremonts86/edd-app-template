@@ -86,7 +86,7 @@ const toolbarButton =
   'h-11 px-4 gap-2 border-dashed border-border/60 hover:border-primary/30 rounded-2xl'
 const headCell =
   'h-12 text-xs font-bold uppercase tracking-wider text-muted-foreground px-4 border-b border-border/40'
-const bodyCell = 'py-3 px-4 text-sm border-b border-border/40 align-middle overflow-hidden'
+const bodyCell = 'h-16 py-3 px-4 text-sm border-b border-border/40 align-middle overflow-hidden'
 
 const columnKey = <TData extends RowData>(column: DataColumnDef<TData>) =>
   String(column.id ?? (column as { accessorKey?: string }).accessorKey)
@@ -400,8 +400,8 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="flex w-full min-h-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3 shrink-0">
-        <div className="relative flex-1 min-w-48 md:max-w-sm group">
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="relative flex-1 min-w-36 md:max-w-sm group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input
             type="search"
@@ -429,7 +429,7 @@ export function DataTable<TData extends RowData>({
         >
           <SelectTrigger
             aria-label={t('dataTable.search.mode')}
-            className="h-11 w-auto min-w-36 rounded-2xl bg-secondary/20 border-transparent"
+            className="h-11 w-auto rounded-2xl bg-secondary/20 border-transparent"
           >
             <SelectValue>{t(`dataTable.search.${data.searchMode}`)}</SelectValue>
           </SelectTrigger>
@@ -456,7 +456,7 @@ export function DataTable<TData extends RowData>({
           >
             <SelectTrigger
               aria-label={filter.label}
-              className="h-11 w-auto min-w-36 rounded-2xl bg-secondary/20 border-transparent"
+              className="h-11 w-auto rounded-2xl bg-secondary/20 border-transparent"
             >
               <SelectValue />
             </SelectTrigger>
@@ -474,7 +474,7 @@ export function DataTable<TData extends RowData>({
         ))}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className={toolbarButton}>
+            <Button type="button" variant="outline" className={toolbarButton}>
               <SlidersHorizontal className="w-4 h-4" />
               {t('dataTable.columns')}
               <ChevronDown className="w-4 h-4 opacity-50" />
@@ -494,6 +494,7 @@ export function DataTable<TData extends RowData>({
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
+          type="button"
           variant="outline"
           className={toolbarButton}
           onClick={handleExport}
@@ -547,7 +548,7 @@ export function DataTable<TData extends RowData>({
             className="flex shrink-0 items-center justify-center gap-3 border-t border-border/40 py-2 text-sm text-destructive"
           >
             {t(timedOut ? 'dataTable.search.timeout' : 'common.error.description')}
-            <Button variant="outline" size="sm" onClick={data.retry}>
+            <Button type="button" variant="outline" size="sm" onClick={data.retry}>
               {t('common.retry')}
             </Button>
           </div>

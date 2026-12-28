@@ -1384,8 +1384,6 @@
     }
   },
   "databaseAdmin": {
-    "title": "Database administration",
-    "subtitle": "Manage connection profiles, test connectivity, and run migrations. Only super_admin can access this surface.",
     "envProfile": ".env DATABASE_URL",
     "nav": {
       "title": "Database"

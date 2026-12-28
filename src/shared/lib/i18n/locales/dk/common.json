@@ -1384,8 +1384,6 @@
     }
   },
   "databaseAdmin": {
-    "title": "Databaseadministration",
-    "subtitle": "Administrér forbindelsesprofiler, test forbindelser og kør migrationer. Kun super_admin har adgang.",
     "envProfile": ".env DATABASE_URL",
     "nav": {
       "title": "Database"

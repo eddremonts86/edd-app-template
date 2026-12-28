@@ -22,6 +22,7 @@ import {
   type DataColumnDef,
   DataTable,
   RowActions,
+  TablePage,
   TableSkeleton,
   useTableData,
   useTableTotal,
@@ -290,21 +291,12 @@ export function ContactMessagesPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-5 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">
-            {t('contactMessages.title')}
-            {data && (
-              <span className="ml-2 text-2xl font-normal text-muted-foreground">
-                ({formatCount(data.totalCount, i18n.language)})
-              </span>
-            )}
-          </h1>
-          <p className="text-muted-foreground">{t('contactMessages.subtitle')}</p>
-        </div>
-
-        <div className="flex items-center gap-2">
+    <TablePage
+      title={t('contactMessages.title')}
+      count={data?.totalCount}
+      description={t('contactMessages.subtitle')}
+      actions={
+        <>
           <Badge variant="secondary" className="px-3 py-1 text-xs">
             {t('contactMessages.unreadBadge', {
               count: formatCount(data?.unreadCount ?? 0, i18n.language),
@@ -320,9 +312,9 @@ export function ContactMessagesPage() {
             <RefreshCcw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
             {t('contactMessages.actions.refresh')}
           </Button>
-        </div>
-      </div>
-
+        </>
+      }
+    >
       <ClientOnly fallback={<TableSkeleton rows={6} />}>
         <ContactMessagesTable onOpen={setSelectedMessage} onMarkRead={handleMarkRead} />
       </ClientOnly>
@@ -400,6 +392,6 @@ export function ContactMessagesPage() {
           )}
         </SheetContent>
       </Sheet>
-    </div>
+    </TablePage>
   )
 }

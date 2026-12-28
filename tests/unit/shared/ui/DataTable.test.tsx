@@ -356,3 +356,15 @@ describe('DataTable changing what it asks a slow server', () => {
     expect(server.fetchPage.mock.calls.filter(([q]) => q.limit > 31)).toEqual([])
   })
 })
+
+describe('DataTable inside a form', () => {
+  it('has no button that would submit it', async () => {
+    renderTable({ rows: named() })
+    await loaded()
+
+    const untyped = screen
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('type') !== 'button')
+    expect(untyped.map((button) => button.textContent)).toEqual([])
+  })
+})

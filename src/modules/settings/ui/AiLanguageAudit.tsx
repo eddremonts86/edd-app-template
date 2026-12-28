@@ -2,12 +2,11 @@ import { useLiveQuery } from '@tanstack/react-db'
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClientOnly } from '@tanstack/react-router'
 import { format } from 'date-fns'
-import { Activity, RefreshCw, Settings2 } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -20,6 +19,7 @@ import { cn } from '@/shared/lib/utils'
 import {
   type DataColumnDef,
   DataTable,
+  TablePage,
   TableSkeleton,
   createLocalCollection,
   perQueryClient,
@@ -57,7 +57,7 @@ const auditCollection = perQueryClient((queryClient: QueryClient) =>
 const SEARCH_FIELDS = ['query', 'providerId', 'model', 'locale']
 const DEFAULT_SORT = { column: 'timestamp', direction: 'desc' } as const
 
-function AuditLogTable() {
+function AuditLogTable({ actions }: Readonly<{ actions: React.ReactNode }>) {
   const { t } = useTranslation()
   const collection = auditCollection(useQueryClient())
   const table = useTableData<AuditRow>({
@@ -136,18 +136,20 @@ function AuditLogTable() {
   )
 
   return (
-    <DataTable
-      table={table}
-      columns={columns}
-      filters={filters}
-      exportFileName="ai-language-audit.csv"
-      className="max-h-[28rem]"
-    />
+    <TablePage
+      title={t('aiLanguageAudit.title')}
+      description={t('aiLanguageAudit.description')}
+      count={logs.length}
+      actions={actions}
+    >
+      <DataTable
+        table={table}
+        columns={columns}
+        filters={filters}
+        exportFileName="ai-language-audit.csv"
+      />
+    </TablePage>
   )
-}
-
-interface AiLanguageAuditProps {
-  className?: string
 }
 
 function tryFormatDate(iso: string) {
@@ -158,7 +160,7 @@ function tryFormatDate(iso: string) {
   }
 }
 
-export function AiLanguageAudit({ className }: AiLanguageAuditProps) {
+export function AiLanguageAudit() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { data, refetch, isRefetching } = useQuery({
@@ -185,80 +187,53 @@ export function AiLanguageAudit({ className }: AiLanguageAuditProps) {
     },
   })
 
+  const actions = (
+    <>
+      <Label htmlFor="force-locale" className="whitespace-nowrap text-xs text-muted-foreground">
+        {t('aiLanguageAudit.forceLanguage')}
+      </Label>
+      <Select
+        value={settings?.forceLocale || 'auto'}
+        onValueChange={(val) => mutation.mutate({ forceLocale: val === 'auto' ? undefined : val })}
+      >
+        <SelectTrigger id="force-locale" className="w-auto min-w-44">
+          <SelectValue placeholder={t('common.auto', 'Auto')} />
+        </SelectTrigger>
+        <SelectContent align="end">
+          <SelectItem value="auto">{t('common.autoOs', 'Auto (OS Detected)')}</SelectItem>
+          <SelectItem value="en">{t('common.langEnglish', 'English (en)')}</SelectItem>
+          <SelectItem value="es">{t('common.langSpanish', 'Spanish (es)')}</SelectItem>
+          <SelectItem value="dk">{t('common.langDanish', 'Danish (dk)')}</SelectItem>
+        </SelectContent>
+      </Select>
+      {/* `type="button"`: the Logs tab sits inside the AI configuration form. */}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="gap-2"
+        onClick={refresh}
+        disabled={isRefetching}
+      >
+        <RefreshCw className={cn('h-4 w-4', isRefetching && 'animate-spin')} />
+        {t('common.actions.refresh', 'Refresh')}
+      </Button>
+    </>
+  )
+
   return (
-    <Card
-      className={cn(
-        'mt-8 overflow-hidden border-border/60 shadow-sm transition-all hover:shadow-md bg-card',
-        className,
-      )}
+    <ClientOnly
+      fallback={
+        <TablePage
+          title={t('aiLanguageAudit.title')}
+          description={t('aiLanguageAudit.description')}
+          actions={actions}
+        >
+          <TableSkeleton rows={6} />
+        </TablePage>
+      }
     >
-      <CardHeader className="border-b bg-muted/40 pb-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/20">
-              <Activity className="h-5 w-5 text-primary" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle className="text-lg font-semibold tracking-tight">
-                {t('aiLanguageAudit.title')}
-              </CardTitle>
-              <CardDescription className="text-sm text-muted-foreground">
-                {t('aiLanguageAudit.description')}
-              </CardDescription>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2 rounded-lg border bg-background/50 px-3 py-1.5 shadow-sm backdrop-blur-sm">
-              <Settings2 className="h-4 w-4 text-muted-foreground" />
-              <Label
-                htmlFor="force-locale"
-                className="whitespace-nowrap text-xs font-medium text-muted-foreground"
-              >
-                {t('aiLanguageAudit.forceLanguage')}
-              </Label>
-              <Select
-                value={settings?.forceLocale || 'auto'}
-                onValueChange={(val) =>
-                  mutation.mutate({ forceLocale: val === 'auto' ? undefined : val })
-                }
-              >
-                <SelectTrigger
-                  id="force-locale"
-                  className="h-7 w-35 border-none bg-transparent px-2 text-xs font-medium focus:ring-0 hover:bg-muted/50 transition-colors"
-                >
-                  <SelectValue placeholder={t('common.auto', 'Auto')} />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="auto">{t('common.autoOs', 'Auto (OS Detected)')}</SelectItem>
-                  <SelectItem value="en">{t('common.langEnglish', 'English (en)')}</SelectItem>
-                  <SelectItem value="es">{t('common.langSpanish', 'Spanish (es)')}</SelectItem>
-                  <SelectItem value="dk">{t('common.langDanish', 'Danish (dk)')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 gap-2 shadow-sm active:scale-95 transition-all"
-              onClick={refresh}
-              disabled={isRefetching}
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', isRefetching && 'animate-spin')} />
-              <span className="sr-only sm:not-sr-only">
-                {t('common.actions.refresh', 'Refresh')}
-              </span>
-            </Button>
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-4">
-        <ClientOnly fallback={<TableSkeleton rows={6} />}>
-          <AuditLogTable />
-        </ClientOnly>
-      </CardContent>
-    </Card>
+      <AuditLogTable actions={actions} />
+    </ClientOnly>
   )
 }

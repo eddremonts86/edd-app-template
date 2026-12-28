@@ -17,9 +17,8 @@ import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
 import { Sheet } from '@/components/ui/sheet'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
-import { formatCount } from '@/shared/lib/table/query'
 import { toast } from '@/shared/lib/toast'
-import { TableSkeleton, useTableTotal } from '@/shared/ui/tables'
+import { TablePage, TableSkeleton, useTableTotal } from '@/shared/ui/tables'
 import { useCreateUser, useUpdateUser } from '../api/users.queries'
 import { usersCollection, usersSource } from '../api/users.table'
 import type { User } from '../model/types'
@@ -27,7 +26,7 @@ import { UserForm } from './UserForm'
 import { UserTable } from './UserTable'
 
 export function UsersPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
   const [editingUser, setEditingUser] = React.useState<User | null>(null)
   const [deletingUser, setDeletingUser] = React.useState<User | null>(null)
@@ -51,25 +50,17 @@ export function UsersPage() {
     (deletingUser.authUserId === currentUser.id || deletingUser.email === currentUser.email)
 
   return (
-    <div className="flex flex-col h-full gap-5 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">
-            {t('users.title')}
-            {totalCount > 0 && (
-              <span className="ml-2 text-muted-foreground font-normal text-2xl">
-                ({formatCount(totalCount, i18n.language)})
-              </span>
-            )}
-          </h1>
-          <p className="text-muted-foreground">{t('users.subtitle')}</p>
-        </div>
+    <TablePage
+      title={t('users.title')}
+      count={totalCount > 0 ? totalCount : undefined}
+      description={t('users.subtitle')}
+      actions={
         <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
           <UserPlus className="h-4 w-4" />
           {t('users.actions.new')}
         </Button>
-      </div>
-
+      }
+    >
       <ClientOnly fallback={<TableSkeleton rows={5} />}>
         <UserTable onEdit={setEditingUser} onDelete={handleDelete} />
       </ClientOnly>
@@ -153,6 +144,6 @@ export function UsersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </TablePage>
   )
 }

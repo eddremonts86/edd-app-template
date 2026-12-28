@@ -1,6 +1,7 @@
 // ── Components ───────────────────────────────────────────────────────────────
 export { DataTable, type DataTableFilter } from './DataTable'
 export { RowActions, type RowAction } from './RowActions'
+export { TablePage } from './TablePage'
 export { TableEmptyState, TableErrorState, TableSkeleton } from './TableListStates'
 
 // ── Data ─────────────────────────────────────────────────────────────────────
