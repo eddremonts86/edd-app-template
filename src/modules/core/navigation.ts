@@ -143,13 +143,13 @@ export function getSettingsNavigation({
 }
 
 export function getDashboardPageTitle(pathname: string, t: TFunction): string {
-  const { main, secondary } = getSidebarNavigation({ t })
+  // The title lookup is read-only and role-blind on purpose, since the route guard decides who
+  // gets there. A settings page still needs a breadcrumb too.
+  const { main, secondary } = getSidebarNavigation({ t, roleKey: 'super_admin' })
   const settings = getSettingsNavigation({ t, roleKey: 'super_admin' })
   const candidates = [
     ...main.flatMap((section) => section.items),
     ...secondary,
-    // A settings page still needs a breadcrumb; the title lookup is read-only
-    // and role-blind on purpose, since the route guard decides who gets there.
     ...settings.flatMap((section) => section.items),
   ].filter((item) => {
     if (!item.url) return false
