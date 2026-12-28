@@ -16,7 +16,7 @@ import {
   type AppRoleKey,
 } from '../model/permissions'
 import type { User as UserType } from '../model/types'
-import { getCurrentAppUser } from './current-user.server'
+import { getSessionIdentity, getCurrentAppUser } from './current-user.server'
 
 const ADMIN_FALLBACK_IDENTIFIERS = ['edd_admin', 'edd_remonts']
 
@@ -452,16 +452,9 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
 // ---------------------------------------------------------------------------
 
 export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
-  .validator(
-    z.object({
-      provider: z.enum(['better-auth', 'clerk']),
-      providerUserId: z.string(),
-      name: z.string(),
-      email: z.string().email(),
-      avatar: z.string().nullable().optional(),
-    }),
-  )
-  .handler(async ({ data }): Promise<UserType> => {
+  .validator(z.object({ name: z.string(), avatar: z.string().nullable().optional() }))
+  .handler(async ({ data: profile }): Promise<UserType> => {
+    const data = { ...profile, ...(await getSessionIdentity()) }
     const db = await loadDb()
 
     // Try to find existing user by authUserId
