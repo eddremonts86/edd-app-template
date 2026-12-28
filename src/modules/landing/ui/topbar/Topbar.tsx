@@ -2,7 +2,7 @@
 
 import { Link } from '@tanstack/react-router'
 import { LazyMotion, domAnimation, m } from 'framer-motion'
-import { Rocket, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { memo, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -24,6 +24,7 @@ import { NavLink } from './NavLink'
 import type { NavItem } from './types'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@/shared/lib/utils'
+import { AppLogo } from '@/shared/ui/brand/AppLogo'
 
 export const Topbar = memo(function Topbar() {
   const { t } = useTranslation()
@@ -59,11 +60,8 @@ export const Topbar = memo(function Topbar() {
               className="flex items-center gap-2"
               onClick={(e) => handleScroll(e, 'home')}
             >
-              <m.div
-                whileHover={{ rotate: 20, scale: 1.1 }}
-                className="p-1.5 rounded-lg bg-primary/15 text-primary"
-              >
-                <Rocket className="w-6 h-6" />
+              <m.div whileHover={{ rotate: 20, scale: 1.1 }} className="text-foreground">
+                <AppLogo className="size-7" />
               </m.div>
               <span className="text-xl font-bold tracking-tight text-primary">
                 {t('app.brand')}
@@ -87,7 +85,7 @@ export const Topbar = memo(function Topbar() {
                   <div className="flex flex-col h-full">
                     <SheetHeader className="px-6 py-6">
                       <SheetTitle className="flex items-center gap-2">
-                        <Rocket className="w-6 h-6 text-primary" />
+                        <AppLogo />
                         <span>{t('app.brand')}</span>
                       </SheetTitle>
                     </SheetHeader>
