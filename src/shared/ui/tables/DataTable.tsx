@@ -1,34 +1,21 @@
 import {
-  type Cell,
-  type ColumnDef,
-  type ColumnFiltersState,
-  type GroupingState,
-  type PaginationState,
+  type ColumnVisibilityState,
+  type Row,
+  type RowData,
   type RowSelectionState,
-  type SortingState,
-  type VisibilityState,
   flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getGroupedRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
 } from '@tanstack/react-table'
-import { useDebounce } from '@uidotdev/usehooks'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   ChevronsUpDown,
   Download,
-  Layers3,
+  Loader2,
   Search,
   SlidersHorizontal,
+  X,
 } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,11 +25,8 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -60,655 +44,516 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
+import {
+  SEARCH_MODES,
+  type SearchMode,
+  formatCount,
+  isSearchTimeout,
+} from '@/shared/lib/table/query'
 import { cn } from '@/shared/lib/utils'
+import { SLOW_AFTER_MS, VIRTUAL_OVERSCAN, VIRTUAL_ROW_HEIGHT } from './constants'
+import { downloadCsv, downloadUrl, toCsvCell } from './csv'
+import { type DataColumnDef, dataTableFeatures } from './features'
+import { TableEmptyState, TableErrorState, TableSkeleton } from './TableListStates'
+import type { TableData } from './useTableData'
 
-export interface DataTableFilterConfig {
-  columnId: string
+export interface DataTableFilter {
+  id: string
   label: string
-  type?: 'text' | 'select'
-  placeholder?: string
-  options?: Array<{ label: string; value: string }>
+  options: Array<{ label: string; value: string }>
 }
 
-export interface DataTableBulkAction<TData> {
-  label: string
-  onClick: (rows: TData[]) => void
-  variant?: React.ComponentProps<typeof Button>['variant']
-}
-
-interface UnifiedDataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
-  filterColumn?: string
-  filters?: DataTableFilterConfig[]
-  bulkActions?: DataTableBulkAction<TData>[]
-  children?: React.ReactNode
+interface DataTableProps<TData extends RowData> {
+  /** State and rows, from `useTableData` */
+  table: TableData<TData>
+  columns: DataColumnDef<TData>[]
+  filters?: DataTableFilter[]
+  exportFileName: string
+  /** Detail shown under a row when it is clicked. Return null for rows without one. */
+  renderExpanded?: (row: TData) => React.ReactNode
+  /** Sizing of the scrolling area; the default caps it at most of the viewport. */
   className?: string
-  fullHeight?: boolean
-  enableSelection?: boolean
-  enableGrouping?: boolean
-  groupableColumns?: string[]
-  enablePagination?: boolean
-  pageSizeOptions?: number[]
-  initialPageSize?: number
-  enableExport?: boolean
-  exportFileName?: string
-  onExport?: (rows: TData[]) => void
-  enableColumnVisibility?: boolean
-  emptyStateLabel?: string
+  /** In narrower containers the table scrolls sideways instead of squeezing its columns. */
+  minWidth?: number
 }
 
-interface LegacyDataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
-  filterColumn?: string
-  children?: React.ReactNode
-  className?: string
-  fullHeight?: boolean
-}
+type Features = typeof dataTableFeatures
+type Item<TData extends RowData> = { row: Row<Features, TData>; detail?: React.ReactNode }
 
-function toHeaderLabel(header: unknown, fallback: string) {
-  if (typeof header === 'string') return header
-  return fallback
-}
+const SELECT_COLUMN = '__select'
+const EMPTY_FILTERS: DataTableFilter[] = []
+const toolbarButton =
+  'h-11 px-4 gap-2 border-dashed border-border/60 hover:border-primary/30 rounded-2xl'
+const headCell =
+  'h-12 text-xs font-bold uppercase tracking-wider text-muted-foreground px-4 border-b border-border/40'
+const bodyCell = 'h-16 py-3 px-4 text-sm border-b border-border/40 align-middle overflow-hidden'
 
-function normalizeCellValue(value: unknown) {
-  if (value === null || value === undefined) return ''
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-    return String(value)
-  }
-  if (value instanceof Date) return value.toISOString()
-  return JSON.stringify(value)
-}
+const columnKey = <TData extends RowData>(column: DataColumnDef<TData>) =>
+  String(column.id ?? (column as { accessorKey?: string }).accessorKey)
 
-function escapeCsv(value: string) {
-  return `"${value.replaceAll('"', '""')}"`
-}
-
-function downloadCsv(fileName: string, csvContent: string) {
-  if (typeof window === 'undefined') return
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName.endsWith('.csv') ? fileName : `${fileName}.csv`
-  document.body.append(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
-
-const EMPTY_GROUPING: GroupingState = []
-const EMPTY_FILTERS: DataTableFilterConfig[] = []
-const EMPTY_BULK_ACTIONS: never[] = []
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.memo loses generic type parameter
-const RowCell = React.memo(function RowCell({ cell }: { cell: Cell<any, unknown> }) {
-  if (cell.getIsGrouped()) {
-    return (
-      <Button
-        variant="ghost"
-        className="h-auto p-0 font-medium"
-        onClick={cell.row.getToggleExpandedHandler()}
-      >
-        {cell.row.getIsExpanded() ? (
-          <ChevronDown className="mr-2 h-4 w-4" />
-        ) : (
-          <ChevronRight className="mr-2 h-4 w-4" />
-        )}
-        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-        <span className="ml-2 text-xs text-muted-foreground">({cell.row.subRows.length})</span>
-      </Button>
-    )
-  }
-  if (cell.getIsAggregated()) {
-    return flexRender(
-      cell.column.columnDef.aggregatedCell ?? cell.column.columnDef.cell,
-      cell.getContext(),
-    )
-  }
-  if (cell.getIsPlaceholder()) return null
-  return flexRender(cell.column.columnDef.cell, cell.getContext())
-})
-
-export function UnifiedDataTable<TData, TValue>({
-  columns,
-  data,
-  filterColumn,
-  filters = EMPTY_FILTERS,
-  bulkActions = EMPTY_BULK_ACTIONS,
-  children,
-  className,
-  fullHeight,
-  enableSelection = true,
-  enableGrouping = true,
-  groupableColumns,
-  enablePagination = true,
-  pageSizeOptions = [10, 20, 50],
-  initialPageSize = 10,
-  enableExport = true,
-  exportFileName = 'data-table-export.csv',
-  onExport,
-  enableColumnVisibility = true,
-  emptyStateLabel = 'No se encontraron resultados',
-}: UnifiedDataTableProps<TData, TValue>) {
-  const { t } = useTranslation()
-  const isMobile = useIsMobile()
-  const [sorting, setSorting] = React.useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
-  const [grouping, setGrouping] = React.useState<GroupingState>([])
-  const [pagination, setPagination] = React.useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: initialPageSize,
-  })
-  const [globalFilter, setGlobalFilter] = React.useState('')
-  const [showAdvancedFilters, setShowAdvancedFilters] = React.useState(false)
-
-  const selectionColumn = React.useMemo<ColumnDef<TData, TValue> | null>(() => {
-    if (!enableSelection) return null
-    return {
-      id: '__select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label={t('dataTable.selectAllRows', 'Select all rows')}
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label={t('dataTable.selectRow', 'Select row')}
-        />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 40,
+/** True once `active` has stayed true for `ms`. */
+function useLasting(active: boolean, ms: number) {
+  const [lasted, setLasted] = React.useState(false)
+  React.useEffect(() => {
+    if (!active) return
+    const timer = setTimeout(() => setLasted(true), ms)
+    return () => {
+      clearTimeout(timer)
+      setLasted(false)
     }
-  }, [enableSelection])
+  }, [active, ms])
+  return active && lasted
+}
 
-  const mergedColumns = React.useMemo(
-    () => (selectionColumn ? [selectionColumn, ...columns] : columns),
-    [columns, selectionColumn],
+/**
+ * The one table of the app: search, filters, sorting, selection, column visibility, CSV export,
+ * infinite, virtualised scrolling. Cards on small screens.
+ */
+export function DataTable<TData extends RowData>({
+  table: data,
+  columns,
+  filters = EMPTY_FILTERS,
+  exportFileName,
+  renderExpanded,
+  className = 'max-h-[65vh]',
+  minWidth = 640,
+}: DataTableProps<TData>) {
+  const { t, i18n } = useTranslation()
+  const isMobile = useIsMobile()
+  const scrollRef = React.useRef<HTMLDivElement>(null)
+  const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>({})
+  const [expanded, setExpanded] = React.useState<string | null>(null)
+  // Selection belongs to the rows on screen: a new search, filter or order starts it again.
+  const [selectionState, setSelectionState] = React.useState<{
+    queryId: string
+    value: RowSelectionState
+  }>({ queryId: data.queryId, value: {} })
+  const rowSelection = selectionState.queryId === data.queryId ? selectionState.value : {}
+
+  const allColumns = React.useMemo<DataColumnDef<TData>[]>(
+    () => [
+      {
+        id: SELECT_COLUMN,
+        className: 'w-12',
+        enableHiding: false,
+        header: ({ table }) => (
+          <Checkbox
+            checked={
+              table.getIsAllRowsSelected() || (table.getIsSomeRowsSelected() && 'indeterminate')
+            }
+            onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
+            aria-label={t('dataTable.selectAllRows')}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={t('dataTable.selectRow')}
+          />
+        ),
+      },
+      ...columns,
+    ],
+    [columns, t],
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data,
-    columns: mergedColumns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getGroupedRowModel: getGroupedRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    onGroupingChange: setGrouping,
-    onPaginationChange: setPagination,
+  const table = useTable({
+    features: dataTableFeatures,
+    data: data.rows,
+    columns: allColumns,
+    getRowId: (row) => String((row as { id: string }).id),
+    state: { columnVisibility, rowSelection },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    enableRowSelection: enableSelection,
-    autoResetPageIndex: false,
-    state: {
-      sorting,
-      columnFilters,
-      globalFilter,
-      columnVisibility,
-      rowSelection,
-      grouping: enableGrouping ? grouping : EMPTY_GROUPING,
-      pagination,
-    },
+    onRowSelectionChange: (updater) =>
+      setSelectionState({
+        queryId: data.queryId,
+        value: typeof updater === 'function' ? updater(rowSelection) : updater,
+      }),
   })
 
-  const [searchValue, setSearchValue] = React.useState(
-    (filterColumn ? (table.getColumn(filterColumn)?.getFilterValue() as string) : globalFilter) ??
-      '',
-  )
-  const debouncedSearchValue = useDebounce(searchValue, 300)
-  const hideableColumns = table
-    .getAllLeafColumns()
-    .filter((column) => enableColumnVisibility && column.getCanHide())
-  const allGroupableColumns = table
-    .getAllLeafColumns()
-    .filter(
-      (column) =>
-        column.id !== '__select' &&
-        (groupableColumns ? groupableColumns.includes(column.id) : column.getCanGroup()),
-    )
-  const selectedRows = table.getSelectedRowModel().rows.map((row) => row.original)
-  const hasFilterControls = Boolean(filterColumn) || filters.length > 0
-  const showToolbar =
-    hasFilterControls ||
-    hideableColumns.length > 0 ||
-    enableExport ||
-    (enableGrouping && allGroupableColumns.length > 0)
+  const rows = table.getRowModel().rows
+  const items: Item<TData>[] = []
+  for (const row of rows) {
+    items.push({ row })
+    const detail = expanded === row.id && renderExpanded ? renderExpanded(row.original) : null
+    if (detail) items.push({ row, detail })
+  }
+
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => VIRTUAL_ROW_HEIGHT,
+    overscan: VIRTUAL_OVERSCAN,
+  })
+  const virtualItems = virtualizer.getVirtualItems()
+  const lastIndex = virtualItems[virtualItems.length - 1]?.index ?? -1
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, queryId } = data
+  React.useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage || lastIndex < items.length - 1) return
+    // Deferred: while the previous page is still settling, the library ignores the request and
+    // nothing would ask again.
+    const timer = setTimeout(fetchNextPage)
+    return () => clearTimeout(timer)
+  }, [lastIndex, items.length, hasNextPage, isFetchingNextPage, fetchNextPage])
 
   React.useEffect(() => {
-    if (filterColumn) {
-      table.getColumn(filterColumn)?.setFilterValue(debouncedSearchValue)
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [queryId])
+
+  const byKey = new Map(columns.map((column) => [columnKey(column), column]))
+  const label = (id: string) => {
+    const header = byKey.get(id)?.header
+    return typeof header === 'string' ? header : id
+  }
+  const hideable = table.getAllLeafColumns().filter((c) => byKey.has(c.id) && c.getCanHide())
+  const selected = table.getSelectedRowModel().rows
+
+  const handleExport = () => {
+    const exportable = table.getVisibleLeafColumns().filter((c) => c.accessorFn)
+    // Every match of a server-paged table can be millions of rows: the server streams that file
+    // and the browser writes it to disk, so it never has to fit in this page.
+    if (!selected.length && data.exportUrl) {
+      downloadUrl(data.exportUrl(exportable.map((c) => ({ id: c.id, label: label(c.id) }))))
       return
     }
-    setGlobalFilter(debouncedSearchValue)
-  }, [debouncedSearchValue, filterColumn, setGlobalFilter, table])
+    const exported = selected.length ? selected.map((row) => row.original) : data.getAllRows()
+    downloadCsv(exportFileName, [
+      exportable.map((c) => toCsvCell(label(c.id))),
+      ...exported.map((row, index) => exportable.map((c) => toCsvCell(c.accessorFn?.(row, index)))),
+    ])
+  }
 
-  const handleExport = React.useCallback(() => {
-    const rows =
-      selectedRows.length > 0
-        ? selectedRows
-        : table.getFilteredRowModel().rows.map((row) => row.original)
+  const toggleExpanded = (id: string) => {
+    if (renderExpanded) setExpanded((current) => (current === id ? null : id))
+  }
 
-    if (onExport) {
-      onExport(rows)
-      return
-    }
-
-    const exportColumns = table
-      .getAllLeafColumns()
-      .filter((column) => column.id !== '__select' && column.getIsVisible())
-    const headers = exportColumns.map((column) =>
-      escapeCsv(toHeaderLabel(column.columnDef.header, column.id)),
-    )
-    const body = rows.map((row) => {
-      const rowModel = table.getCoreRowModel().rows.find((current) => current.original === row)
-      const values = exportColumns.map((column) => {
-        const value = rowModel
-          ? rowModel.getValue(column.id)
-          : (row as Record<string, unknown>)[column.id]
-        return escapeCsv(normalizeCellValue(value))
-      })
-      return values.join(',')
-    })
-
-    downloadCsv(exportFileName, [headers.join(','), ...body].join('\n'))
-  }, [exportFileName, onExport, selectedRows, table])
-
-  const rowModel = enablePagination ? table.getRowModel() : table.getPrePaginationRowModel()
-  const canPaginate =
-    enablePagination && table.getFilteredRowModel().rows.length > pagination.pageSize
-
-  return (
-    <FieldGroup
-      className={cn(
-        'w-full space-y-6',
-        fullHeight && 'h-full min-h-0 flex flex-col gap-6 space-y-0',
-      )}
-    >
-      {selectedRows.length > 0 && bulkActions.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/40 bg-secondary/20 p-3">
-          <span className="text-sm font-medium">
-            {selectedRows.length} {t('dataTable.selected', 'selected')}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {bulkActions.map((action) => (
-              <Button
-                key={action.label}
-                size="sm"
-                variant={action.variant ?? 'secondary'}
-                onClick={() => action.onClick(selectedRows)}
-              >
-                {action.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {showToolbar && (
-        <div className="flex flex-col gap-4 shrink-0">
-          <div className="flex flex-wrap items-center gap-3">
-            {hasFilterControls && (
-              <div className="relative flex-1 min-w-0 md:max-w-sm group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                <Input
-                  placeholder={
-                    filterColumn
-                      ? t('dataTable.searchByColumn', 'Search by {{column}}...', {
-                          column: filterColumn,
-                        })
-                      : t('dataTable.searchAll', 'Search in all columns...')
-                  }
-                  value={searchValue}
-                  onChange={(event) => setSearchValue(event.target.value)}
-                  className="pl-10 h-11 bg-secondary/20 border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/5 rounded-2xl transition-all"
-                />
-              </div>
-            )}
-            {filters.length > 0 && (
-              <Button
-                variant="outline"
-                className="h-11 rounded-2xl border-dashed border-border/60"
-                onClick={() => setShowAdvancedFilters((current) => !current)}
-              >
-                <SlidersHorizontal className="mr-2 h-4 w-4" />
-                {t('dataTable.advancedFilters', 'Advanced filters')}
-              </Button>
-            )}
-            {enableGrouping && allGroupableColumns.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="h-11 px-4 gap-2 border-dashed border-border/60 hover:border-primary/30 rounded-2xl"
-                  >
-                    <Layers3 className="w-4 h-4" />
-                    {t('dataTable.groupBy', 'Group by')}
-                    <ChevronDown className="w-4 h-4 opacity-50" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-56 p-2 rounded-2xl shadow-2xl backdrop-blur-xl border-border/40"
-                >
-                  <DropdownMenuLabel>{t('dataTable.groupBy', 'Group by')}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {allGroupableColumns.map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      checked={grouping.includes(column.id)}
-                      className="rounded-lg m-1"
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          setGrouping((current) => [...current, column.id])
-                          return
-                        }
-                        setGrouping((current) => current.filter((item) => item !== column.id))
-                      }}
-                    >
-                      {toHeaderLabel(column.columnDef.header, column.id)}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {hideableColumns.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="h-11 px-4 gap-2 border-dashed border-border/60 hover:border-primary/30 rounded-2xl"
-                  >
-                    <SlidersHorizontal className="w-4 h-4" />
-                    {t('dataTable.columns')}
-                    <ChevronDown className="w-4 h-4 opacity-50" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-48 p-2 rounded-2xl shadow-2xl backdrop-blur-xl border-border/40"
-                >
-                  {hideableColumns.map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize rounded-lg m-1"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                    >
-                      {column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {enableExport && (
-              <Button
-                variant="outline"
-                className="h-11 px-4 gap-2 border-dashed border-border/60 hover:border-primary/30 rounded-2xl"
-                onClick={handleExport}
-              >
-                <Download className="w-4 h-4" />
-                {t('dataTable.export', 'Export')}
-              </Button>
-            )}
-          </div>
-          {showAdvancedFilters && filters.length > 0 && (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {filters.map((filter) => {
-                const column = table.getColumn(filter.columnId)
-                if (!column) return null
-
-                if (filter.type === 'select') {
-                  return (
-                    <Select
-                      key={filter.columnId}
-                      value={(column.getFilterValue() as string) ?? 'all'}
-                      onValueChange={(value) => {
-                        if (value === 'all') {
-                          column.setFilterValue(undefined)
-                          return
-                        }
-                        column.setFilterValue(value)
-                      }}
-                    >
-                      <SelectTrigger className="h-11 rounded-2xl bg-secondary/20 border-transparent">
-                        <SelectValue placeholder={filter.label} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t('dataTable.all', 'All')}</SelectItem>
-                        {(filter.options ?? []).map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )
-                }
-
-                return (
-                  <Input
-                    key={filter.columnId}
-                    value={(column.getFilterValue() as string) ?? ''}
-                    onChange={(event) => column.setFilterValue(event.target.value)}
-                    placeholder={
-                      filter.placeholder ?? t('dataTable.filterBy', 'Filter by ') + filter.label
-                    }
-                    className="h-11 rounded-2xl bg-secondary/20 border-transparent"
-                  />
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div
-        className={cn(
-          'rounded-3xl border border-border/40 bg-card/30 backdrop-blur-sm overflow-hidden shadow-sm',
-          fullHeight && 'flex-1 min-h-0 flex flex-col',
-        )}
+  const headerContent = (column: DataColumnDef<TData> | undefined, content: React.ReactNode) => {
+    if (!column?.sortable) return content
+    const key = columnKey(column)
+    const active = data.sort.column === key
+    let Icon = ChevronsUpDown
+    if (active) Icon = data.sort.direction === 'asc' ? ChevronUp : ChevronDown
+    return (
+      // A plain button, so a sortable header looks exactly like the others.
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wider outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => data.toggleSort(key)}
       >
-        {isMobile ? (
-          <div
-            className={cn(
-              'space-y-3 overflow-y-auto p-4',
-              className,
-              fullHeight && 'flex-1 h-full',
-            )}
-          >
-            {rowModel.rows.map((row) => (
-              <div key={row.id} className="rounded-2xl border border-border/40 bg-card/80 p-4">
-                <div className="space-y-3">
-                  {row.getVisibleCells().map((cell) => (
+        {content}
+        <Icon className={cn('h-3.5 w-3.5 shrink-0', !active && 'opacity-50')} />
+      </button>
+    )
+  }
+
+  const ariaSort = (key: string) => {
+    if (data.sort.column !== key) return undefined
+    return data.sort.direction === 'asc' ? 'ascending' : 'descending'
+  }
+
+  const spacerTop = virtualItems[0]?.start ?? 0
+  const spacerBottom =
+    virtualizer.getTotalSize() - (virtualItems[virtualItems.length - 1]?.end ?? 0)
+  const colSpan = table.getVisibleLeafColumns().length
+
+  const timedOut = isSearchTimeout(data.error)
+  // Which searches are slow cannot always be told in advance: say so when one is taking long.
+  const searchingLong = useLasting(data.isSearching, SLOW_AFTER_MS)
+
+  let body: React.ReactNode
+  if (data.error && !data.rows.length) {
+    body = (
+      <TableErrorState
+        onRetry={data.retry}
+        descriptionKey={timedOut ? 'dataTable.search.timeout' : undefined}
+      />
+    )
+  } else if (data.isLoading) {
+    body = (
+      <div className="p-4">
+        <TableSkeleton rows={6} />
+      </div>
+    )
+  } else if (!rows.length) {
+    body = (
+      <div className="flex min-h-48 py-8">
+        <TableEmptyState isSearchActive={data.isFiltered} onClearSearch={data.clearFilters} />
+      </div>
+    )
+  } else if (isMobile) {
+    body = (
+      <div style={{ paddingTop: spacerTop, paddingBottom: spacerBottom }}>
+        {virtualItems.map(({ index }) => {
+          const { row, detail } = items[index]
+          return (
+            <div
+              key={detail ? `${row.id}:detail` : row.id}
+              data-index={index}
+              ref={virtualizer.measureElement}
+              className="px-4 pt-3"
+            >
+              <div
+                className="rounded-2xl border border-border/40 bg-card/80 p-4 space-y-3"
+                onClick={() => toggleExpanded(row.id)}
+              >
+                {detail ??
+                  row.getVisibleCells().map((cell) => (
                     <div key={cell.id} className="flex items-start justify-between gap-4">
                       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {toHeaderLabel(cell.column.columnDef.header, cell.column.id)}
+                        {byKey.has(cell.column.id) ? label(cell.column.id) : ''}
                       </span>
-                      <div className="text-right text-sm">
-                        <RowCell cell={cell} />
+                      <div className="min-w-0 text-right text-sm">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </div>
                     </div>
                   ))}
-                </div>
               </div>
-            ))}
-            {children}
-            {!rowModel.rows.length && (
-              <div className="h-32 flex flex-col items-center justify-center gap-2 text-muted-foreground rounded-2xl border border-border/40">
-                <div className="p-3 rounded-full bg-secondary/30">
-                  <Search className="w-6 h-6 opacity-20" />
-                </div>
-                <p className="font-medium">{emptyStateLabel}</p>
-              </div>
-            )}
-          </div>
-        ) : (
-          <Table
-            className="border-separate border-spacing-0"
-            containerClassName={cn('overflow-y-auto', className, fullHeight && 'flex-1 h-full')}
-          >
-            <TableHeader className="sticky top-0 z-20 bg-secondary/95 backdrop-blur-md shadow-sm">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="hover:bg-transparent border-none">
-                  {headerGroup.headers.map((header) => {
-                    const isSortable = header.column.getCanSort()
-                    const sorted = header.column.getIsSorted()
-                    return (
-                      <TableHead
-                        key={header.id}
-                        className="h-12 text-xs font-bold uppercase tracking-wider text-muted-foreground px-6 border-b border-border/40 sticky top-0 bg-inherit"
-                      >
-                        {header.isPlaceholder ? null : isSortable ? (
-                          <Button
-                            variant="ghost"
-                            className="h-auto p-0 font-inherit text-inherit hover:bg-transparent"
-                            onClick={header.column.getToggleSortingHandler()}
-                          >
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                            {sorted === 'asc' ? (
-                              <ChevronUp className="ml-1 h-3.5 w-3.5" />
-                            ) : sorted === 'desc' ? (
-                              <ChevronDown className="ml-1 h-3.5 w-3.5" />
-                            ) : (
-                              <ChevronsUpDown className="ml-1 h-3.5 w-3.5 opacity-50" />
-                            )}
-                          </Button>
-                        ) : (
-                          flexRender(header.column.columnDef.header, header.getContext())
-                        )}
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {rowModel.rows.map((row) => (
+            </div>
+          )
+        })}
+      </div>
+    )
+  } else {
+    body = (
+      <Table
+        className="table-fixed border-separate border-spacing-0"
+        style={{ minWidth }}
+        containerClassName="overflow-visible"
+      >
+        <TableHeader className="sticky top-0 z-20 bg-secondary/95 backdrop-blur-md shadow-sm">
+          {table.getHeaderGroups().map((group) => (
+            <TableRow key={group.id} className="hover:bg-transparent border-none">
+              {group.headers.map((header) => {
+                const column = byKey.get(header.column.id)
+                return (
+                  <TableHead
+                    key={header.id}
+                    aria-sort={ariaSort(header.column.id)}
+                    className={cn(headCell, column?.className, !column && 'w-12')}
+                  >
+                    {headerContent(
+                      column,
+                      flexRender(header.column.columnDef.header, header.getContext()),
+                    )}
+                  </TableHead>
+                )
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {spacerTop > 0 && (
+            <tr>
+              <td colSpan={colSpan} style={{ height: spacerTop }} />
+            </tr>
+          )}
+          {virtualItems.map(({ index }) => {
+            const { row, detail } = items[index]
+            if (detail) {
+              return (
                 <TableRow
-                  key={row.id}
-                  className="group hover:bg-secondary/10 transition-colors duration-200 cursor-default"
+                  key={`${row.id}:detail`}
+                  data-index={index}
+                  ref={virtualizer.measureElement}
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className="py-4 px-6 text-sm border-b border-border/40 align-top"
-                    >
-                      <RowCell cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-              {children}
-              {!rowModel.rows.length && (
-                <TableRow>
-                  <TableCell colSpan={mergedColumns.length} className="h-32 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                      <div className="p-3 rounded-full bg-secondary/30">
-                        <Search className="w-6 h-6 opacity-20" />
-                      </div>
-                      <p className="font-medium">{emptyStateLabel}</p>
-                    </div>
+                  <TableCell colSpan={colSpan} className="bg-muted/40 whitespace-normal">
+                    {detail}
                   </TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        )}
-      </div>
-      {canPaginate && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border/40 bg-card/30 p-3 md:flex-row md:items-center md:justify-between">
-          <div className="text-sm text-muted-foreground">
-            Mostrando {table.getRowModel().rows.length} de {table.getFilteredRowModel().rows.length}
-          </div>
-          <div className="flex items-center gap-2">
-            <Select
-              value={String(pagination.pageSize)}
-              onValueChange={(value) => table.setPageSize(Number(value))}
-            >
-              <SelectTrigger className="h-9 w-[120px] rounded-xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {pageSizeOptions.map((option) => (
-                  <SelectItem key={option} value={String(option)}>
-                    {option} por página
-                  </SelectItem>
+              )
+            }
+            return (
+              <TableRow
+                key={row.id}
+                data-index={index}
+                ref={virtualizer.measureElement}
+                data-state={row.getIsSelected() ? 'selected' : undefined}
+                className={cn(
+                  'hover:bg-secondary/10 transition-colors duration-200',
+                  renderExpanded && 'cursor-pointer',
+                )}
+                onClick={() => toggleExpanded(row.id)}
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    key={cell.id}
+                    className={cn(bodyCell, byKey.get(cell.column.id)?.className)}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
                 ))}
-              </SelectContent>
-            </Select>
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-9 w-9"
-              aria-label={t('common.previous')}
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
+              </TableRow>
+            )
+          })}
+          {spacerBottom > 0 && (
+            <tr>
+              <td colSpan={colSpan} style={{ height: spacerBottom }} />
+            </tr>
+          )}
+        </TableBody>
+      </Table>
+    )
+  }
+
+  return (
+    <div className="flex w-full min-h-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="relative flex-1 min-w-36 md:max-w-sm group">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+          <Input
+            type="search"
+            aria-label={t('common.search')}
+            placeholder={t('common.search')}
+            value={data.search}
+            onChange={(event) => data.setSearch(event.target.value)}
+            className="pl-10 pr-10 h-11 bg-secondary/20 border-transparent focus:border-primary/30 focus:ring-4 focus:ring-primary/5 rounded-2xl transition-all [&::-webkit-search-cancel-button]:hidden"
+          />
+          {data.search && (
+            <button
+              type="button"
+              onClick={() => data.setSearch('')}
+              title={t('common.clearSearch')}
+              aria-label={t('common.clearSearch')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="min-w-20 text-center text-sm font-medium">
-              {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
-            </span>
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-9 w-9"
-              aria-label={t('common.next')}
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <Select
+          value={data.searchMode}
+          onValueChange={(value) => data.setSearchMode(value as SearchMode)}
+        >
+          <SelectTrigger
+            aria-label={t('dataTable.search.mode')}
+            className="h-11 w-auto rounded-2xl bg-secondary/20 border-transparent"
+          >
+            <SelectValue>{t(`dataTable.search.${data.searchMode}`)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {SEARCH_MODES.map((mode) => (
+              <SelectItem key={mode} value={mode} textValue={t(`dataTable.search.${mode}`)}>
+                <span className="flex flex-col items-start">
+                  <span>{t(`dataTable.search.${mode}`)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t(`dataTable.search.${mode}Hint`)}
+                  </span>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {filters.map((filter) => (
+          <Select
+            key={filter.id}
+            value={data.filters[filter.id] ?? 'all'}
+            onValueChange={(value) =>
+              data.setFilter(filter.id, value === 'all' ? undefined : value)
+            }
+          >
+            <SelectTrigger
+              aria-label={filter.label}
+              className="h-11 w-auto rounded-2xl bg-secondary/20 border-transparent"
             >
-              <ChevronRight className="h-4 w-4" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {filter.label}: {t('dataTable.all')}
+              </SelectItem>
+              {filter.options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {filter.label}: {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" className={toolbarButton}>
+              <SlidersHorizontal className="w-4 h-4" />
+              {t('dataTable.columns')}
+              <ChevronDown className="w-4 h-4 opacity-50" />
             </Button>
-          </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl">
+            {hideable.map((column) => (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                className="rounded-lg m-1"
+                checked={column.getIsVisible()}
+                onCheckedChange={(value) => column.toggleVisibility(!!value)}
+              >
+                {label(column.id)}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button
+          type="button"
+          variant="outline"
+          className={toolbarButton}
+          onClick={handleExport}
+          disabled={!rows.length}
+        >
+          <Download className="w-4 h-4" />
+          {t('dataTable.export')}
+        </Button>
+        <div
+          className="ml-auto text-sm text-muted-foreground tabular-nums"
+          data-testid="table-count"
+          role="status"
+        >
+          {selected.length > 0 && `${selected.length} ${t('dataTable.selected')} · `}
+          {data.rows.length} / {formatCount(data.total, i18n.language)}
+        </div>
+      </div>
+
+      {(data.isSlowSearch || searchingLong) && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center gap-2 text-sm text-amber-600 dark:text-amber-400"
+        >
+          {data.isSearching && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
+          {t(data.isSlowSearch ? 'dataTable.search.slow' : 'dataTable.search.running')}
         </div>
       )}
-    </FieldGroup>
-  )
-}
 
-export function DataTable<TData, TValue>({
-  columns,
-  data,
-  filterColumn,
-  children,
-  className,
-  fullHeight,
-}: LegacyDataTableProps<TData, TValue>) {
-  return (
-    <UnifiedDataTable
-      columns={columns}
-      data={data}
-      filterColumn={filterColumn}
-      className={className}
-      fullHeight={fullHeight}
-      enableSelection={false}
-      enableGrouping={false}
-      enablePagination={false}
-      enableExport={false}
-      enableColumnVisibility
-      filters={[]}
-      bulkActions={[]}
-    >
-      {children}
-    </UnifiedDataTable>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border/40 bg-card/30 backdrop-blur-sm shadow-sm">
+        <div
+          ref={scrollRef}
+          data-testid="table-scroll"
+          className={cn('min-h-0 overflow-auto', className)}
+        >
+          {body}
+        </div>
+        {isFetchingNextPage && (
+          <div className="flex shrink-0 justify-center gap-2 border-t border-border/40 py-3 text-sm text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+            {t('common.loadingMore')}
+          </div>
+        )}
+        {data.isCapped && (
+          <div className="shrink-0 border-t border-border/40 py-3 px-4 text-center text-sm text-muted-foreground">
+            {t('dataTable.capped', { count: data.rows.length })}
+          </div>
+        )}
+        {Boolean(data.error) && data.rows.length > 0 && (
+          <div
+            role="alert"
+            className="flex shrink-0 items-center justify-center gap-3 border-t border-border/40 py-2 text-sm text-destructive"
+          >
+            {t(timedOut ? 'dataTable.search.timeout' : 'common.error.description')}
+            <Button type="button" variant="outline" size="sm" onClick={data.retry}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

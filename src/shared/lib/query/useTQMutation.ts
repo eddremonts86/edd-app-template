@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from '@/shared/lib/toast'
+import { invalidateAfterWrite } from './invalidateAfterWrite'
 import type { TQMutationOptions } from './types'
 
 /**
@@ -59,7 +60,7 @@ export function useTQMutation<
       // Invalidate related queries
       if (invalidateKeys?.length) {
         for (const key of invalidateKeys) {
-          queryClient.invalidateQueries({ queryKey: key })
+          void invalidateAfterWrite(queryClient, key)
         }
       }
 

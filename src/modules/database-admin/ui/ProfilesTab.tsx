@@ -1,41 +1,35 @@
 import {
   IconCheck,
   IconCircleDashedCheck,
-  IconDots,
   IconEdit,
   IconPlus,
   IconPlugConnected,
   IconTrash,
 } from '@tabler/icons-react'
+import { useLiveQuery } from '@tanstack/react-db'
+import { useQueryClient } from '@tanstack/react-query'
+import { ClientOnly } from '@tanstack/react-router'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Sheet } from '@/components/ui/sheet'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { toast } from '@/shared/lib/toast'
+import {
+  type DataColumnDef,
+  DataTable,
+  RowActions,
+  TablePage,
+  TableSkeleton,
+  useTableData,
+} from '@/shared/ui/tables'
 import {
   useActivateDbProfile,
   useDbAdminStatus,
-  useDbProfiles,
-  useDeleteDbProfile,
   useTestDbConnection,
 } from '../api/db-admin.queries'
+import { type ProfileRow, profilesCollection } from '../api/db-admin.tables'
 import type { DbProfile } from '../model/profile'
 import { ProfileFormSheet } from './ProfileFormSheet'
 
@@ -57,14 +51,149 @@ function renderTestResult(profile: DbProfile, label: string) {
   return <span className="text-muted-foreground">{label}</span>
 }
 
+type TableHeading = Pick<
+  React.ComponentProps<typeof TablePage>,
+  'title' | 'description' | 'actions'
+>
+
+const SEARCH_FIELDS = ['label', 'name', 'target']
+const DEFAULT_SORT = { column: 'label', direction: 'asc' } as const
+
+function ProfilesTable({
+  activeId,
+  encryptionAvailable,
+  onActivate,
+  onTest,
+  onEdit,
+  onDelete,
+  header,
+}: Readonly<{
+  header: TableHeading
+  activeId: string | null
+  encryptionAvailable: boolean
+  onActivate: (profile: DbProfile) => void
+  onTest: (profile: DbProfile) => void
+  onEdit: (profile: DbProfile) => void
+  onDelete: (profile: DbProfile) => void
+}>) {
+  const { t } = useTranslation()
+  const collection = profilesCollection(useQueryClient())
+  const { data: profiles } = useLiveQuery((q) => q.from({ profile: collection }))
+  const table = useTableData<ProfileRow>({
+    collection,
+    searchFields: SEARCH_FIELDS,
+    defaultSort: DEFAULT_SORT,
+  })
+
+  const columns: DataColumnDef<ProfileRow>[] = React.useMemo(
+    () => [
+      {
+        accessorKey: 'label',
+        header: t('databaseAdmin.fields.label'),
+        sortable: true,
+        className: 'w-[22%]',
+        cell: ({ row }) => (
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="truncate font-medium">{row.original.label}</span>
+              {row.original.id === activeId ? (
+                <Badge variant="default" className="gap-1">
+                  <IconCircleDashedCheck className="h-3 w-3" />
+                  {t('databaseAdmin.status.active')}
+                </Badge>
+              ) : null}
+            </div>
+            <div className="truncate text-xs text-muted-foreground">{row.original.name}</div>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'target',
+        header: t('databaseAdmin.fields.target'),
+        sortable: true,
+        cell: ({ row }) => (
+          <span
+            title={row.original.target}
+            className="line-clamp-2 whitespace-normal break-all text-xs text-muted-foreground"
+          >
+            {row.original.target}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'lastTestedAt',
+        header: t('databaseAdmin.fields.lastTest'),
+        sortable: true,
+        className: 'w-44',
+        cell: ({ row }) => (
+          <div>
+            {renderTestResult(row.original, '—')}
+            {row.original.lastTestedAt ? (
+              <div className="text-xs text-muted-foreground">
+                {new Date(row.original.lastTestedAt).toLocaleString()}
+              </div>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        id: 'actions',
+        header: () => <div className="text-right">{t('common.actions.label')}</div>,
+        className: 'w-48',
+        enableHiding: false,
+        cell: ({ row }) => {
+          const profile = row.original
+          const isActive = profile.id === activeId
+          return (
+            <RowActions
+              actions={[
+                {
+                  label: t('databaseAdmin.actions.test'),
+                  icon: IconPlugConnected,
+                  onClick: () => onTest(profile),
+                },
+                {
+                  label: t('databaseAdmin.actions.activate'),
+                  icon: IconCircleDashedCheck,
+                  disabled: isActive,
+                  onClick: () => onActivate(profile),
+                },
+                {
+                  label: t('common.edit'),
+                  icon: IconEdit,
+                  disabled: !encryptionAvailable,
+                  onClick: () => onEdit(profile),
+                },
+                {
+                  label: t('common.delete'),
+                  icon: IconTrash,
+                  destructive: true,
+                  disabled: isActive,
+                  onClick: () => onDelete(profile),
+                },
+              ]}
+            />
+          )
+        },
+      },
+    ],
+    [t, activeId, encryptionAvailable, onActivate, onTest, onEdit, onDelete],
+  )
+
+  return (
+    <TablePage {...header} count={profiles.length}>
+      <DataTable table={table} columns={columns} exportFileName="database-profiles.csv" />
+    </TablePage>
+  )
+}
+
 export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>) {
   const { t } = useTranslation()
-  const { data: profiles, isLoading } = useDbProfiles()
+  const queryClient = useQueryClient()
   const { data: status } = useDbAdminStatus()
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<DbProfile | null>(null)
 
-  const deleteMutation = useDeleteDbProfile()
   const activateMutation = useActivateDbProfile()
   const testMutation = useTestDbConnection()
 
@@ -76,7 +205,14 @@ export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>)
       ),
       action: {
         label: t('common.delete'),
-        onClick: () => deleteMutation.mutate(profile.id),
+        // Optimistic: the row goes now and comes back if the server refuses.
+        onClick: () =>
+          profilesCollection(queryClient)
+            .delete(profile.id)
+            .isPersisted.promise.then(() => toast.success(t('databaseAdmin.profiles.deleted')))
+            .catch((error: unknown) =>
+              toast.error(error instanceof Error ? error.message : t('common.unknownError')),
+            ),
       },
       duration: 10000,
     })
@@ -114,146 +250,51 @@ export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>)
   }
 
   const activeId = status?.activeProfileId ?? null
-  const hasProfiles = profiles && profiles.length > 0
 
-  let bodyRows: React.ReactNode
-  if (isLoading) {
-    bodyRows = (
-      <TableRow>
-        <TableCell colSpan={4} className="text-muted-foreground text-center py-6">
-          {t('common.loading')}
-        </TableCell>
-      </TableRow>
-    )
-  } else if (hasProfiles) {
-    bodyRows = profiles.map((profile) => {
-      const isActive = profile.id === activeId
-      return (
-        <TableRow key={profile.id}>
-          <TableCell>
-            <div className="flex items-center gap-2">
-              <span className="font-medium">{profile.label}</span>
-              {isActive ? (
-                <Badge variant="default" className="gap-1">
-                  <IconCircleDashedCheck className="h-3 w-3" />
-                  {t('databaseAdmin.status.active', 'Active')}
-                </Badge>
-              ) : null}
-            </div>
-            <div className="text-xs text-muted-foreground">{profile.name}</div>
-          </TableCell>
-          <TableCell className="text-sm text-muted-foreground max-w-48 truncate">
-            {profile.host
-              ? `${profile.host}:${profile.port ?? 5432}/${profile.database ?? ''}`
-              : (profile.connectionUrl ?? '—')}
-          </TableCell>
-          <TableCell className="text-sm">
-            {renderTestResult(profile, '—')}
-            {profile.lastTestedAt ? (
-              <div className="text-xs text-muted-foreground">
-                {new Date(profile.lastTestedAt).toLocaleString()}
-              </div>
-            ) : null}
-          </TableCell>
-          <TableCell>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t('common.openMenu')}
-                >
-                  <IconDots className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleTest(profile)}>
-                  <IconPlugConnected className="h-4 w-4 mr-2" />
-                  {t('databaseAdmin.actions.test', 'Test connection')}
-                </DropdownMenuItem>
-                {isActive ? null : (
-                  <DropdownMenuItem onClick={() => handleActivate(profile)}>
-                    <IconCircleDashedCheck className="h-4 w-4 mr-2" />
-                    {t('databaseAdmin.actions.activate', 'Activate')}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  onClick={() => setEditing(profile)}
-                  disabled={!encryptionAvailable}
-                >
-                  <IconEdit className="h-4 w-4 mr-2" />
-                  {t('common.edit')}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => handleDelete(profile)}
-                  className="text-destructive"
-                  disabled={isActive}
-                >
-                  <IconTrash className="h-4 w-4 mr-2" />
-                  {t('common.delete')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TableCell>
-        </TableRow>
-      )
-    })
-  } else {
-    bodyRows = (
-      <TableRow>
-        <TableCell colSpan={4} className="text-muted-foreground text-center py-6">
-          {t('databaseAdmin.profiles.empty', 'No profiles yet')}
-        </TableCell>
-      </TableRow>
-    )
+  const header: TableHeading = {
+    title: t('databaseAdmin.profiles.title', 'Connection profiles'),
+    description: t(
+      'databaseAdmin.profiles.subtitle',
+      'Define alternative databases. Activate one to hot-swap without restarting.',
+    ),
+    actions: (
+      <>
+        {activeId ? (
+          <Button variant="outline" onClick={() => handleActivate(null)}>
+            {t('databaseAdmin.actions.revertToEnv', 'Revert to .env')}
+          </Button>
+        ) : null}
+        <Button
+          onClick={() => setIsCreateOpen(true)}
+          disabled={!encryptionAvailable}
+          className="gap-2"
+        >
+          <IconPlus className="h-4 w-4" />
+          {t('databaseAdmin.actions.newProfile', 'New profile')}
+        </Button>
+      </>
+    ),
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {t('databaseAdmin.profiles.title', 'Connection profiles')}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'databaseAdmin.profiles.subtitle',
-              'Define alternative databases. Activate one to hot-swap without restarting.',
-            )}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {activeId ? (
-            <Button variant="outline" onClick={() => handleActivate(null)}>
-              {t('databaseAdmin.actions.revertToEnv', 'Revert to .env')}
-            </Button>
-          ) : null}
-          <Button
-            onClick={() => setIsCreateOpen(true)}
-            disabled={!encryptionAvailable}
-            className="gap-2"
-          >
-            <IconPlus className="h-4 w-4" />
-            {t('databaseAdmin.actions.newProfile', 'New profile')}
-          </Button>
-        </div>
-      </div>
-
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('databaseAdmin.fields.label', 'Label')}</TableHead>
-              <TableHead>{t('databaseAdmin.fields.target', 'Target')}</TableHead>
-              <TableHead>{t('databaseAdmin.fields.lastTest', 'Last test')}</TableHead>
-              <TableHead className="w-10" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>{bodyRows}</TableBody>
-        </Table>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ClientOnly
+        fallback={
+          <TablePage {...header}>
+            <TableSkeleton rows={4} />
+          </TablePage>
+        }
+      >
+        <ProfilesTable
+          header={header}
+          activeId={activeId}
+          encryptionAvailable={encryptionAvailable}
+          onActivate={handleActivate}
+          onTest={handleTest}
+          onEdit={setEditing}
+          onDelete={handleDelete}
+        />
+      </ClientOnly>
 
       <Sheet open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <CrudSheetContent className="bg-background/95 shadow-2xl backdrop-blur-xl sm:max-w-2xl">

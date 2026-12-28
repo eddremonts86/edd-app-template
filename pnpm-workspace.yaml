@@ -20,10 +20,19 @@ onlyBuiltDependencies:
   - sharp
   - unrs-resolver
 overrides:
-  # Same release as better-auth itself (pinned 1.7.25 for GHSA-965c-763c-88jm); without this the core
+  # Same release as better-auth itself (GHSA-965c-763c-88jm needs >= 1.7.25); without this the core
   # floats to the newest 1.7.x, which can be younger than the minimum release age.
-  '@better-auth/core': 1.7.25
+  '@better-auth/core': 1.7.31
   # Patched releases for advisories reached only transitively (fast-uri via @chroma-core/default-embed,
   # seroval via @clerk/tanstack-react-start's older TanStack Start); same major as before.
   fast-uri@3: ^3.1.9
   seroval: ^1.8.2
+  sharp: ^0.35.5
+  tar: ^8.1.10
+  minimatch@10: ^11.0.19
+  glob@13: ^14.0.6
+  postcss-selector-parser@6.0: ^6.1.6
+  '@esbuild-kit/core-utils>esbuild': ^0.28.2
+  # 3.7.2 again drops an earlier leading-* when a font size follows, which Tailwind v4 does not do;
+  # it changes line heights here (form labels grew from 14 to 20 px).
+  tailwind-merge: 3.7.1

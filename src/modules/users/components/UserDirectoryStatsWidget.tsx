@@ -10,10 +10,14 @@ import {
 } from '@/components/ui'
 import { WidgetRefreshButton, WidgetRefreshingIndicator } from '@/modules/core/widget'
 import { useUsers } from '@/modules/users'
+import { formatCount } from '@/shared/lib/table/query'
+import { useTableTotal } from '@/shared/ui/tables'
+import { usersSource } from '../api/users.table'
 
 export function UserDirectoryStatsWidget() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data: users = [], isLoading, isFetching, refetch } = useUsers(200)
+  const total = useTableTotal(usersSource)
 
   if (isLoading) {
     return (
@@ -29,13 +33,13 @@ export function UserDirectoryStatsWidget() {
     )
   }
 
-  const totalUsers = users.length
+  const totalUsers = formatCount(total.data?.totalCount ?? users.length, i18n.language)
   // Placeholder breakdown — extend in your app with real categories
   const recentUsers = users.filter(
     // eslint-disable-next-line react-hooks/purity -- time-bucketed filter; recomputes each render is fine
     (u) => Date.now() - new Date(u.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000,
   ).length
-  const topDepts: [string, number][] = [
+  const topDepts: [string, number | string][] = [
     [t('users.stats.total', 'Total Users'), totalUsers],
     [t('users.stats.recent', 'Joined This Week'), recentUsers],
   ]
@@ -58,6 +62,7 @@ export function UserDirectoryStatsWidget() {
           isRefreshing={isFetching}
           onRefresh={() => {
             void refetch()
+            void total.refetch()
           }}
           label={t('dashboard.actions.refreshUserStats', 'Refresh user stats')}
         />
@@ -69,7 +74,7 @@ export function UserDirectoryStatsWidget() {
               <IconUser className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <div className="text-3xl font-bold">{users.length}</div>
+              <div className="text-3xl font-bold">{totalUsers}</div>
               <div className="text-xs text-muted-foreground">
                 {t('dashboard.widgets.totalUsers', 'Total users')}
               </div>

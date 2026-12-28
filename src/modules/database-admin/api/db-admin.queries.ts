@@ -2,11 +2,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTQMutation, useTQuery } from '@/shared/lib/query'
 import {
   activateDbProfileFn,
-  deleteDbProfileFn,
   dryRunDbMigrationsFn,
   getDbAdminStatusFn,
-  getDbAuditLogFn,
-  listDbMigrationsFn,
   listDbProfilesFn,
   runDbMigrationsFn,
   saveDbProfileFn,
@@ -17,7 +14,6 @@ const QK = {
   status: ['database-admin', 'status'] as const,
   profiles: ['database-admin', 'profiles'] as const,
   audit: ['database-admin', 'audit'] as const,
-  migrations: (profileId: string | null) => ['database-admin', 'migrations', profileId] as const,
 }
 
 export function useDbAdminStatus() {
@@ -28,17 +24,6 @@ export function useDbProfiles() {
   return useTQuery(QK.profiles, () => listDbProfilesFn(), { cache: 'standard' })
 }
 
-export function useDbAuditLog() {
-  return useTQuery(QK.audit, () => getDbAuditLogFn(), { cache: 'realtime' })
-}
-
-export function useDbMigrations(profileId: string | null, enabled = true) {
-  return useTQuery(QK.migrations(profileId), () => listDbMigrationsFn({ data: { profileId } }), {
-    cache: 'realtime',
-    enabled,
-  })
-}
-
 export function useSaveDbProfile() {
   return useTQMutation(
     ['database-admin', 'save-profile'],
@@ -46,17 +31,6 @@ export function useSaveDbProfile() {
     {
       invalidateKeys: [QK.profiles, QK.status, QK.audit],
       successMessage: 'Profile saved',
-    },
-  )
-}
-
-export function useDeleteDbProfile() {
-  return useTQMutation(
-    ['database-admin', 'delete-profile'],
-    (id: string) => deleteDbProfileFn({ data: { id } }),
-    {
-      invalidateKeys: [QK.profiles, QK.status, QK.audit],
-      successMessage: 'Profile deleted',
     },
   )
 }

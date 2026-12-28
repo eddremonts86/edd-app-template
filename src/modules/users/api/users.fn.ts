@@ -1,11 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
+import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
+import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
   canDeleteUser,
@@ -106,69 +108,95 @@ async function setUserRole(
 }
 
 export interface UserListResponse {
-  data: UserType[]
+  data: Array<UserType & { _sort: Record<string, string> }>
+  /** Only with `withTotal`, and never above `COUNT_CAP + 1`. */
   totalCount: number
-  nextPage: number | null
 }
+
+export const userListSchema = tableQuerySchema.extend({
+  sort: z.enum(['name', 'roleKey', 'provider', 'createdAt']).default('createdAt'),
+  filters: z
+    .object({
+      roleKey: z.enum(['super_admin', 'admin', 'user']).optional(),
+      provider: z.enum(['local', 'clerk', 'better-auth']).optional(),
+    })
+    .default({}),
+  // Higher than a table page: `useUsers` loads the directory for lookups.
+  limit: z.number().int().min(0).max(1000).default(30),
+})
+
+export type UserListInput = z.input<typeof userListSchema>
 
 // ---------------------------------------------------------------------------
 // Get Users (paginated)
 // ---------------------------------------------------------------------------
 
+export type UserListQuery = z.output<typeof userListSchema>
+
+/** One page of the directory. Permission is the caller's business. */
+export async function listUsers(query: UserListQuery): Promise<UserListResponse> {
+  const db = await loadDb()
+  const { limit, after, search, filters, sort, direction, withTotal } = query
+
+  const keys = {
+    name: keyset(users.name, users.id),
+    roleKey: keyset(users.role, users.id),
+    provider: keyset(users.provider, users.id),
+    createdAt: keyset(users.createdAt, users.id, 'time'),
+  }
+
+  const conditions = []
+  if (search?.trim()) {
+    conditions.push(searchCondition([users.name, users.email], search.trim(), query.match))
+  }
+  if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
+  if (filters.provider) conditions.push(eq(users.provider, filters.provider))
+
+  const [rows, totalCount] = await Promise.all([
+    limit
+      ? db
+          .select({
+            user: users,
+            authRole: authUsers.role,
+            _sort: {
+              name: keys.name.key,
+              roleKey: keys.roleKey.key,
+              provider: keys.provider.key,
+              createdAt: keys.createdAt.key,
+            },
+          })
+          .from(users)
+          .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
+          .where(and(...conditions, keys[sort].after(after, direction)))
+          .orderBy(
+            ...keys[sort].orderBy(direction, query.match === 'exact' && Boolean(search?.trim())),
+          )
+          .limit(limit)
+      : [],
+    withTotal ? cappedCount(db, users, and(...conditions)) : 0,
+  ]).catch(rethrowTimeout)
+
+  const mapped = rows.map(({ user, authRole, _sort }) => ({
+    _sort,
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar,
+    authUserId: user.authUserId,
+    provider: toProvider(user.provider),
+    roleKey: resolveRoleKey(user.role, authRole, [user.name, user.email, user.authUserId]),
+    createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+  }))
+
+  return { data: mapped, totalCount }
+}
+
 export const getUsersFn = createServerFn({ method: 'GET' })
-  .validator(
-    z.object({
-      limit: z.number().default(10),
-      search: z.string().optional(),
-      pageParam: z.number().optional(),
-    }),
-  )
+  .validator(userListSchema)
   .handler(async ({ data, context }): Promise<UserListResponse> => {
     await requirePermission(context, 'users.read')
-    const db = await loadDb()
-    const { limit, search, pageParam = 1 } = data
-    const offset = (pageParam - 1) * limit
-
-    const conditions = []
-    if (search?.trim()) {
-      conditions.push(
-        or(ilike(users.name, `%${search.trim()}%`), ilike(users.email, `%${search.trim()}%`)),
-      )
-    }
-
-    const where = conditions.length > 0 ? conditions[0] : undefined
-
-    const [rows, [{ total }]] = await Promise.all([
-      db
-        .select({
-          user: users,
-          authRole: authUsers.role,
-        })
-        .from(users)
-        .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-        .where(where)
-        .orderBy(desc(users.createdAt))
-        .limit(limit)
-        .offset(offset),
-      db.select({ total: count() }).from(users).where(where),
-    ])
-
-    const totalCount = Number(total) || 0
-    const nextPage = offset + rows.length < totalCount ? pageParam + 1 : null
-
-    const mapped: UserType[] = rows.map(({ user, authRole }) => ({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      avatar: user.avatar,
-      authUserId: user.authUserId,
-      provider: toProvider(user.provider),
-      roleKey: resolveRoleKey(user.role, authRole, [user.name, user.email, user.authUserId]),
-      createdAt: user.createdAt.toISOString(),
-      updatedAt: user.updatedAt.toISOString(),
-    }))
-
-    return { data: mapped, totalCount, nextPage }
+    return listUsers(data)
   })
 
 // ---------------------------------------------------------------------------

@@ -363,6 +363,26 @@
         "noModels": "No models found",
         "modelsCount": "{{count}} models",
         "updateError": "Failed to update provider."
+      },
+      "statusTab": {
+        "title": "System Status & Priority",
+        "summary": "Current system status and intelligent fallback priority sequence.",
+        "active": "ACTIVE",
+        "testNow": "Test now",
+        "showDetails": "Show details",
+        "hideDetails": "Hide details",
+        "showEndpoints": "Show advanced endpoints",
+        "hideEndpoints": "Hide advanced endpoints",
+        "connectionHint": "Configure base endpoints, ports, time limit, and authentication keys.",
+        "parametersHint": "Fine-tune LLM response generation temperatures, tokens, and custom properties.",
+        "providers": {
+          "llamaCpp": "High-performance inference engine for running LLMs locally on standard hardware.",
+          "ollama": "Streamlined local LLM runner supporting Llama 3, Mistral, and other open-source models.",
+          "lmStudio": "User-friendly desktop application for discovering, downloading, and running local LLMs.",
+          "openai": "Industry-leading GPT-4 models providing state-of-the-art reasoning and generation.",
+          "anthropic": "Enterprise-grade Claude models focused on safety, reliability, and large context windows.",
+          "minimax": "Hosted multimodal models from MiniMax with OpenAI-compatible API and large context windows."
+        }
       }
     },
     "socialLinks": {
@@ -1362,20 +1382,28 @@
   },
   "dataTable": {
     "selected": "selected",
-    "searchByColumn": "Search by {{column}}...",
-    "searchAll": "Search in all columns...",
-    "advancedFilters": "Advanced filters",
-    "groupBy": "Group by",
     "export": "Export",
     "selectAllRows": "Select all rows",
     "selectRow": "Select row",
     "all": "All",
-    "filterBy": "Filter by ",
-    "columns": "Columns"
+    "columns": "Columns",
+    "capped": "Showing the first {{count}} rows. Search or filter to reach the rest.",
+    "search": {
+      "mode": "Search mode",
+      "auto": "Automatic",
+      "autoHint": "Contains; word start for 1-2 letters",
+      "wordStart": "Word start",
+      "wordStartHint": "Only where a word begins, also after @ . -",
+      "contains": "Contains",
+      "containsHint": "Slow with 1-2 letters on large tables",
+      "exact": "Exact",
+      "exactHint": "The whole field, any case",
+      "slow": "This search reads the whole table and can take several seconds. Type at least 3 letters or change the search mode.",
+      "timeout": "The search took too long and was stopped. Type more letters or use “Word start”.",
+      "running": "Still searching…"
+    }
   },
   "databaseAdmin": {
-    "title": "Database administration",
-    "subtitle": "Manage connection profiles, test connectivity, and run migrations. Only super_admin can access this surface.",
     "envProfile": ".env DATABASE_URL",
     "nav": {
       "title": "Database"
@@ -1397,7 +1425,8 @@
     "profiles": {
       "title": "Connection profiles",
       "subtitle": "Define alternative databases. Activate one to hot-swap without restarting.",
-      "empty": "No profiles yet"
+      "empty": "No profiles yet",
+      "deleted": "Profile deleted"
     },
     "fields": {
       "label": "Label",
@@ -1484,7 +1513,10 @@
       "provider": "Provider",
       "querySnippet": "Query Snippet",
       "timestamp": "Timestamp"
-    }
+    },
+    "title": "Language Enforcement Audit",
+    "description": "Monitor and control AI language compliance in real time.",
+    "forceLanguage": "Force language:"
   },
   "widgets": {
     "configure": "Widgets",

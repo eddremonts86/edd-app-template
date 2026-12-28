@@ -43,8 +43,34 @@ services:
 
   db:
     profiles: ['standalone', 'docker']
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: edd-app-template-db
+    # Sized for a developer machine. Durability settings stay at their defaults.
+    shm_size: 512mb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - wal_compression=lz4
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - log_min_duration_statement=500ms
+      - -c
+      - track_io_timing=on
     ports:
       - '5433:5432'
     environment:
@@ -52,10 +78,12 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: edd_app_template
     volumes:
-      # PG18+: mount at /var/lib/postgresql, not .../data — the image now keeps
-      # the cluster in a major-version subdirectory of this mount. A pre-18
-      # data dir mounted here makes the entrypoint refuse to start.
-      - ./.docker_data/postgres:/var/lib/postgresql
+      # PG18+: mount at /var/lib/postgresql, not .../data — the image keeps the
+      # cluster in a major-version subdirectory of this mount.
+      # A new directory per major version: data from 18 stays in
+      # ./.docker_data/postgres and is not converted. Dump it with 18 and restore
+      # here if you need it.
+      - ./.docker_data/postgres19:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 5s

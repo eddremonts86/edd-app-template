@@ -35,7 +35,7 @@ jobs:
       - name: Start Postgres
         run: >-
           docker run -d --name actives-postgres -p 5432:5432
-          -e POSTGRES_PASSWORD=postgres postgres:18-alpine
+          -e POSTGRES_PASSWORD=postgres postgres:19-alpine
 
       # No `version:` — the action reads `packageManager` from package.json.
       # Pinning both makes the action refuse to run on a mismatch, which is how

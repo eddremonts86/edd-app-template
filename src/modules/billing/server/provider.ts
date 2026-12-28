@@ -32,7 +32,7 @@ import { logger } from '@/shared/lib/observability'
  * This pin governs the requests we make; the endpoint's version governs what
  * Stripe sends. They drift silently. Change both.
  */
-const API_VERSION = '2026-08-26.dahlia'
+const API_VERSION = '2026-12-16.endive'
 
 let cached: Stripe | undefined
 let announced = false
@@ -53,7 +53,7 @@ export function resolveStripe(): Stripe | undefined {
     return undefined
   }
 
-  cached ??= new Stripe(key!, { apiVersion: API_VERSION as Stripe.LatestApiVersion })
+  cached ??= new Stripe(key!, { apiVersion: API_VERSION })
   return cached
 }
 

@@ -7,6 +7,7 @@ import {
   createJsonResponse,
   getErrorMessage,
   dispatchProviderChat,
+  refuseAiUse,
   resolveProviderRuntime,
 } from '@/modules/ai/server'
 import type { ChatMessages } from '@/modules/ai/server'
@@ -14,7 +15,10 @@ import { isE2E } from '@/shared/lib/env'
 
 const DEFAULT_OLLAMA_SEARCH_MODEL = process.env.AI_OLLAMA_MODEL || 'qwen3.5:0.8b'
 
-export const handleSearchPost = async ({ request }: { request: Request }) => {
+const handleSearchPost = async ({ request }: { request: Request }) => {
+  const refusal = await refuseAiUse()
+  if (refusal) return refusal
+
   try {
     const body = (await request.json()) as SearchRequestBody
     const query = body.query

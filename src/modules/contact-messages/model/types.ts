@@ -21,7 +21,7 @@ export interface ContactNotification {
 }
 
 export interface ContactMessagesListResponse {
-  data: ContactMessage[]
+  data: Array<ContactMessage & { _sort: Record<string, string> }>
   totalCount: number
   unreadCount: number
 }

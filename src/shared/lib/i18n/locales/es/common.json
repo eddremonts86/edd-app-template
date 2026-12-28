@@ -1152,6 +1152,26 @@
         "noModels": "No se encontraron modelos",
         "modelsCount": "{{count}} modelos",
         "updateError": "No se pudo actualizar el proveedor."
+      },
+      "statusTab": {
+        "title": "Estado del sistema y prioridad",
+        "summary": "Estado actual del sistema y orden de los proveedores de respaldo.",
+        "active": "ACTIVO",
+        "testNow": "Probar ahora",
+        "showDetails": "Mostrar detalles",
+        "hideDetails": "Ocultar detalles",
+        "showEndpoints": "Mostrar endpoints avanzados",
+        "hideEndpoints": "Ocultar endpoints avanzados",
+        "connectionHint": "Configura los endpoints, puertos, tiempo límite y claves de acceso.",
+        "parametersHint": "Ajusta la temperatura, los tokens y las propiedades de las respuestas del modelo.",
+        "providers": {
+          "llamaCpp": "Motor de inferencia de alto rendimiento para ejecutar modelos en local con hardware corriente.",
+          "ollama": "Ejecutor local de modelos compatible con Llama 3, Mistral y otros modelos abiertos.",
+          "lmStudio": "Aplicación de escritorio para descubrir, descargar y ejecutar modelos en local.",
+          "openai": "Modelos GPT-4 con razonamiento y generación de primer nivel.",
+          "anthropic": "Modelos Claude para empresa, centrados en seguridad, fiabilidad y contextos largos.",
+          "minimax": "Modelos multimodales alojados por MiniMax, con API compatible con OpenAI y contextos largos."
+        }
       }
     }
   },
@@ -1362,20 +1382,28 @@
   },
   "dataTable": {
     "selected": "seleccionados",
-    "searchByColumn": "Buscar por {{column}}...",
-    "searchAll": "Buscar en todas las columnas...",
-    "advancedFilters": "Filtros avanzados",
-    "groupBy": "Agrupar",
     "export": "Exportar",
     "selectAllRows": "Seleccionar todas las filas",
     "selectRow": "Seleccionar fila",
     "all": "Todos",
-    "filterBy": "Filtrar por ",
-    "columns": "Columnas"
+    "columns": "Columnas",
+    "capped": "Mostrando las primeras {{count}} filas. Busca o filtra para llegar al resto.",
+    "search": {
+      "mode": "Modo de búsqueda",
+      "auto": "Automático",
+      "autoHint": "Contiene; con 1-2 letras, inicio de palabra",
+      "wordStart": "Inicio de palabra",
+      "wordStartHint": "Solo donde empieza una palabra, también tras @ . -",
+      "contains": "Contiene",
+      "containsHint": "Lenta con 1-2 letras en tablas grandes",
+      "exact": "Exacto",
+      "exactHint": "El campo completo, sin distinguir mayúsculas",
+      "slow": "Esta búsqueda recorre toda la tabla y puede tardar varios segundos. Escribe al menos 3 letras o cambia el modo de búsqueda.",
+      "timeout": "La búsqueda tardó demasiado y se detuvo. Escribe más letras o usa «Inicio de palabra».",
+      "running": "Sigue buscando…"
+    }
   },
   "databaseAdmin": {
-    "title": "Administración de base de datos",
-    "subtitle": "Gestiona perfiles de conexión, prueba conectividad y ejecuta migraciones. Solo super_admin tiene acceso.",
     "envProfile": ".env DATABASE_URL",
     "nav": {
       "title": "Base de datos"
@@ -1397,7 +1425,8 @@
     "profiles": {
       "title": "Perfiles de conexión",
       "subtitle": "Define bases de datos alternativas. Activa una para hacer hot-swap sin reiniciar.",
-      "empty": "Sin perfiles aún"
+      "empty": "Sin perfiles aún",
+      "deleted": "Perfil eliminado"
     },
     "fields": {
       "label": "Etiqueta",
@@ -1484,7 +1513,10 @@
       "provider": "Proveedor",
       "querySnippet": "Fragmento de consulta",
       "timestamp": "Fecha y hora"
-    }
+    },
+    "title": "Auditoría de idioma",
+    "description": "Supervisa y controla en tiempo real el idioma de las respuestas de IA.",
+    "forceLanguage": "Forzar idioma:"
   },
   "widgets": {
     "configure": "Widgets",

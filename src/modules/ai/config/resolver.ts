@@ -1,6 +1,29 @@
 import { buildDefaultConfig, normalizeConfig } from './defaults'
 import type { AiConfigFormData, AiProviderId } from './schema'
 
+const MINIMAX_HOSTS = ['api.minimax.io', 'api.minimaxi.chat', 'api.minimaxi.com']
+
+/**
+ * The MiniMax key from the environment only goes to MiniMax itself, or to the
+ * address the environment names: a saved URL cannot redirect it elsewhere.
+ * `base` holds what the environment provides.
+ */
+function withholdEnvKey(config: AiConfigFormData, base: AiConfigFormData): AiConfigFormData {
+  if (!base.apiKey) return config
+  try {
+    const url = new URL(config.baseUrl)
+    if (url.origin === new URL(base.baseUrl).origin) return config
+    if (url.protocol === 'https:' && MINIMAX_HOSTS.includes(url.hostname)) return config
+  } catch {
+    // Not a URL: no key.
+  }
+  return {
+    ...config,
+    apiKey: config.apiKey === base.apiKey ? '' : config.apiKey,
+    token: config.token === base.apiKey ? '' : config.token,
+  }
+}
+
 /**
  * Resolve a provider configuration by layering user overrides on top of the
  * built-in defaults (which already honour environment variables).
@@ -33,7 +56,8 @@ export const resolveAiConfig = (
     parameters: { ...base.parameters, ...dropBlanks(parameters as Record<string, unknown>) },
     endpoints: { ...base.endpoints, ...dropBlanks(endpoints as Record<string, unknown>) },
   }
-  return normalizeConfig({ ...base, ...overrides } as AiConfigFormData, providerId)
+  const config = normalizeConfig({ ...base, ...overrides } as AiConfigFormData, providerId)
+  return providerId === 'minimax' ? withholdEnvKey(config, base) : config
 }
 
 export const validateHardwareCompatibility = async (_config: AiConfigFormData) => true

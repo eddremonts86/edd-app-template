@@ -27,6 +27,7 @@ src/modules/contact-messages/
 ├── manifest.ts               # AppModuleManifest (id: 'contact-messages')
 ├── api/
 │   ├── contact-messages.fn.ts       # server function bindings
+│   ├── contact-messages.table.ts    # collection behind the messages table
 │   └── contact-messages.queries.ts  # TanStack Query hooks
 ├── components/
 │   ├── ContactMessagesPage.tsx
@@ -65,7 +66,8 @@ None. But it is imported by:
 ### NPM packages used
 
 - `@tanstack/react-router` — `Link`, `useNavigate`.
-- `@tanstack/react-query` — `useQuery`, `useMutation`, `useInfiniteQuery`.
+- `@tanstack/react-query` — `useQuery`, `useMutation`.
+- `@/shared/ui/tables` — the shared data table and its collections.
 - `lucide-react` — icons.
 - `react-hook-form` + `zod` — form state + validation.
 - `date-fns` — relative date formatting ("2h ago").

@@ -33,6 +33,8 @@ import { Route as ApiAiStatusRouteImport } from './routes/api/ai/status'
 import { Route as ApiAiTestConnectionRouteImport } from './routes/api/ai/test-connection'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
+import { Route as ApiContactMessagesExportRouteImport } from './routes/api/contact-messages/export'
+import { Route as ApiUsersExportRouteImport } from './routes/api/users/export'
 import { Route as DashboardDashboardSettingsIndexRouteImport } from './routes/_dashboard/dashboard/settings/index'
 import { Route as DashboardDashboardSettingsAi_logsRouteImport } from './routes/_dashboard/dashboard/settings/ai_logs'
 import { Route as DashboardDashboardSettingsBillingRouteImport } from './routes/_dashboard/dashboard/settings/billing'
@@ -176,6 +178,17 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   id: '/api/billing/webhook',
   path: '/api/billing/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiContactMessagesExportRoute =
+  ApiContactMessagesExportRouteImport.update({
+    id: '/api/contact-messages/export',
+    path: '/api/contact-messages/export',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiUsersExportRoute = ApiUsersExportRouteImport.update({
+  id: '/api/users/export',
+  path: '/api/users/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardDashboardSettingsIndexRoute =
@@ -345,6 +358,8 @@ export interface FileRoutesByFullPath {
   '/api/ai/test-connection': typeof ApiAiTestConnectionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/contact-messages/export': typeof ApiContactMessagesExportRoute
+  '/api/users/export': typeof ApiUsersExportRoute
   '/dashboard/': typeof DashboardDashboardIndexRoute
   '/dashboard/settings/ai_logs': typeof DashboardDashboardSettingsAi_logsRoute
   '/dashboard/settings/billing': typeof DashboardDashboardSettingsBillingRoute
@@ -391,6 +406,8 @@ export interface FileRoutesByTo {
   '/api/ai/test-connection': typeof ApiAiTestConnectionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/contact-messages/export': typeof ApiContactMessagesExportRoute
+  '/api/users/export': typeof ApiUsersExportRoute
   '/dashboard': typeof DashboardDashboardIndexRoute
   '/dashboard/settings/ai_logs': typeof DashboardDashboardSettingsAi_logsRoute
   '/dashboard/settings/billing': typeof DashboardDashboardSettingsBillingRoute
@@ -443,6 +460,8 @@ export interface FileRoutesById {
   '/api/ai/test-connection': typeof ApiAiTestConnectionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/contact-messages/export': typeof ApiContactMessagesExportRoute
+  '/api/users/export': typeof ApiUsersExportRoute
   '/_dashboard/dashboard/': typeof DashboardDashboardIndexRoute
   '/_dashboard/dashboard/settings/ai_logs': typeof DashboardDashboardSettingsAi_logsRoute
   '/_dashboard/dashboard/settings/billing': typeof DashboardDashboardSettingsBillingRoute
@@ -493,6 +512,8 @@ export interface FileRouteTypes {
     | '/api/ai/test-connection'
     | '/api/auth/$'
     | '/api/billing/webhook'
+    | '/api/contact-messages/export'
+    | '/api/users/export'
     | '/dashboard/'
     | '/dashboard/settings/ai_logs'
     | '/dashboard/settings/billing'
@@ -539,6 +560,8 @@ export interface FileRouteTypes {
     | '/api/ai/test-connection'
     | '/api/auth/$'
     | '/api/billing/webhook'
+    | '/api/contact-messages/export'
+    | '/api/users/export'
     | '/dashboard'
     | '/dashboard/settings/ai_logs'
     | '/dashboard/settings/billing'
@@ -590,6 +613,8 @@ export interface FileRouteTypes {
     | '/api/ai/test-connection'
     | '/api/auth/$'
     | '/api/billing/webhook'
+    | '/api/contact-messages/export'
+    | '/api/users/export'
     | '/_dashboard/dashboard/'
     | '/_dashboard/dashboard/settings/ai_logs'
     | '/_dashboard/dashboard/settings/billing'
@@ -632,6 +657,8 @@ export interface RootRouteChildren {
   ApiAiTestConnectionRoute: typeof ApiAiTestConnectionRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiContactMessagesExportRoute: typeof ApiContactMessagesExportRoute
+  ApiUsersExportRoute: typeof ApiUsersExportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -802,6 +829,20 @@ declare module '@tanstack/react-router' {
       path: '/api/billing/webhook'
       fullPath: '/api/billing/webhook'
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/contact-messages/export': {
+      id: '/api/contact-messages/export'
+      path: '/api/contact-messages/export'
+      fullPath: '/api/contact-messages/export'
+      preLoaderRoute: typeof ApiContactMessagesExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/users/export': {
+      id: '/api/users/export'
+      path: '/api/users/export'
+      fullPath: '/api/users/export'
+      preLoaderRoute: typeof ApiUsersExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/dashboard/settings/': {
@@ -1151,6 +1192,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiTestConnectionRoute: ApiAiTestConnectionRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiContactMessagesExportRoute: ApiContactMessagesExportRoute,
+  ApiUsersExportRoute: ApiUsersExportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

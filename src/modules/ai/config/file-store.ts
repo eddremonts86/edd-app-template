@@ -13,7 +13,8 @@ const getConfigDir = (configPath: string) => {
   return idx > 0 ? configPath.slice(0, idx) : process.cwd()
 }
 
-export const readAiConfig = async (): Promise<AiConfigStore> => {
+/** What is saved on disk, without the defaults and environment values filled in. */
+export const readStoredAiConfig = async (): Promise<Partial<AiConfigStore>> => {
   let userConfig: Partial<AiConfigStore>
 
   try {
@@ -30,6 +31,12 @@ export const readAiConfig = async (): Promise<AiConfigStore> => {
   } catch {
     userConfig = {}
   }
+
+  return userConfig
+}
+
+export const readAiConfig = async (): Promise<AiConfigStore> => {
+  const userConfig = await readStoredAiConfig()
 
   return {
     activeProvider: userConfig.activeProvider || 'llama-cpp',
