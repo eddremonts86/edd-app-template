@@ -1038,7 +1038,11 @@
     "minAmount": "Must be greater than 0",
     "minLength": "Must be at least {{min}} characters",
     "maxLength": "Must be at most {{max}} characters",
-    "invalidUrl": "Invalid URL"
+    "invalidUrl": "Invalid URL",
+    "numberRange": "Enter a number between {{min}} and {{max}}",
+    "wholeNumberRange": "Enter a whole number between {{min}} and {{max}}",
+    "wholeNumberMin": "Enter a whole number of at least {{min}}",
+    "invalidJson": "Enter a JSON object, or leave it empty"
   },
   "home": {
     "opening": {

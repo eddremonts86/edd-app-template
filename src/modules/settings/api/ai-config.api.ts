@@ -53,10 +53,9 @@ export const aiConfigApi = {
       },
     }
 
-    await Promise.all([
-      aiConfigApi.persistStore(nextStore),
-      aiConfigApi.addAuditLog('update', nextConfig),
-    ])
+    // In this order: a configuration the server refuses must not be logged as saved.
+    await aiConfigApi.persistStore(nextStore)
+    await aiConfigApi.addAuditLog('update', nextConfig)
     return nextConfig
   },
 
@@ -88,10 +87,8 @@ export const aiConfigApi = {
       },
     }
 
-    await Promise.all([
-      aiConfigApi.persistStore(nextStore),
-      aiConfigApi.addAuditLog('reset', { provider }),
-    ])
+    await aiConfigApi.persistStore(nextStore)
+    await aiConfigApi.addAuditLog('reset', { provider })
   },
 
   persistStore: async (store: AiConfigStore): Promise<void> => {

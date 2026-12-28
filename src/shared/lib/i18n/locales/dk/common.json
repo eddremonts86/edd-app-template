@@ -1038,7 +1038,11 @@
     "minAmount": "Skal være større end 0",
     "minLength": "Skal være mindst {{min}} tegn",
     "maxLength": "Skal være højst {{max}} tegn",
-    "invalidUrl": "Ugyldig URL"
+    "invalidUrl": "Ugyldig URL",
+    "numberRange": "Indtast et tal mellem {{min}} og {{max}}",
+    "wholeNumberRange": "Indtast et helt tal mellem {{min}} og {{max}}",
+    "wholeNumberMin": "Indtast et helt tal på mindst {{min}}",
+    "invalidJson": "Indtast et JSON-objekt, eller lad feltet stå tomt"
   },
   "home": {
     "opening": {
