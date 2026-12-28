@@ -253,6 +253,35 @@
       "flow": "Flow:",
       "myChats": "Mine chats",
       "searchPlaceholder": "Søg i chats..."
+    },
+    "actionCard": {
+      "titles": {
+        "create": "Opret bruger",
+        "update": "Opdater bruger",
+        "delete": "Slet bruger"
+      },
+      "confirm": {
+        "create": "Bekræft",
+        "update": "Opdater",
+        "delete": "Slet"
+      },
+      "cancel": "Annuller",
+      "processing": "Behandler...",
+      "completed": "Handlingen er udført",
+      "success": "Gennemført",
+      "failed": "Handlingen kunne ikke udføres",
+      "unexpected": "Uventet fejl",
+      "error": "Fejl",
+      "unknownType": "Ukendt handlingstype",
+      "userCreated": "Bruger oprettet: {{name}}",
+      "userUpdated": "Bruger opdateret (ID: {{id}})",
+      "userDeleted": "Bruger slettet (ID: {{id}})",
+      "irreversible": "⚠️ Handlingen kan ikke fortrydes",
+      "fields": {
+        "name": "Navn",
+        "email": "E-mail",
+        "role": "Rolle"
+      }
     }
   },
   "settings": {

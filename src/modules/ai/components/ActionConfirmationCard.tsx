@@ -18,8 +18,6 @@ import {
   getActionVerb,
   getEntityKey,
   hashAction,
-  humanizeField,
-  humanizeValue,
   parseActionPayload,
 } from './ActionConfirmationCard.utils'
 import { useActionStates } from './useActionStates'
@@ -37,7 +35,7 @@ interface ActionConfirmationCardProps {
 // ---------------------------------------------------------------------------
 
 export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardProps) {
-  const { i18n } = useTranslation()
+  const { t } = useTranslation()
   const { syncedUserId } = useCurrentUser()
   void syncedUserId
   const { states: actionStates, saveState: saveActionState } = useActionStates()
@@ -59,8 +57,7 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
   const entityConfig = ENTITY_CONFIGS[entity]
   if (!entityConfig) return null
 
-  const isSpanish = i18n.language?.startsWith('es')
-  const label = isSpanish ? entityConfig.labels[verb].es : entityConfig.labels[verb].en
+  const label = t(`ai.actionCard.titles.${verb}`)
 
   // Use verb-specific colors for update/delete
   const visualConfig =
@@ -82,41 +79,34 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
       const actionResult = await performAction()
       if (actionResult.success) {
         setStatus('success')
-        setResultMessage(
-          actionResult.message || (isSpanish ? 'Acción completada' : 'Action completed'),
-        )
+        setResultMessage(actionResult.message || t('ai.actionCard.completed'))
         saveActionState(actionKey, {
           status: 'success',
-          message: actionResult.message || (isSpanish ? 'Acción completada' : 'Action completed'),
+          message: actionResult.message || t('ai.actionCard.completed'),
         })
-        toast.success(isSpanish ? 'Éxito' : 'Success', {
-          description:
-            actionResult.message || (isSpanish ? 'Acción completada' : 'Action completed'),
+        toast.success(t('ai.actionCard.success'), {
+          description: actionResult.message || t('ai.actionCard.completed'),
         })
       } else {
         setStatus('error')
-        setResultMessage(
-          actionResult.message || (isSpanish ? 'Error al ejecutar' : 'Error executing action'),
-        )
+        setResultMessage(actionResult.message || t('ai.actionCard.failed'))
         saveActionState(actionKey, {
           status: 'error',
-          message:
-            actionResult.message || (isSpanish ? 'Error al ejecutar' : 'Error executing action'),
+          message: actionResult.message || t('ai.actionCard.failed'),
         })
-        toast.error('Error', {
-          description:
-            actionResult.message || (isSpanish ? 'Error al ejecutar' : 'Error executing action'),
+        toast.error(t('ai.actionCard.error'), {
+          description: actionResult.message || t('ai.actionCard.failed'),
         })
       }
     } catch {
       setStatus('error')
-      setResultMessage(isSpanish ? 'Error inesperado' : 'Unexpected error')
+      setResultMessage(t('ai.actionCard.unexpected'))
       saveActionState(actionKey, {
         status: 'error',
-        message: isSpanish ? 'Error inesperado' : 'Unexpected error',
+        message: t('ai.actionCard.unexpected'),
       })
-      toast.error('Error', {
-        description: isSpanish ? 'Error inesperado' : 'Unexpected error',
+      toast.error(t('ai.actionCard.error'), {
+        description: t('ai.actionCard.unexpected'),
       })
     }
   }
@@ -129,7 +119,7 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
         case 'user': {
           const userData = data as UserInput
           const newUser = await createUserFn({ data: userData })
-          return { success: true, message: `User created: ${newUser.name}` }
+          return { success: true, message: t('ai.actionCard.userCreated', { name: newUser.name }) }
         }
       }
     }
@@ -140,7 +130,7 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
       switch (entity) {
         case 'user': {
           await updateUserFn({ data: { id, data: data as Partial<UserInput> } })
-          return { success: true, message: `User updated (ID: ${id})` }
+          return { success: true, message: t('ai.actionCard.userUpdated', { id }) }
         }
       }
     }
@@ -151,47 +141,30 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
       switch (entity) {
         case 'user': {
           await deleteUserFn({ data: id })
-          return { success: true, message: `User deleted (ID: ${id})` }
+          return { success: true, message: t('ai.actionCard.userDeleted', { id }) }
         }
       }
     }
 
-    return { success: false, message: 'Unknown action type' }
+    return { success: false, message: t('ai.actionCard.unknownType') }
   }
 
   // Build data entries for preview (human-readable)
-  const lang = i18n.language || 'en'
   const dataEntries: [string, string][] = []
   if ('data' in payload) {
     const data = (payload as { data: Record<string, unknown> }).data
     for (const [key, value] of Object.entries(data)) {
       if (key === 'avatar' || key === 'createdAt' || key === 'assignedTo' || key === 'createdBy')
         continue
-      dataEntries.push([humanizeField(key, lang), humanizeValue(key, value, lang)])
+      dataEntries.push([
+        t(`ai.actionCard.fields.${key}`, key),
+        typeof value === 'object' ? JSON.stringify(value) : String(value),
+      ])
     }
   }
 
-  // Confirm button text
-  const confirmText =
-    verb === 'delete'
-      ? isSpanish
-        ? 'Eliminar'
-        : 'Delete'
-      : verb === 'update'
-        ? isSpanish
-          ? 'Actualizar'
-          : 'Update'
-        : isSpanish
-          ? 'Confirmar'
-          : 'Confirm'
-
-  // Warning text for delete
-  const warningText =
-    verb === 'delete'
-      ? isSpanish
-        ? '⚠️ Esta acción no se puede deshacer'
-        : '⚠️ This action cannot be undone'
-      : null
+  const confirmText = t(`ai.actionCard.confirm.${verb}`)
+  const warningText = verb === 'delete' ? t('ai.actionCard.irreversible') : null
 
   return (
     <div
@@ -227,8 +200,8 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
         onCancel={() => setStatus('denied')}
         resultMessage={resultMessage}
         confirmText={confirmText}
-        cancelText={isSpanish ? 'Cancelar' : 'Cancel'}
-        isSpanish={isSpanish}
+        cancelText={t('ai.actionCard.cancel')}
+        processingText={t('ai.actionCard.processing')}
       />
     </div>
   )

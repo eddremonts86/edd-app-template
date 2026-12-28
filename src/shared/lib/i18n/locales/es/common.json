@@ -498,6 +498,35 @@
       "flow": "Flujo:",
       "myChats": "Mis chats",
       "searchPlaceholder": "Buscar chats..."
+    },
+    "actionCard": {
+      "titles": {
+        "create": "Crear usuario",
+        "update": "Actualizar usuario",
+        "delete": "Eliminar usuario"
+      },
+      "confirm": {
+        "create": "Confirmar",
+        "update": "Actualizar",
+        "delete": "Eliminar"
+      },
+      "cancel": "Cancelar",
+      "processing": "Procesando...",
+      "completed": "Acción completada",
+      "success": "Listo",
+      "failed": "Error al ejecutar la acción",
+      "unexpected": "Error inesperado",
+      "error": "Error",
+      "unknownType": "Tipo de acción desconocido",
+      "userCreated": "Usuario creado: {{name}}",
+      "userUpdated": "Usuario actualizado (ID: {{id}})",
+      "userDeleted": "Usuario eliminado (ID: {{id}})",
+      "irreversible": "⚠️ Esta acción no se puede deshacer",
+      "fields": {
+        "name": "Nombre",
+        "email": "Correo",
+        "role": "Rol"
+      }
     }
   },
   "validation": {

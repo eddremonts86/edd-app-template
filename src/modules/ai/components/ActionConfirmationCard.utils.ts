@@ -67,87 +67,6 @@ export function parseActionPayload(json: string): ActionPayload | null {
 }
 
 // ---------------------------------------------------------------------------
-// Human-readable labels
-// ---------------------------------------------------------------------------
-
-export const STATUS_LABELS: Record<string, Record<string, string>> = {
-  en: { pending: 'Pending', in_progress: 'In Progress', completed: 'Completed' },
-  es: { pending: 'Pendiente', in_progress: 'En Progreso', completed: 'Completado' },
-}
-
-export const PRIORITY_LABELS: Record<string, Record<string, string>> = {
-  en: { low: 'Low', medium: 'Medium', high: 'High' },
-  es: { low: 'Baja', medium: 'Media', high: 'Alta' },
-}
-
-export const FIELD_LABELS: Record<string, Record<string, string>> = {
-  en: {
-    title: 'Title',
-    description: 'Description',
-    status: 'Status',
-    priority: 'Priority',
-    dueDate: 'Due Date',
-    assignedTo: 'Assigned To',
-    name: 'Name',
-    email: 'Email',
-    role: 'Role',
-    color: 'Color',
-    amount: 'Amount',
-    date: 'Date',
-    customer: 'Customer',
-  },
-  es: {
-    title: 'Título',
-    description: 'Descripción',
-    status: 'Estado',
-    priority: 'Prioridad',
-    dueDate: 'Fecha límite',
-    assignedTo: 'Asignado a',
-    name: 'Nombre',
-    email: 'Correo',
-    role: 'Rol',
-    color: 'Color',
-    amount: 'Monto',
-    date: 'Fecha',
-    customer: 'Cliente',
-  },
-}
-
-export function humanizeValue(key: string, value: unknown, lang: string): string {
-  const l = lang.startsWith('es') ? 'es' : 'en'
-  if (key === 'status' && typeof value === 'string' && STATUS_LABELS[l][value]) {
-    return STATUS_LABELS[l][value]
-  }
-  if (key === 'priority' && typeof value === 'string' && PRIORITY_LABELS[l][value]) {
-    return PRIORITY_LABELS[l][value]
-  }
-  if (key === 'dueDate' && typeof value === 'string') {
-    try {
-      return new Date(value).toLocaleDateString(l === 'es' ? 'es-ES' : 'en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    } catch {
-      return String(value)
-    }
-  }
-  if (key === 'amount' && typeof value === 'number') {
-    return `$${value.toLocaleString()}`
-  }
-  if (key === 'customer' && typeof value === 'object' && value !== null) {
-    return (value as { name: string }).name
-  }
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
-}
-
-export function humanizeField(key: string, lang: string): string {
-  const l = lang.startsWith('es') ? 'es' : 'en'
-  return FIELD_LABELS[l][key] || key
-}
-
-// ---------------------------------------------------------------------------
 // Visual Configuration
 // ---------------------------------------------------------------------------
 
@@ -156,7 +75,6 @@ export const ENTITY_ICONS = {
 } as const
 
 export interface EntityConfig {
-  labels: Record<ActionVerb, { en: string; es: string }>
   color: string
   bgColor: string
   borderColor: string
@@ -164,11 +82,6 @@ export interface EntityConfig {
 
 export const ENTITY_CONFIGS: Record<string, EntityConfig> = {
   user: {
-    labels: {
-      create: { en: 'Create User', es: 'Crear Usuario' },
-      update: { en: 'Update User', es: 'Actualizar Usuario' },
-      delete: { en: 'Delete User', es: 'Eliminar Usuario' },
-    },
     color: 'from-emerald-500 to-green-600',
     bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
     borderColor: 'border-emerald-200 dark:border-emerald-800',

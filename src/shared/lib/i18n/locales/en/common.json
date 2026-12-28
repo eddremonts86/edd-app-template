@@ -253,6 +253,35 @@
       "flow": "Flow:",
       "myChats": "My Chats",
       "searchPlaceholder": "Search chats..."
+    },
+    "actionCard": {
+      "titles": {
+        "create": "Create user",
+        "update": "Update user",
+        "delete": "Delete user"
+      },
+      "confirm": {
+        "create": "Confirm",
+        "update": "Update",
+        "delete": "Delete"
+      },
+      "cancel": "Cancel",
+      "processing": "Processing...",
+      "completed": "Action completed",
+      "success": "Success",
+      "failed": "Error executing action",
+      "unexpected": "Unexpected error",
+      "error": "Error",
+      "unknownType": "Unknown action type",
+      "userCreated": "User created: {{name}}",
+      "userUpdated": "User updated (ID: {{id}})",
+      "userDeleted": "User deleted (ID: {{id}})",
+      "irreversible": "⚠️ This action cannot be undone",
+      "fields": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role"
+      }
     }
   },
   "settings": {
