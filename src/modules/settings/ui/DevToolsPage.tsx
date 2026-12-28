@@ -56,7 +56,7 @@ export function DevToolsPage() {
                   {t('settings.sections.development')}
                 </CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
-                  Control developer tools and debugging utilities inside the environment.
+                  {t('settings.devTools.description')}
                 </CardDescription>
               </div>
             </CardHeader>

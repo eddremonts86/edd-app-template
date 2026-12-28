@@ -58,8 +58,7 @@ export function SystemSettings() {
                   {t('settings.sections.interface')}
                 </CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
-                  Adjust global display properties, application language, and user interfaces
-                  themes.
+                  {t('settings.interface.description')}
                 </CardDescription>
               </div>
             </CardHeader>
