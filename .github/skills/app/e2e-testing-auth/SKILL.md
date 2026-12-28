@@ -143,7 +143,7 @@ await expect(page.getByText('Submit')).toBeVisible()
 
 ```bash
 # Prepare auth-local E2E DB (migrations + roles + default admin from .env)
-pnpm tsx scripts/testing/prepare-auth-e2e-db.ts
+pnpm exec vpx scripts/testing/prepare-auth-e2e-db.ts
 
 # Seed default admin in current DATABASE_URL (non-E2E DB)
 pnpm db:seed:admin
@@ -161,7 +161,7 @@ For UI login validation, use `.env` credentials instead of generated users whene
 // Complete list of all app routes for automated route testing
 
 // Generate up-to-date inventory
-pnpm tsx scripts/routes/generate-inventory.ts
+pnpm exec vpx scripts/routes/generate-inventory.ts
 ```
 
 ## CI Environment

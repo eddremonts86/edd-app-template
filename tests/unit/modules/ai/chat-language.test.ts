@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { handleChatPost } from '@/modules/ai/server/chat-handler'
 
 const dispatch = vi.hoisted(() =>

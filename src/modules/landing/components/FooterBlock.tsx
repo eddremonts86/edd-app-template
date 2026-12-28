@@ -118,6 +118,7 @@ export function FooterBlock() {
 
         <div className="mt-16 flex flex-col items-center justify-between border-t border-border/40 pt-8 sm:flex-row gap-4">
           <p className="text-sm text-muted-foreground">
+            {/* oxlint-disable-next-line react/purity -- copyright year */}
             {t('home.footer.copyright', { year: new Date().getFullYear() })}
           </p>
           <div className="flex items-center gap-6">

@@ -15,6 +15,7 @@ function getGreetingKey(hour: number) {
 export function WelcomeHero() {
   const { t } = useTranslation()
   const { user, roleKey, isReady } = useCurrentUser()
+  // oxlint-disable-next-line react/purity -- the greeting follows the clock on purpose
   const hour = new Date().getHours()
   const greeting = t(getGreetingKey(hour))
   const displayName = user?.name?.split(' ')[0] ?? t('dashboard.overview.welcome.fallbackName')

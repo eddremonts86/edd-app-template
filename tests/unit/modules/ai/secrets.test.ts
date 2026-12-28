@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { writePersistedAiConfig } from '@/modules/ai/server/config-store'
 import { isAllowedProviderUrl, KEY_MASK, maskKeys, restoreKeys } from '@/modules/ai/server/secrets'
 

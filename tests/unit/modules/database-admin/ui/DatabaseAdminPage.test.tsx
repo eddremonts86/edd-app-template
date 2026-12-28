@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import * as React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 // ---------------------------------------------------------------------------
 // Heavy module mocks (keep UI tests fast + client-only)
@@ -81,7 +81,7 @@ vi.mock('@/modules/database-admin/ui/AuditTab', () => ({
 // Subject under test (loaded after mocks)
 // ---------------------------------------------------------------------------
 
-import type { Mock } from 'vitest'
+import type { Mock } from 'vite-plus/test'
 import { useDbAdminStatus } from '@/modules/database-admin/api/db-admin.queries'
 import { DatabaseAdminPage } from '@/modules/database-admin/ui/DatabaseAdminPage'
 

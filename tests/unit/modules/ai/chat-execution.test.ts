@@ -1,5 +1,5 @@
 import { chat } from '@tanstack/ai'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createAiChatResponse } from '@/modules/ai/server/chat-execution'
 
 vi.mock('@tanstack/ai', () => ({

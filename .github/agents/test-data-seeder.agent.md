@@ -127,8 +127,8 @@ function generateRandomEntity(overrides?: Partial<Entity>) {
 ## Running Seeds
 
 ```bash
-pnpm tsx scripts/db/seed-db.ts          # Full re-seed
-pnpm tsx scripts/db/seed-complex.ts     # Complex dataset only
+pnpm exec vpx scripts/db/seed-db.ts          # Full re-seed
+pnpm exec vpx scripts/db/seed-complex.ts     # Complex dataset only
 ```
 
 ## Constraints

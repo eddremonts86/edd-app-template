@@ -186,7 +186,11 @@ single error class:
 
 ```ts
 export type StorageErrorCode =
-  'not_found' | 'access_denied' | 'checksum_mismatch' | 'invalid_key' | 'provider_unavailable'
+  | 'not_found'
+  | 'access_denied'
+  | 'checksum_mismatch'
+  | 'invalid_key'
+  | 'provider_unavailable'
 
 export class StorageProviderError extends Error {
   constructor(

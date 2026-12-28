@@ -24,7 +24,8 @@ A battle-tested, opinionated monolith with every cross-cutting concern already w
 | AI            | Multi-provider (OpenAI, Anthropic, Ollama) + RAG (ChromaDB)            |
 | Forms         | TanStack Form + Zod validation                                         |
 | Data fetching | TanStack Query with infinite scroll & optimistic updates               |
-| Testing       | Vitest (unit) + Playwright (E2E)                                       |
+| Testing       | Vitest via `vp test` (unit) + Playwright (E2E)                         |
+| Toolchain     | [Vite+](https://viteplus.dev): dev, build, test, lint, format, hooks   |
 | i18n          | i18next — EN + ES + DK out of the box                                  |
 | Infra         | Docker Compose (Postgres + ChromaDB) · Netlify-ready                   |
 | Observability | Sentry — error tracking and performance monitoring                     |
@@ -175,14 +176,15 @@ Supported providers out of the box: **OpenAI**, **Anthropic Claude**, **Ollama**
 
 ### Code quality
 
-| Command             | Description                                                             |
-| ------------------- | ----------------------------------------------------------------------- |
-| `pnpm lint`         | ESLint                                                                  |
-| `pnpm lint:fix`     | ESLint with auto-fix                                                    |
-| `pnpm format`       | Prettier write                                                          |
-| `pnpm format:check` | Prettier check (no writes)                                              |
-| `pnpm doctor`       | `react-doctor` analysis                                                 |
-| `pnpm validate`     | Full pre-commit gate: type-check + lint + prettier + i18n check + tests |
+| Command             | Description                                            |
+| ------------------- | ------------------------------------------------------ |
+| `pnpm check`        | Format, lint and type-check in one pass (`vp check`)   |
+| `pnpm lint`         | Oxlint (`vp lint`)                                     |
+| `pnpm lint:fix`     | Oxlint with auto-fix                                   |
+| `pnpm format`       | Oxfmt write                                            |
+| `pnpm format:check` | Oxfmt check (no writes)                                |
+| `pnpm doctor`       | `react-doctor` analysis                                |
+| `pnpm validate`     | Full gate: `vp check` + env check + i18n check + tests |
 
 ### AI & Docker
 
@@ -278,10 +280,10 @@ apps/edd-app-template/
 
 Coolify, triggered from GitHub Actions. Two workflows:
 
-| Workflow      | Runs on                              | Does                                                                                            |
-| ------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `quality.yml` | PRs and pushes to `main`/`dev`       | type-check, lint, format, `env:check`, `i18n:check`, tests, **and builds the production image** |
-| `deploy.yml`  | pushes to `main`, or manual dispatch | triggers Coolify, then waits for the deployment to finish                                       |
+| Workflow      | Runs on                              | Does                                                                                                    |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `quality.yml` | PRs and pushes to `main`/`dev`       | `vp check` (format, lint, types), `env:check`, `i18n:check`, tests, **and builds the production image** |
+| `deploy.yml`  | pushes to `main`, or manual dispatch | triggers Coolify, then waits for the deployment to finish                                               |
 
 The image build is the step that matters. Coolify does not run `pnpm build` — it
 builds this `Dockerfile`. A lockfile that drifted or a dependency added without

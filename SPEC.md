@@ -144,8 +144,7 @@ apps/edd-app-template/
 ├── tsconfig.json
 ├── drizzle.config.ts
 ├── components.json            # shadcn/ui config
-├── eslint.config.js
-├── .prettierrc
+├── .vite-hooks/               # Vite+ Git hooks
 ├── .env.example               # All required env vars with placeholders
 ├── netlify.toml
 ├── docker-compose.yml         # DB + ChromaDB
@@ -223,7 +222,7 @@ apps/edd-app-template/
 
 ## 5. Code Style
 
-Inherits all rules from the workspace root `eslint.config.mjs` plus:
+Lint and format rules live in the `lint` and `fmt` blocks of `vite.config.ts` (Vite+), plus:
 
 - **Module boundaries**: modules import from each other only through `index.ts` barrels
 - **No cross-module deep imports**: `@/modules/auth/api/signIn` is forbidden; use `@/modules/auth`

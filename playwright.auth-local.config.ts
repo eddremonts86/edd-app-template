@@ -32,7 +32,7 @@ export default defineConfig({
       'MAILER_URL= MAILER_TOKEN= RESEND_API_KEY= EMAIL_FROM= ' +
       'AUTH_MODE=local VITE_AUTH_MODE=local ' +
       'SKIP_AUTH=0 VITE_SKIP_AUTH=0 VITE_E2E=0 DISABLE_TANSTACK_VITE_DEVTOOLS=true ' +
-      'pnpm exec vite dev --host 127.0.0.1 --port 3100',
+      'pnpm exec vp dev --host 127.0.0.1 --port 3100',
     url: AUTH_E2E_BASE_URL,
     reuseExistingServer: false,
     timeout: 120 * 1000,

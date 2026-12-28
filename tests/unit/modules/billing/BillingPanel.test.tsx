@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import dk from '@/modules/billing/i18n/dk.json'
 import en from '@/modules/billing/i18n/en.json'
 import es from '@/modules/billing/i18n/es.json'

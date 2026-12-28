@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { getClientTestUserId, isClientAuthBypassEnabled } from '@/shared/lib/auth/bypass'
 
 describe('auth bypass client', () => {

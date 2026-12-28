@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { getDashboardPageTitle } from '@/modules/core/navigation'
 
 const t = ((key: string) => key) as unknown as TFunction

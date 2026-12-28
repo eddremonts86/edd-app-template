@@ -1,6 +1,6 @@
 import { Markdown } from '@edd_remonts/ai-schadcn-chat'
 import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 // Renders the installed package, so this also fails if patches/ stops applying.
 describe('chat message rendering', () => {

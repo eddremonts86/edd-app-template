@@ -192,13 +192,13 @@ curl http://localhost:8000/api/v1/heartbeat
 
 ```bash
 # Switch active AI provider (updates config-store)
-pnpm tsx scripts/ai/switch-provider.ts ollama
-pnpm tsx scripts/ai/switch-provider.ts llama-cpp
-pnpm tsx scripts/ai/switch-provider.ts openai
-pnpm tsx scripts/ai/switch-provider.ts anthropic
+pnpm exec vpx scripts/ai/switch-provider.ts ollama
+pnpm exec vpx scripts/ai/switch-provider.ts llama-cpp
+pnpm exec vpx scripts/ai/switch-provider.ts openai
+pnpm exec vpx scripts/ai/switch-provider.ts anthropic
 
 # Run integration tests against all providers
-pnpm tsx scripts/ai/test-integration.ts
+pnpm exec vpx scripts/ai/test-integration.ts
 ```
 
 ---
@@ -239,7 +239,7 @@ rm -rf .docker_data/postgres
 docker compose up -d db
 sleep 5
 pnpm drizzle-kit migrate
-pnpm tsx scripts/db/seed-complex.ts
+pnpm exec vpx scripts/db/seed-complex.ts
 
 # Reset only AI models (re-download required — slow)
 docker compose stop llama-cpp ollama lmstudio
@@ -253,7 +253,7 @@ rm -rf .docker_data
 docker compose up -d
 bash scripts/ai/bootstrap.sh
 pnpm drizzle-kit migrate
-pnpm tsx scripts/db/seed-complex.ts
+pnpm exec vpx scripts/db/seed-complex.ts
 ```
 
 ---

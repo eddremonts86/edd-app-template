@@ -3,7 +3,10 @@
  */
 
 export type BillingErrorCode =
-  'unconfigured' | 'provider_rejected' | 'provider_unavailable' | 'unknown_customer'
+  | 'unconfigured'
+  | 'provider_rejected'
+  | 'provider_unavailable'
+  | 'unknown_customer'
 
 export class BillingError extends Error {
   constructor(

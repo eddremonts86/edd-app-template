@@ -15,7 +15,7 @@ export function FooterColumn({ title, items }: FooterColumnProps) {
         {items.map((item, itemIndex) => (
           <li key={itemIndex}>
             <Link
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              // oxlint-disable-next-line @typescript-eslint/no-explicit-any
               to={item.to as any}
               className="text-sm text-muted-foreground transition-colors hover:text-primary"
             >

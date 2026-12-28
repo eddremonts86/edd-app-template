@@ -137,7 +137,7 @@ function DocsLayout() {
                   {group.items.map((item) => (
                     <Link
                       key={item.to}
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
                       to={item.to as any}
                       onClick={handleLinkClick}
                       className="group flex items-center justify-between px-3 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/35 transition-colors"

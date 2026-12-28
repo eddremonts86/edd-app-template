@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { buildDefaultConfig } from '@/modules/ai/config/defaults'
 import { getProvider } from '@/modules/ai/providers'
 import { createAiChatResponse } from '@/modules/ai/server/chat-execution'

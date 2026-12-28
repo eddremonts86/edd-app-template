@@ -36,7 +36,7 @@ export function UserDirectoryStatsWidget() {
   const totalUsers = formatCount(total.data?.totalCount ?? users.length, i18n.language)
   // Placeholder breakdown — extend in your app with real categories
   const recentUsers = users.filter(
-    // eslint-disable-next-line react-hooks/purity -- time-bucketed filter; recomputes each render is fine
+    // oxlint-disable-next-line react-hooks/purity -- time-bucketed filter; recomputes each render is fine
     (u) => Date.now() - new Date(u.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000,
   ).length
   const topDepts: [string, number | string][] = [
