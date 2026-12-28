@@ -12,6 +12,7 @@ const WITHOUT_PERMISSION: Record<string, string> = {
   createContactMessageFn: 'public: the landing page contact form',
   getCapabilitiesFn: 'public: which integrations are configured',
   getSocialLinksFn: 'public: shown on the landing page',
+  getActiveThemeFn: 'public: the look every visitor gets',
   subscribeToStarterUpdatesFn: 'public: newsletter form',
   getAppAuthSession: 'public: who is signed in, if anyone',
   getPasswordResetAvailability: 'public: the sign-in page',

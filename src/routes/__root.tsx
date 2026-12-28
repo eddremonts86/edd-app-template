@@ -1,7 +1,9 @@
 import { createRootRoute } from '@tanstack/react-router'
 import { NotFoundPage } from '@/components/composite/NotFoundPage'
+import { buildThemeCss, getActiveThemeFn } from '@/modules/settings'
 import { resolveLocale } from '@/shared/lib/i18n/resolve-locale'
 import { initSentry } from '@/shared/lib/sentry'
+import { THEME_INIT_SCRIPT } from '@/shared/providers/theme-context'
 import appCss from '@/shared/styles/globals.css?url'
 import { RootDocument, RootErrorBoundary } from './-root-components'
 
@@ -13,7 +15,18 @@ export const Route = createRootRoute({
   // document.cookie — same value either way, so hydration matches.
   beforeLoad: () => ({ locale: resolveLocale() }),
 
-  head: () => ({
+  // Kept until the router is invalidated: switching a theme on does that, and
+  // everyone else picks it up on their next page load.
+  loader: () => getActiveThemeFn(),
+  staleTime: Number.POSITIVE_INFINITY,
+
+  // `?theme=default` is the way back in when a theme leaves a page unreadable.
+  head: ({ loaderData, match }) => ({
+    styles:
+      loaderData && (match.search as { theme?: string }).theme !== 'default'
+        ? [{ children: buildThemeCss(loaderData) }]
+        : [],
+    scripts: [{ children: THEME_INIT_SCRIPT }],
     meta: [
       {
         charSet: 'utf-8',
