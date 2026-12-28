@@ -65,11 +65,9 @@ Use TanStack Form with Zod — never React Hook Form:
 
 ```tsx
 import { useForm } from '@tanstack/react-form'
-import { zodValidator } from '@tanstack/zod-form-adapter'
 
 const form = useForm({
   defaultValues: { name: '' },
-  validatorAdapter: zodValidator(),
   validators: { onChange: schema },
   onSubmit: async ({ value }) => {
     /* ... */
@@ -82,7 +80,7 @@ Field pattern using the project's `<Field>` component from `@/components/ui/fiel
 ```tsx
 <form.Field name="title">
   {(field) => (
-    <Field label={t('feature.fields.title')} error={field.state.meta.errors[0]}>
+    <Field label={t('feature.fields.title')} error={field.state.meta.errors[0]?.message}>
       <Input
         value={field.state.value}
         onBlur={field.handleBlur}
