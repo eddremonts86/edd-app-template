@@ -12,7 +12,7 @@
 `edd-app-template` is a production-ready, opinionated starter for **any SaaS or landing-page app** in this workspace.  
 It is the distilled, business-domain-agnostic core extracted from `apps/budget-app` (formerly `tanstack-template`).
 
-**Target users:** Edd and any developer in this workspace spinning up a new app from the 96+ planned projects in `docs/projects/ia-generated/`.
+**Target users:** Any developer spinning up a new app from the 96+ planned projects in `docs/projects/ia-generated/`.
 
 **Goal:** Clone this template, rename the package, add a domain-specific module, and have a fully working SaaS running in under 30 minutes.
 

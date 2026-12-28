@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { users } from '@/shared/lib/db/schema'
-import { normalizeRoleKey, type AppRoleKey } from '../model/permissions'
+import { isAdminRole, normalizeRoleKey, type AppRoleKey } from '../model/permissions'
 
 export interface CurrentAppUser {
   id: string
@@ -63,4 +63,21 @@ export async function requireCurrentAppUser() {
   const appUser = await getCurrentAppUser()
   if (!appUser) throw new Error('Unauthorized')
   return appUser
+}
+
+/** Admin by the role on the account. A name or an address never counts. */
+export async function isCurrentUserAdmin() {
+  const appUser = await getCurrentAppUser()
+  return appUser !== null && isAdminRole(appUser.roleKey)
+}
+
+/** Every account with an admin role: who gets admin notifications. */
+export async function listAdminUserIds() {
+  const db = await loadDb()
+  const rows = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(inArray(users.role, ['admin', 'super_admin']))
+
+  return rows.map((row) => row.id)
 }
