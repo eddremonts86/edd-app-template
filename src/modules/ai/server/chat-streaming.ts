@@ -447,6 +447,10 @@ export function buildChatModelOptions(options: {
   }
 
   if (providerId === 'anthropic') {
+    // Anthropic takes one of temperature or top_p, and with extended thinking
+    // neither: the adapter refuses the pair before sending anything.
+    delete modelOptions.temperature
+    delete modelOptions.top_p
     modelOptions.thinking = {
       type: 'enabled',
       budget_tokens: Math.floor((modelOptions.max_tokens ?? 2048) / 2),
