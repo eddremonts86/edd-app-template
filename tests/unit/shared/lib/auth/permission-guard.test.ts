@@ -69,4 +69,16 @@ describe('permission guard', () => {
 
     expect(unknown).toEqual([])
   })
+
+  it.each(['en', 'es', 'dk'])('has a %s name for every permission', (language) => {
+    const { settings } = JSON.parse(
+      readFileSync(join(SRC, `shared/lib/i18n/locales/${language}/common.json`), 'utf-8'),
+    )
+    const missing = [...permissionCatalogue.keys()].filter((permission) => {
+      const [resource, action] = permission.split('.')
+      return !settings.permissions.resources[resource] || !settings.permissions.actions[action]
+    })
+
+    expect(missing).toEqual([])
+  })
 })

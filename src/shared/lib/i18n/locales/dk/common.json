@@ -325,7 +325,9 @@
       "aiLogs": "AI-logs",
       "branding": "Branding",
       "brandingDesc": "Sociale, identitet",
-      "socialLinks": "Sociale Links"
+      "socialLinks": "Sociale Links",
+      "access": "Adgang",
+      "permissions": "Rettigheder"
     },
     "language": {
       "title": "Sprog",
@@ -453,6 +455,30 @@
     },
     "devTools": {
       "description": "Styr udviklerværktøjer og fejlfinding i miljøet."
+    },
+    "permissions": {
+      "title": "Rettigheder",
+      "subtitle": "Hvad hver rolle må. Alle der opretter en konto er Bruger. Superadministratoren har altid alt.",
+      "permission": "Rettighed",
+      "saved": "Rettighederne er gemt.",
+      "history": "Seneste ændringer",
+      "historyDesc": "De seneste 20 ændringer, nyeste først.",
+      "noChanges": "Intet er ændret endnu.",
+      "on": "til",
+      "off": "fra",
+      "resources": {
+        "users": "Brugere",
+        "contact_messages": "Kontaktbeskeder",
+        "site_settings": "Branding og sociale links",
+        "ai_settings": "AI-indstillinger",
+        "ai_log": "AI-aktivitetslog"
+      },
+      "actions": {
+        "read": "Se",
+        "create": "Opret",
+        "update": "Rediger",
+        "delete": "Slet"
+      }
     }
   },
   "dashboard": {

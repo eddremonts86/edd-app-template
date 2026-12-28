@@ -1108,7 +1108,9 @@
       "aiLogs": "Registros IA",
       "branding": "Marca",
       "brandingDesc": "Redes, identidad",
-      "socialLinks": "Redes Sociales"
+      "socialLinks": "Redes Sociales",
+      "access": "Acceso",
+      "permissions": "Permisos"
     },
     "socialLinks": {
       "title": "Redes Sociales",
@@ -1242,6 +1244,30 @@
     },
     "devTools": {
       "description": "Controla las herramientas de desarrollo y depuración del entorno."
+    },
+    "permissions": {
+      "title": "Permisos",
+      "subtitle": "Lo que puede hacer cada rol. Toda cuenta que se registra es Usuario. El super admin siempre lo tiene todo.",
+      "permission": "Permiso",
+      "saved": "Permisos guardados.",
+      "history": "Cambios recientes",
+      "historyDesc": "Los últimos 20 cambios, el más nuevo primero.",
+      "noChanges": "Todavía no se ha cambiado nada.",
+      "on": "activado",
+      "off": "desactivado",
+      "resources": {
+        "users": "Usuarios",
+        "contact_messages": "Mensajes de contacto",
+        "site_settings": "Marca y redes sociales",
+        "ai_settings": "Configuración de IA",
+        "ai_log": "Registro de actividad de IA"
+      },
+      "actions": {
+        "read": "Ver",
+        "create": "Crear",
+        "update": "Editar",
+        "delete": "Eliminar"
+      }
     }
   },
   "themeToggle": {

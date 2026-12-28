@@ -325,7 +325,9 @@
       "aiLogs": "AI Logs",
       "branding": "Branding",
       "brandingDesc": "Social, identity",
-      "socialLinks": "Social Links"
+      "socialLinks": "Social Links",
+      "access": "Access",
+      "permissions": "Permissions"
     },
     "language": {
       "title": "Language",
@@ -453,6 +455,30 @@
     },
     "devTools": {
       "description": "Control developer tools and debugging utilities inside the environment."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "subtitle": "What each role can do. Every account that signs up is a User. Super admin always has everything.",
+      "permission": "Permission",
+      "saved": "Permissions saved.",
+      "history": "Recent changes",
+      "historyDesc": "The last 20 switches, newest first.",
+      "noChanges": "Nothing has been changed yet.",
+      "on": "on",
+      "off": "off",
+      "resources": {
+        "users": "Users",
+        "contact_messages": "Contact messages",
+        "site_settings": "Branding and social links",
+        "ai_settings": "AI settings",
+        "ai_log": "AI activity log"
+      },
+      "actions": {
+        "read": "View",
+        "create": "Create",
+        "update": "Edit",
+        "delete": "Delete"
+      }
     }
   },
   "dashboard": {

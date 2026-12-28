@@ -1,4 +1,4 @@
-import { IconSettings } from '@tabler/icons-react'
+import { IconSettings, IconShieldLock } from '@tabler/icons-react'
 import type { AppModuleManifest } from '@/modules/core/types'
 
 export const settingsModule: AppModuleManifest = {
@@ -16,8 +16,27 @@ export const settingsModule: AppModuleManifest = {
     { path: '/dashboard/settings', kind: 'page' },
     { path: '/dashboard/settings/system', kind: 'page' },
     { path: '/dashboard/settings/ia_config', kind: 'page' },
+    { path: '/dashboard/settings/permissions', kind: 'page' },
   ],
   navigation: [
+    {
+      id: 'access',
+      title: 'Access',
+      titleKey: 'settings.nav.access',
+      kind: 'settings',
+      order: 50,
+      items: [
+        {
+          id: 'permissions',
+          titleKey: 'settings.nav.permissions',
+          fallbackTitle: 'Permissions',
+          icon: IconShieldLock,
+          to: '/dashboard/settings/permissions',
+          // Not a permission: nobody can be granted the page that grants them.
+          requiredRole: 'super_admin',
+        },
+      ],
+    },
     {
       id: 'administration',
       title: 'Administration',

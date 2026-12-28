@@ -236,3 +236,17 @@ export const siteSettings = pgTable('site_settings', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
   updatedBy: text('updated_by'),
 })
+
+/** Who switched a permission, and when. Kept when the account that did it is gone. */
+export const permissionChanges = pgTable(
+  'permission_changes',
+  {
+    id: text('id').primaryKey(),
+    role: text('role').notNull(),
+    permissionId: text('permission_id').notNull(),
+    allowed: boolean('allowed').notNull(),
+    changedBy: text('changed_by').notNull(),
+    changedAt: timestamp('changed_at').defaultNow().notNull(),
+  },
+  (t) => [index('permission_changes_changed_at_idx').on(t.changedAt)],
+)
