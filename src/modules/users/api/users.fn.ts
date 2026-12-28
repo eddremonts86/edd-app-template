@@ -168,7 +168,9 @@ export async function listUsers(query: UserListQuery): Promise<UserListResponse>
           .from(users)
           .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
           .where(and(...conditions, keys[sort].after(after, direction)))
-          .orderBy(...keys[sort].orderBy(direction))
+          .orderBy(
+            ...keys[sort].orderBy(direction, query.match === 'exact' && Boolean(search?.trim())),
+          )
           .limit(limit)
       : [],
     withTotal ? cappedCount(db, users, and(...conditions)) : 0,

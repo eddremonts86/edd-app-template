@@ -6,6 +6,7 @@ import {
   type SearchMatch,
   resolveMatch,
   searchPatterns,
+  wordStartRegex,
 } from '../table/query'
 import type { loadDb } from './load'
 
@@ -42,8 +43,12 @@ export function searchCondition(
   if (match === 'exact') {
     return or(...columns.map((column) => sql`lower(${column}) = lower(${term})`))
   }
-  const patterns = searchPatterns(term, match)
-  return or(...columns.flatMap((column) => patterns.map((pattern) => ilike(column, pattern))))
+  if (match === 'wordStart') {
+    const pattern = wordStartRegex(term)
+    return or(...columns.map((column) => sql`${column} ~* ${pattern}`))
+  }
+  const [pattern] = searchPatterns(term, match)
+  return or(...columns.map((column) => ilike(column, pattern)))
 }
 
 /** A statement the timeout cut off reaches the browser as `SEARCH_TIMEOUT`, not as its SQL. */
@@ -67,9 +72,15 @@ export function keyset(column: AnyPgColumn, id: AnyPgColumn, kind: 'text' | 'tim
     kind === 'time' ? sql`to_char(${column}, 'YYYY-MM-DD"T"HH24:MI:SS.US')` : textOrder(column)
   return {
     key: sql<string>`${shown} || chr(1) || ${id}`,
-    orderBy: (direction: 'asc' | 'desc') => {
+    /**
+     * `matchesFirst` is for a search that finds few rows by its own index. Otherwise Postgres may
+     * walk the index of the sort order hoping to meet them early, and reads the whole table when
+     * they all sit at the far end. It has no index for the expression used instead.
+     */
+    orderBy: (direction: 'asc' | 'desc', matchesFirst = false) => {
       const order = direction === 'asc' ? asc : desc
-      return [order(value), order(idOrder(id))]
+      const unindexed = kind === 'time' ? sql`(${value} + interval '0')` : sql`(${value} || '')`
+      return [order(matchesFirst ? unindexed : value), order(idOrder(id))]
     },
     after: (cursor: string | undefined, direction: 'asc' | 'desc'): SQL | undefined => {
       if (!cursor) return undefined

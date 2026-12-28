@@ -190,7 +190,9 @@ export async function listContactMessages(
           })
           .from(contactMessages)
           .where(and(...conditions, keys[sort].after(after, direction)))
-          .orderBy(...keys[sort].orderBy(direction))
+          .orderBy(
+            ...keys[sort].orderBy(direction, query.match === 'exact' && Boolean(search?.trim())),
+          )
           .limit(limit)
       : [],
     withTotal ? cappedCount(db, contactMessages, and(...conditions)) : 0,

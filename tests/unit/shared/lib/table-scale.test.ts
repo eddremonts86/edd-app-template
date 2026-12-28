@@ -11,6 +11,7 @@ import {
   isSlowSearch,
   resolveMatch,
   searchPatterns,
+  wordStartRegex,
 } from '@/shared/lib/table/query'
 import { fetchInPages, toTableQuery } from '@/shared/ui/tables/collections'
 
@@ -33,6 +34,12 @@ describe('keyset paging', () => {
     expect(sql).toMatch(/< \(\$1::timestamp, \$2\)$/)
   })
 
+  it('can order so that no index is walked to find the matches', () => {
+    const { orderBy } = keyset(users.createdAt, users.id, 'time')
+    expect(render(orderBy('desc')[0]).sql).toBe('"users"."created_at" desc')
+    expect(render(orderBy('desc', true)[0]).sql).toBe(`("users"."created_at" + interval '0') desc`)
+  })
+
   it('has no condition for the first page', () => {
     expect(keyset(users.name, users.id).after(undefined, 'asc')).toBeUndefined()
   })
@@ -53,10 +60,7 @@ describe('search terms', () => {
 
   it('asks every column for every pattern', () => {
     const { params } = render(searchCondition([users.name, users.email], 'an')!)
-    expect(params).toEqual([
-      ...searchPatterns('an', 'wordStart'),
-      ...searchPatterns('an', 'wordStart'),
-    ])
+    expect(params).toEqual(['(^|[ \n@.-])an', '(^|[ \n@.-])an'])
   })
 
   it.each([
@@ -80,6 +84,10 @@ describe('search terms', () => {
     const where = or(eq(lower(ref), 'a_b@x.test'), eq(lower(ref), 'a_b@x.test'))
     const query = toTableQuery({ where }, { sort: 'name', direction: 'asc' })
     expect(query).toMatchObject({ search: 'a_b@x.test', match: 'exact', filters: {} })
+  })
+
+  it('takes a word-start term literally in the database', () => {
+    expect(wordStartRegex('a.b(')).toBe('(^|[ \n@.-])a\\.b\\(')
   })
 
   it('compares lower-cased columns for an exact search, as the indexes hold them', () => {

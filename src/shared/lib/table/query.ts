@@ -39,6 +39,13 @@ export const searchPatterns = (term: string, match: Exclude<SearchMatch, 'exact'
     ? [...WORD_BREAKS.map((before) => `%${before}${term}%`), `${term}%`]
     : [`%${term}%`]
 
+/**
+ * The same word start as one regular expression, for Postgres: a pattern per break, over two
+ * columns, made the planner give up on the trigram indexes and read the whole table.
+ */
+export const wordStartRegex = (term: string) =>
+  `(^|[${WORD_BREAKS.join('')}])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
+
 /** Whether no index can serve this search, so that it reads the whole table. */
 export const isSlowSearch = (term: string, mode: SearchMode = 'auto') => {
   const match = resolveMatch(term, mode)
