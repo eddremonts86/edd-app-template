@@ -1,5 +1,6 @@
 export { SiteSettingsPage } from './ui/SiteSettingsPage'
 export { getActiveThemeFn } from './api/theme.fn'
+export { ThemeGallery, ThemesPage } from './ui/themes/lazy'
 export { buildThemeCss } from './model/theme'
 export type { ActiveTheme, ThemeMode, ThemeVersion } from './model/theme'
 export { aiConfigApi } from './api/ai-config.api'

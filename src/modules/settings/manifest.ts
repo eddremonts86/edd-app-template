@@ -10,6 +10,7 @@ export const settingsModule: AppModuleManifest = {
     { path: '/dashboard/settings', kind: 'page' },
     { path: '/dashboard/settings/system', kind: 'page' },
     { path: '/dashboard/settings/ia_config', kind: 'page' },
+    { path: '/dashboard/settings/themes', kind: 'page' },
   ],
   navigation: [
     {

@@ -140,13 +140,13 @@ export function CrudSheetHeader({
             className={cn(
               'hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border',
               isOnline
-                ? 'bg-green-500/10 text-green-600 border-green-500/20'
-                : 'bg-red-500/10 text-red-600 border-red-500/20',
+                ? 'bg-success/10 text-success border-success/20'
+                : 'bg-destructive/10 text-destructive border-destructive/20',
             )}
             title={t('common.ping', 'Ping')}
           >
             <span
-              className={cn('size-1.5 rounded-full', isOnline ? 'bg-green-500' : 'bg-red-500')}
+              className={cn('size-1.5 rounded-full', isOnline ? 'bg-success' : 'bg-destructive')}
             />
             {isOnline ? (
               `${latencyMs ?? '-'}${t('common.ms', 'ms')}`

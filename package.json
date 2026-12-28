@@ -104,6 +104,7 @@
     "@edd_remonts/ai-schadcn-chat": "^2.0.0",
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource-variable/urbanist": "5.2.6",
     "@hookform/resolvers": "^7.0.24",
     "@react-pdf/renderer": "^4.9.2",
     "@sentry/react": "^11.28.0",

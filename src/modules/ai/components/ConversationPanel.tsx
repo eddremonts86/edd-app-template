@@ -151,8 +151,8 @@ export function ConversationPanel({
           <MessagesSquare size={18} className="text-primary" />
           {isAdmin && (
             <span className="absolute -right-1 -top-1 flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-red-500"></span>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-destructive"></span>
             </span>
           )}
         </m.button>
@@ -188,7 +188,7 @@ export function ConversationPanel({
                   {isAdmin && (
                     <Badge
                       variant="outline"
-                      className="gap-1 border-red-200 bg-red-50 text-red-700 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400"
+                      className="gap-1 border-destructive/30 bg-destructive/10 text-destructive"
                     >
                       <ShieldAlert size={10} />
                       Admin
@@ -339,7 +339,7 @@ export function ConversationPanel({
                                       <Button
                                         variant="ghost"
                                         size="icon"
-                                        className="h-6 w-6 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                        className="h-6 w-6 text-destructive hover:bg-destructive/10"
                                         aria-label={t('ai.chat.deleteConversation')}
                                         onClick={(e) => {
                                           e.stopPropagation()
@@ -365,7 +365,7 @@ export function ConversationPanel({
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7 text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
+                                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
                                       aria-label={t('ai.chat.deleteConversation')}
                                       onClick={(e) => {
                                         e.stopPropagation()
@@ -389,15 +389,15 @@ export function ConversationPanel({
               {/* Footer Actions */}
               <div className="border-t border-border p-4">
                 {confirmDeleteAll ? (
-                  <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/30 dark:bg-red-900/10">
-                    <p className="text-center text-xs font-medium text-red-800 dark:text-red-200">
+                  <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3">
+                    <p className="text-center text-xs font-medium text-destructive">
                       {t('ai.chat.confirmDeleteAll')}
                     </p>
                     <div className="flex gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 border-red-200 text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/20"
+                        className="flex-1 border-destructive/30 text-destructive hover:bg-destructive/10"
                         onClick={() => setConfirmDeleteAll(false)}
                       >
                         {t('common.cancel')}
@@ -416,7 +416,7 @@ export function ConversationPanel({
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full justify-start text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:border-red-200 hover:bg-red-50 dark:hover:border-red-900/30 dark:hover:bg-red-900/10"
+                    className="w-full justify-start text-muted-foreground hover:text-destructive hover:border-destructive/30 hover:bg-destructive/10"
                     onClick={() => setConfirmDeleteAll(true)}
                     disabled={filteredConversations.length === 0}
                   >
