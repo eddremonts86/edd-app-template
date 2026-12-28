@@ -33,6 +33,7 @@ import type { MigrationRunReport } from '../model/migration'
 
 const SEARCH_FIELDS = ['file']
 const DEFAULT_SORT = { column: 'file', direction: 'asc' } as const
+const FILTER_IDS = ['state']
 
 function MigrationsTable({ profileId }: Readonly<{ profileId: string | null }>) {
   const { t } = useTranslation()
@@ -40,6 +41,7 @@ function MigrationsTable({ profileId }: Readonly<{ profileId: string | null }>) 
     collection: migrationsCollection(useQueryClient(), profileId ?? ''),
     searchFields: SEARCH_FIELDS,
     defaultSort: DEFAULT_SORT,
+    filterIds: FILTER_IDS,
   })
 
   const columns: DataColumnDef<MigrationRow>[] = React.useMemo(

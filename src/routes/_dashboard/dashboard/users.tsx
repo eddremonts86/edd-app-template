@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { UsersPage } from '@/modules/users'
+import { UsersPage, usersSearchSchema } from '@/modules/users'
 
 export const Route = createFileRoute('/_dashboard/dashboard/users')({
   head: () => ({ meta: [{ title: 'Users · edd App Template' }] }),
+  validateSearch: usersSearchSchema,
   component: UsersPage,
 })

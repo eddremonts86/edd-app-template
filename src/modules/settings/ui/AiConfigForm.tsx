@@ -13,7 +13,6 @@ import {
 } from '@tabler/icons-react'
 import { useForm } from '@tanstack/react-form'
 import { useStore } from '@tanstack/react-store'
-import { useQueryState, parseAsStringLiteral } from 'nuqs'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +30,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { AiConfigFormData, AiProvider } from '@/modules/ai/config'
+import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import { toast } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
 import {
@@ -364,9 +364,6 @@ function ProviderStatusCard({
   )
 }
 
-const AI_CONFIG_TABS = ['status', 'configurations', 'logs'] as const
-type AiConfigTab = (typeof AI_CONFIG_TABS)[number]
-
 export function AiConfigForm() {
   const { t } = useTranslation()
 
@@ -516,10 +513,8 @@ export function AiConfigForm() {
       </div>
     )
   }
-  const [tab, setTab] = useQueryState<AiConfigTab>(
-    'tab',
-    parseAsStringLiteral(AI_CONFIG_TABS).withDefault('status'),
-  )
+  const [params, setParams] = useRouteSearch()
+  const tab = params.tab ?? 'status'
   const { data: config, isLoading: isConfigLoading } = useAiConfig()
   const { data: configStore } = useAiConfigStore()
   const updateMutation = useUpdateAiConfig()
@@ -816,7 +811,10 @@ export function AiConfigForm() {
     >
       <Tabs
         value={tab}
-        onValueChange={(v) => setTab(v as AiConfigTab)}
+        // Leaving the logs tab drops its table's search and filters.
+        onValueChange={(next) =>
+          setParams({ tab: next === 'status' ? undefined : next }, { reset: true })
+        }
         className="flex min-h-0 w-full flex-1 flex-col gap-6"
       >
         <TabsList

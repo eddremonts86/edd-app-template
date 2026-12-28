@@ -2,8 +2,8 @@ import type { Collection, InitialQueryBuilder } from '@tanstack/react-db'
 import { eq, ilike, lower, or, useLiveInfiniteQuery, useLiveQuery } from '@tanstack/react-db'
 import type { QueryKey } from '@tanstack/react-query'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useDebounce } from '@uidotdev/usehooks'
 import * as React from 'react'
+import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import {
   type SearchMode,
   type TableQuery,
@@ -74,6 +74,8 @@ interface UseTableDataOptions<TRow extends object> {
   collection: Collection<TRow, string | number>
   searchFields: string[]
   defaultSort: TableSort
+  /** The search params that filter the table, each named after the column it filters. */
+  filterIds?: readonly string[]
   remote?: RemoteSource<TRow>
 }
 
@@ -123,18 +125,23 @@ export function useTableData<TRow extends object>({
   collection,
   searchFields,
   defaultSort,
+  filterIds = [],
   remote,
 }: UseTableDataOptions<TRow>): TableData<TRow> {
-  const [searchInput, setSearch] = React.useState('')
+  // Search, filters and order live in the URL, so a reload, a link or going back restores them.
+  const [params, setParams] = useRouteSearch()
+  const box = useSearchBox(params.q ?? '', (q) => setParams({ q: q || undefined }))
   // Backslashes are an escape character to Postgres and not to the browser-side match, and a
   // leading `%` would be read back as part of the pattern.
-  const search = useDebounce(searchInput, SEARCH_DEBOUNCE_MS)
-    .replaceAll('\\', '')
-    .trim()
-    .replace(/^%+/, '')
+  const search = (params.q ?? '').replaceAll('\\', '').trim().replace(/^%+/, '')
   const [searchMode, setSearchMode] = useStoredSearchMode(collection.id)
-  const [filters, setFilters] = React.useState<Record<string, string>>({})
-  const [sort, setSort] = React.useState<TableSort>(defaultSort)
+  const filters = Object.fromEntries(
+    filterIds.flatMap((id) => (params[id] ? [[id, params[id]]] : [])),
+  )
+  const sort: TableSort = {
+    column: params.sort ?? defaultSort.column,
+    direction: (params.dir as TableSort['direction'] | undefined) ?? defaultSort.direction,
+  }
 
   const matching = (q: InitialQueryBuilder) => {
     let query = q.from({ row: collection as unknown as Collection<object, string | number> })
@@ -197,28 +204,29 @@ export function useTableData<TRow extends object>({
         .catch(() => undefined)
         .then(() => setAttempt((value) => value + 1))
     },
-    search: searchInput,
-    setSearch,
+    search: box.text,
+    setSearch: box.type,
     searchMode,
     setSearchMode,
     isSlowSearch: Boolean(remote) && isSlowSearch(search, searchMode),
     isSearching: Boolean(search) && (page.isLoading || count.isFetching),
     filters,
-    setFilter: (id, value) =>
-      setFilters(({ [id]: _previous, ...others }) =>
-        value === undefined ? others : { ...others, [id]: value },
-      ),
-    isFiltered: Boolean(searchInput) || Object.keys(filters).length > 0,
+    setFilter: (id, value) => setParams({ [id]: value }),
+    isFiltered: Boolean(box.text) || Object.keys(filters).length > 0,
     clearFilters: () => {
-      setSearch('')
-      setFilters({})
+      box.reset()
+      setParams(Object.fromEntries(['q', ...filterIds].map((id) => [id, undefined])))
     },
     sort,
-    toggleSort: (column) =>
-      setSort((current) => ({
-        column,
-        direction: current.column === column && current.direction === 'asc' ? 'desc' : 'asc',
-      })),
+    toggleSort: (column) => {
+      const direction = sort.column === column && sort.direction === 'asc' ? 'desc' : 'asc'
+      // The default order needs no params.
+      const isDefault = column === defaultSort.column && direction === defaultSort.direction
+      setParams({
+        sort: isDefault ? undefined : column,
+        dir: isDefault ? undefined : direction,
+      })
+    },
     queryId: JSON.stringify([queryId, sort]),
     exportUrl: remote
       ? (columns) => {
@@ -237,6 +245,37 @@ export function useTableData<TRow extends object>({
       : undefined,
     getAllRows: () => inOrder(everything.data ?? [], sort),
   }
+}
+
+/** What the search box shows: typed text reaches the URL once typing pauses. */
+function useSearchBox(inUrl: string, write: (text: string) => void) {
+  const [text, setText] = React.useState(inUrl)
+  const written = React.useRef(inUrl)
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
+  // The URL moved by itself (back, forward, a link): the box follows it.
+  React.useEffect(() => {
+    if (inUrl === written.current) return
+    clearTimeout(timer.current)
+    written.current = inUrl
+    setText(inUrl)
+  }, [inUrl])
+  React.useEffect(() => () => clearTimeout(timer.current), [])
+
+  const type = (next: string) => {
+    setText(next)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      written.current = next
+      write(next)
+    }, SEARCH_DEBOUNCE_MS)
+  }
+  /** Empties the box; the caller drops the param together with whatever else it clears. */
+  const reset = () => {
+    clearTimeout(timer.current)
+    written.current = ''
+    setText('')
+  }
+  return { text, type, reset }
 }
 
 const modeListeners = new Set<() => void>()

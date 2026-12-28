@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import { useDbAdminStatus } from '../api/db-admin.queries'
 import { AuditTab } from './AuditTab'
 import { MigrationsTab } from './MigrationsTab'
@@ -11,6 +12,7 @@ import { ProfilesTab } from './ProfilesTab'
 export function DatabaseAdminPage() {
   const { t } = useTranslation()
   const { data: status, isLoading } = useDbAdminStatus()
+  const [params, setParams] = useRouteSearch()
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -29,7 +31,14 @@ export function DatabaseAdminPage() {
         </Alert>
       ) : null}
 
-      <Tabs defaultValue="profiles" className="flex min-h-0 flex-1 flex-col gap-4">
+      <Tabs
+        value={params.tab ?? 'profiles'}
+        // Each tab has its own table: its search and filters do not carry over.
+        onValueChange={(tab) =>
+          setParams({ tab: tab === 'profiles' ? undefined : tab }, { reset: true })
+        }
+        className="flex min-h-0 flex-1 flex-col gap-4"
+      >
         <div className="flex flex-wrap items-center gap-3">
           <TabsList>
             <TabsTrigger value="profiles" className="gap-2">
