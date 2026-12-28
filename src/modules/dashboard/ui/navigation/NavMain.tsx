@@ -46,12 +46,14 @@ export function NavMain({
                 return (
                   <SidebarMenuItem key={item.title}>
                     {item.url ? (
-                      <SidebarMenuButton asChild tooltip={item.title} isActive={isActive}>
-                        <Link to={item.url}>
-                          {item.icon && <item.icon />}
-                          <span>{item.title}</span>
-                          {item.badge && <div className="ml-auto">{item.badge}</div>}
-                        </Link>
+                      <SidebarMenuButton
+                        render={<Link to={item.url} />}
+                        tooltip={item.title}
+                        isActive={isActive}
+                      >
+                        {item.icon && <item.icon />}
+                        <span>{item.title}</span>
+                        {item.badge && <div className="ml-auto">{item.badge}</div>}
                       </SidebarMenuButton>
                     ) : (
                       <SidebarMenuButton tooltip={item.title} onClick={item.onClick}>

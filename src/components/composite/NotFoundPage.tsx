@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Home, AlertCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 export function NotFoundPage() {
   const { t } = useTranslation()
@@ -64,12 +65,10 @@ export function NotFoundPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
         >
-          <Button asChild size="lg" className="group">
-            <Link to="/">
-              <Home className="mr-2 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              {t('notFound.backHome')}
-            </Link>
-          </Button>
+          <Link to="/" className={cn(buttonVariants({ size: 'lg' }), 'group')}>
+            <Home className="mr-2 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            {t('notFound.backHome')}
+          </Link>
         </motion.div>
       </motion.div>
     </div>

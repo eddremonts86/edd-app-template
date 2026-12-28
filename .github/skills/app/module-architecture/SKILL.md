@@ -69,7 +69,7 @@ After creating the manifest, register it in `src/modules/core/registry.ts`.
 | `src/modules/shared/` | Business-domain code reused by 2+ modules                              |
 | `src/shared/`         | Cross-cutting infra: api client, query wrappers, auth lib, i18n, utils |
 | `src/routes/`         | Thin adapters only — import pages from owning module                   |
-| `src/components/ui/`  | Generic Shadcn/Radix primitives only                                   |
+| `src/components/ui/`  | Generic shadcn/Base UI primitives only                                 |
 
 **Never** import from another module's internal paths. Only consume through the public `index.ts` barrel.
 

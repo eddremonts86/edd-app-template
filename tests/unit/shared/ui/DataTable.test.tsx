@@ -43,11 +43,15 @@ const count = () => screen.getByTestId('table-count').textContent
 const loaded = () => waitFor(() => expect(names().length).toBeGreaterThan(0))
 const search = (value: string) =>
   fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
-const openMenu = (name: string) =>
-  fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' })
+const openMenu = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+// Base UI selects an item only for a press that started on it.
+const choose = (option: HTMLElement) => {
+  fireEvent.pointerDown(option)
+  fireEvent.click(option)
+}
 const pickFilter = (option: string) => {
-  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Team' }), { key: 'Enter' })
-  fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' })
+  fireEvent.click(screen.getByRole('combobox', { name: 'Team' }))
+  choose(screen.getByRole('option', { name: option }))
 }
 const header = (name: string) =>
   screen.getByRole('columnheader', { name: new RegExp(name) }).querySelector('button')!
@@ -80,12 +84,8 @@ const sources = [
   ['server-paged list', () => ({ server: fakeServer(named()) })],
 ] as const
 const pickMode = (mode: string) => {
-  fireEvent.keyDown(screen.getByRole('combobox', { name: 'dataTable.search.mode' }), {
-    key: 'Enter',
-  })
-  fireEvent.keyDown(screen.getByRole('option', { name: new RegExp(`search\\.${mode}(?!Hint)`) }), {
-    key: 'Enter',
-  })
+  fireEvent.click(screen.getByRole('combobox', { name: 'dataTable.search.mode' }))
+  choose(screen.getByRole('option', { name: new RegExp(`search\\.${mode}(?!Hint)`) }))
 }
 const shows = (expected: string[]) =>
   waitFor(() => expect(names()).toEqual(expected), { timeout: 3000 })

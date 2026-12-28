@@ -1,6 +1,6 @@
 ---
 name: 'Shadcn Integrator'
-description: 'Use when installing, composing, or adapting shadcn/ui components in this project. Knows components.json aliases, style=new-york, CSS variables, and base color neutral. Integrates shadcn components with project themes, i18n, and TanStack Form patterns. Use instead of the default agent for shadcn-related tasks.'
+description: 'Use when installing, composing, or adapting shadcn/ui components in this project. Knows components.json aliases, style=base-vega (Base UI, never Radix), CSS variables, and base color neutral. Integrates shadcn components with project themes, i18n, and TanStack Form patterns. Use instead of the default agent for shadcn-related tasks.'
 tools: [read, search, edit, execute]
 user-invocable: true
 agents: []
@@ -15,7 +15,7 @@ Read `components.json` before any changes.
 
 Current setup:
 
-- `style`: `new-york`
+- `style`: `base-vega` (shadcn on Base UI: use `render` instead of `asChild`, never add Radix packages)
 - `rsc`: `false`
 - `tsx`: `true`
 - `tailwind.css`: `src/shared/styles/globals.css`

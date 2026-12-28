@@ -22,9 +22,7 @@ import {
 export function CreateEntitySheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button>{t('entity.actions.create')}</Button>
-      </SheetTrigger>
+      <SheetTrigger render={<Button />}>{t('entity.actions.create')}</SheetTrigger>
       <CrudSheetContent>
         <CrudSheetHeader
           title={t('entity.create.title')}
@@ -126,10 +124,8 @@ const columns: ColumnDef<Entity>[] = [
     id: 'actions',
     cell: ({ row }) => (
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
-            <IconDots className="size-4" />
-          </Button>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+          <IconDots className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => onEdit(row.original)}>

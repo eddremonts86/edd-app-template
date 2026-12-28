@@ -116,7 +116,7 @@ It is the distilled, business-domain-agnostic core extracted from `apps/budget-a
 | Forms            | TanStack Form + Zod                                                            |
 | Bundler          | Vite                                                                           |
 | Language         | TypeScript 7 (strict)                                                          |
-| Styling          | Tailwind CSS v4 + shadcn/ui + Radix UI                                         |
+| Styling          | Tailwind CSS v4 + shadcn/ui + Base UI                                          |
 | Database         | PostgreSQL via Drizzle ORM                                                     |
 | Auth             | Better Auth + Clerk (dual mode)                                                |
 | AI               | Custom multi-provider client (OpenAI, Anthropic, Ollama, LM Studio, llama.cpp) |

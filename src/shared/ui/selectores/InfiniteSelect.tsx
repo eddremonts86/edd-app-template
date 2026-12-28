@@ -173,32 +173,35 @@ export function InfiniteSelect<T = unknown>({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild disabled={disabled}>
-        <Button
-          variant="outline"
-          size={size === 'sm' ? 'sm' : 'default'}
-          role="combobox"
-          aria-expanded={open}
-          className={cn(
-            'rounded-full gap-1.5 font-medium transition-all',
-            size === 'sm' ? 'h-8 px-3' : 'h-9 px-4',
-            value
-              ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
-              : 'border-border/50 bg-muted/40 hover:bg-muted/70',
-            triggerClassName,
-          )}
-        >
-          {icon && <span className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>}
-          <span className="truncate">{triggerLabel}</span>
-          <ChevronsUpDown className="ml-0.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-        </Button>
+      <PopoverTrigger
+        disabled={disabled}
+        render={
+          <Button
+            variant="outline"
+            size={size === 'sm' ? 'sm' : 'default'}
+            role="combobox"
+            aria-expanded={open}
+            className={cn(
+              'rounded-full gap-1.5 font-medium transition-all',
+              size === 'sm' ? 'h-8 px-3' : 'h-9 px-4',
+              value
+                ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
+                : 'border-border/50 bg-muted/40 hover:bg-muted/70',
+              triggerClassName,
+            )}
+          />
+        }
+      >
+        {icon && <span className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>}
+        <span className="truncate">{triggerLabel}</span>
+        <ChevronsUpDown className="ml-0.5 h-3.5 w-3.5 shrink-0 opacity-50" />
       </PopoverTrigger>
 
       <PopoverContent
         align="start"
         sideOffset={6}
         className={cn('w-60 p-0', contentClassName)}
-        onOpenAutoFocus={(e) => e.preventDefault()}
+        initialFocus={false}
       >
         {/* Search bar */}
         <div className="flex items-center gap-2 px-3 py-2">

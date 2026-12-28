@@ -89,7 +89,7 @@ hierarchy).
 - `i18next` — `TFunction` for navigation labels
 - `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/modifiers`,
   `@dnd-kit/utilities` — drag-and-drop widget grid
-- `@radix-ui/react-scroll-area` and other Radix primitives the widgets use
+- `@base-ui/react`, which the shadcn components the widgets use are built on
 - `framer-motion` (transitively, via the widget items)
 - `clsx`, `tailwind-merge` (via `@/components/ui`)
 

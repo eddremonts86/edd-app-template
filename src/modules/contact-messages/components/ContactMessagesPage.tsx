@@ -34,6 +34,8 @@ import {
   contactMessagesSource,
 } from '../api/contact-messages.table'
 import type { ContactMessage } from '../model/types'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 // The detail panel now acts on the message, so it needs its id and read state.
 type SelectedMessage = Pick<
@@ -272,20 +274,24 @@ export function ContactMessagesPage() {
           </div>
 
           <div className="flex items-center gap-3 pt-2">
-            <Button
-              variant="outline"
-              asChild
-              className="border-destructive/30 text-destructive hover:bg-destructive/10"
+            <Link
+              to="/dashboard"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'border-destructive/30 text-destructive hover:bg-destructive/10',
+              )}
             >
-              <Link to="/dashboard">
-                {t('contactMessages.backToDashboard', 'Back to Dashboard')}
-              </Link>
-            </Button>
-            <Button variant="link" asChild className="text-destructive font-medium text-xs">
-              <Link to="/starter/architecture">
-                {t('contactMessages.error.architectureLink', 'Architecture & Roles Manual →')}
-              </Link>
-            </Button>
+              {t('contactMessages.backToDashboard', 'Back to Dashboard')}
+            </Link>
+            <Link
+              to="/starter/architecture"
+              className={cn(
+                buttonVariants({ variant: 'link' }),
+                'text-destructive font-medium text-xs',
+              )}
+            >
+              {t('contactMessages.error.architectureLink', 'Architecture & Roles Manual →')}
+            </Link>
           </div>
         </Alert>
       </div>
@@ -384,11 +390,12 @@ export function ContactMessagesPage() {
                     ? t('contactMessages.actions.markRead')
                     : t('contactMessages.actions.markNew')}
                 </Button>
-                <Button variant="outline" asChild>
-                  <a href={`mailto:${selectedMessage.email}`}>
-                    {t('contactMessages.actions.reply')}
-                  </a>
-                </Button>
+                <a
+                  href={`mailto:${selectedMessage.email}`}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  {t('contactMessages.actions.reply')}
+                </a>
               </div>
             </div>
           )}

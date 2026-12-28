@@ -61,22 +61,13 @@ export function DatabaseAdminPage() {
           </Badge>
         </div>
 
-        <TabsContent
-          value="profiles"
-          className="min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
-        >
+        <TabsContent value="profiles" className="min-h-0 flex flex-1 flex-col">
           <ProfilesTab encryptionAvailable={status?.encryptionAvailable ?? false} />
         </TabsContent>
-        <TabsContent
-          value="migrations"
-          className="min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
-        >
+        <TabsContent value="migrations" className="min-h-0 flex flex-1 flex-col">
           <MigrationsTab />
         </TabsContent>
-        <TabsContent
-          value="audit"
-          className="min-h-0 flex-col data-[state=active]:flex data-[state=active]:flex-1"
-        >
+        <TabsContent value="audit" className="min-h-0 flex flex-1 flex-col">
           <AuditTab />
         </TabsContent>
       </Tabs>

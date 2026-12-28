@@ -22,7 +22,7 @@ interface DatePickerProps {
 export function DatePicker({
   value,
   onChange,
-  placeholder = t('common.datePicker.placeholder', 'Pick a date'),
+  placeholder,
   disabledDates,
   className,
   optional = false,
@@ -54,26 +54,32 @@ export function DatePicker({
 
   return (
     <Popover open={open} onOpenChange={disabled ? undefined : setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          className={cn(
-            'w-full justify-start text-left font-normal',
-            !date && 'text-muted-foreground',
-            className,
-          )}
-        >
-          <Calendar className="mr-2 h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate">{date ? format(date, 'PPP') : placeholder}</span>
-          {optional && date && (
-            <X
-              className="ml-2 h-3.5 w-3.5 shrink-0 opacity-60 hover:opacity-100"
-              onClick={handleClear}
-            />
-          )}
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            className={cn(
+              'w-full justify-start text-left font-normal',
+              !date && 'text-muted-foreground',
+              className,
+            )}
+          />
+        }
+      >
+        <Calendar className="mr-2 h-4 w-4 shrink-0" />
+        <span className="flex-1 truncate">
+          {date
+            ? format(date, 'PPP')
+            : (placeholder ?? t('common.datePicker.placeholder', 'Pick a date'))}
+        </span>
+        {optional && date && (
+          <X
+            className="ml-2 h-3.5 w-3.5 shrink-0 opacity-60 hover:opacity-100"
+            onClick={handleClear}
+          />
+        )}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <CalendarComponent
