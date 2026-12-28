@@ -4,7 +4,7 @@
 
 **Mode:** Light + Dark (system-preference, manual toggle via `useSettings`).  
 **Framework:** Tailwind CSS v4 with OKLCH CSS custom properties. All color tokens map from `--color-*` Tailwind aliases to CSS vars.  
-**Component library:** shadcn/ui on Base UI (`@base-ui/react`), never Radix. Source of truth for all interactive components — do NOT edit files under `src/components/ui/`.  
+**Component library:** shadcn/ui on Base UI (`@base-ui/react`), never Radix; [ui-sdk](https://ui-sdk.dev) for what shadcn does not have. Source of truth for all interactive components — do NOT edit files under `src/components/ui/`.  
 **Border radius base:** `1.25rem` (`--radius`). Derived: sm `calc(var(--radius) - 4px)`, md `calc(var(--radius) - 2px)`, xl `calc(var(--radius) + 4px)`, 2xl `calc(var(--radius) + 8px)`.
 
 ---
