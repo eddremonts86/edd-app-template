@@ -13,6 +13,7 @@ import { type SearchMatch, type TableQuery, isSearchTimeout } from '@/shared/lib
 const MAX_PAGE = 200
 
 interface Where {
+  lowered?: string[]
   search?: string
   match?: SearchMatch
   filters: Record<string, string>
@@ -28,9 +29,9 @@ const mergeWhere = (a: Where, b: Where): Where => ({
 
 /** The reverse of `searchPatterns`, from its first pattern. */
 function readSearch(pattern: string): { search: string; match: SearchMatch } {
-  if (pattern.startsWith('% ')) return { search: pattern.slice(2, -1), match: 'wordStart' }
-  if (pattern.startsWith('%')) return { search: pattern.slice(1, -1), match: 'contains' }
-  return { search: pattern, match: 'exact' }
+  return pattern.startsWith('% ')
+    ? { search: pattern.slice(2, -1), match: 'wordStart' }
+    : { search: pattern.slice(1, -1), match: 'contains' }
 }
 
 /**
@@ -46,10 +47,14 @@ export function toTableQuery(
       and: (...parts: Where[]) => parts.reduce(mergeWhere),
       // The only `or` a table builds is one search term over several columns.
       or: (first: Where) => first,
-      eq: (field: string[], value: unknown): Where =>
-        field[0] === '_sort'
+      // `lower(field) = term` is an exact search; any other equality is a filter.
+      lower: (field: string[]) => ({ lowered: field }) as Where,
+      eq: (field: string[] | Where, value: unknown): Where => {
+        if (!Array.isArray(field)) return { search: String(value), match: 'exact', filters: {} }
+        return field[0] === '_sort'
           ? { filters: {}, tieProbe: true }
-          : { filters: { [field[0]]: String(value) } },
+          : { filters: { [field[0]]: String(value) } }
+      },
       ilike: (_field: string[], pattern: string): Where => ({
         ...readSearch(pattern),
         filters: {},

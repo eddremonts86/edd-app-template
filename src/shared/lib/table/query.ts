@@ -23,20 +23,20 @@ export const resolveMatch = (term: string, mode: SearchMode = 'auto'): SearchMat
 }
 
 /**
- * The `ILIKE` patterns of a search, the same on the server and in the browser. A word starts at the
- * beginning of the field or after a space. The browser reads the term and the match back from the
- * first pattern, so a term must not begin with `%`.
+ * The `ILIKE` patterns of a word-start or contains search, the same on the server and in the
+ * browser. A word starts at the beginning of the field or after a space. The browser reads the term
+ * and the match back from the first pattern, so a term must not begin with `%`. An exact search is
+ * not a pattern: it compares lower-cased values, so `%` and `_` are ordinary characters.
  */
-export const searchPatterns = (term: string, mode: SearchMode = 'auto'): string[] => {
-  const match = resolveMatch(term, mode)
-  if (match === 'exact') return [term]
-  return match === 'wordStart' ? [`% ${term}%`, `${term}%`] : [`%${term}%`]
-}
+export const searchPatterns = (term: string, match: Exclude<SearchMatch, 'exact'>): string[] =>
+  match === 'wordStart' ? [`% ${term}%`, `${term}%`] : [`%${term}%`]
 
 /** Whether no index can serve this search, so that it reads the whole table. */
-export const isSlowSearch = (term: string, mode: SearchMode = 'auto') =>
-  Boolean(term) &&
-  (!/[\p{L}\p{N}]/u.test(term) || (resolveMatch(term, mode) === 'contains' && term.length < 3))
+export const isSlowSearch = (term: string, mode: SearchMode = 'auto') => {
+  const match = resolveMatch(term, mode)
+  if (!term || match === 'exact') return false
+  return !/[\p{L}\p{N}]/u.test(term) || (match === 'contains' && term.length < 3)
+}
 
 /** The error message of a search the database gave up on. */
 export const SEARCH_TIMEOUT = 'SEARCH_TIMEOUT'

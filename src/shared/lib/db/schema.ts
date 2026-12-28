@@ -104,6 +104,8 @@ export const users = pgTable(
     index('users_provider_created_idx').on(t.provider, t.createdAt, idOrder(t.id)),
     index('users_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
     index('users_email_trgm_idx').using('gin', sql`${t.email} gin_trgm_ops`),
+    index('users_name_lower_idx').using('hash', sql`lower(${t.name})`),
+    index('users_email_lower_idx').using('hash', sql`lower(${t.email})`),
   ],
 )
 
@@ -140,6 +142,8 @@ export const contactMessages = pgTable(
     ),
     index('contact_messages_email_trgm_idx').using('gin', sql`${t.email} gin_trgm_ops`),
     index('contact_messages_message_trgm_idx').using('gin', sql`${t.message} gin_trgm_ops`),
+    index('contact_messages_email_lower_idx').using('hash', sql`lower(${t.email})`),
+    index('contact_messages_message_lower_idx').using('hash', sql`lower(${t.message})`),
   ],
 )
 
