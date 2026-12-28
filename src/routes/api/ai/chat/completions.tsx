@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { toOpenAiChatCompletionsResponse } from '@/modules/ai/server'
-import { handleChatPost } from './route'
+import { handleChatPost, toOpenAiChatCompletionsResponse } from '@/modules/ai/server'
 
 interface OpenAiChatRequest {
   model?: string

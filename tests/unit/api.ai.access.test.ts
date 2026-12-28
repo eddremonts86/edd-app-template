@@ -39,6 +39,7 @@ vi.mock('@/modules/ai/server', async () => ({
   ...(await import('@/modules/ai/server/http')),
   ...(await import('@/modules/ai/server/access')),
   ...(await import('@/modules/ai/server/secrets')),
+  ...(await import('@/modules/ai/server/chat-handler')),
   ...(await import('@/modules/ai/server/openai-compat')),
   ...provider,
   getErrorMessage: String,

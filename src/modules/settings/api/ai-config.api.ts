@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { buildDefaultConfig, normalizeConfig, normalizeStore } from '@/modules/ai/config'
 import type {
   AiConfigAuditLog,
@@ -6,7 +5,6 @@ import type {
   AiConfigStore,
   AiProvider,
 } from '@/modules/ai/config'
-import { getProviderHeaders } from '@/modules/ai/providers'
 import type { AiProviderStatus } from '@/modules/ai/providers/types'
 import { apiClient } from '@/shared/lib/api'
 
@@ -133,30 +131,6 @@ export const aiConfigApi = {
 
   getProviderModels: async (config: AiConfigFormData): Promise<AiProviderModelsResponse> => {
     const { data } = await apiClient.post<AiProviderModelsResponse>('/api/ai/models', config)
-    return data
-  },
-
-  getHeaders: (config: AiConfigFormData) => {
-    return getProviderHeaders(config)
-  },
-
-  // LM Studio Specific Methods
-  loadModel: async (modelId: string, config: AiConfigFormData): Promise<void> => {
-    if (config.provider !== 'lm-studio' || !config.endpoints.load) return
-    const url = `${config.baseUrl}${config.endpoints.load}`
-    await axios.post(url, { modelId }, { headers: aiConfigApi.getHeaders(config) })
-  },
-
-  downloadModel: async (modelId: string, config: AiConfigFormData): Promise<void> => {
-    if (config.provider !== 'lm-studio' || !config.endpoints.download) return
-    const url = `${config.baseUrl}${config.endpoints.download}`
-    await axios.post(url, { modelId }, { headers: aiConfigApi.getHeaders(config) })
-  },
-
-  getDownloadStatus: async (jobId: string, config: AiConfigFormData): Promise<unknown> => {
-    if (config.provider !== 'lm-studio' || !config.endpoints.status) return null
-    const url = `${config.baseUrl}${config.endpoints.status}/${jobId}`
-    const { data } = await axios.get(url, { headers: aiConfigApi.getHeaders(config) })
     return data
   },
 
