@@ -291,7 +291,7 @@ function MigrationReportCard({ report }: Readonly<MigrationReportCardProps>) {
           {report.error ? (
             <IconX className="h-4 w-4 text-destructive" />
           ) : (
-            <IconCheck className="h-4 w-4 text-green-600" />
+            <IconCheck className="h-4 w-4 text-success" />
           )}
           {report.dryRun
             ? t('databaseAdmin.migrations.report.dryRun', 'Dry-run report')
@@ -313,7 +313,7 @@ function MigrationReportCard({ report }: Readonly<MigrationReportCardProps>) {
             <ul className="mt-1 text-xs space-y-0.5">
               {f.statements.map((s) => (
                 <li key={s.index} className="flex gap-2">
-                  <span className={s.ok ? 'text-green-600' : 'text-destructive'}>
+                  <span className={s.ok ? 'text-success' : 'text-destructive'}>
                     {s.ok ? 'ok' : 'fail'}
                   </span>
                   <span className="text-muted-foreground">{s.durationMs}ms</span>

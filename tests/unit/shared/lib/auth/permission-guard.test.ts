@@ -43,17 +43,27 @@ const sources = readdirSync(SRC, { recursive: true, encoding: 'utf-8' })
   }))
 
 const entryPoints = sources.flatMap(({ file, code }) => {
-  if (/createFileRoute\('\/api\//.test(code)) return [{ name: file, code }]
+  if (/createFileRoute\('\/api\//.test(code)) return [{ name: file, code, helpers: [] as string[] }]
   // Each top-level declaration that builds a server function, up to the next one.
-  return code
-    .split(/^(?=(?:export )?(?:const|async function|function) )/m)
+  const blocks = code.split(/^(?=(?:export )?(?:const|async function|function) )/m)
+  const nameOf = (block: string) => /(?:const|function) (\w+)/.exec(block)?.[1] ?? file
+  // A local helper that checks counts for whoever hands it the request's context.
+  const helpers = blocks
+    .filter((block) => block.startsWith('async function') && CHECK.test(block))
+    .map(nameOf)
+  return blocks
     .filter((block) => block.includes('createServerFn('))
-    .map((block) => ({ name: /(?:const|function) (\w+)/.exec(block)?.[1] ?? file, code: block }))
+    .map((block) => ({ name: nameOf(block), code: block, helpers }))
 })
 
 describe('permission guard', () => {
   it('checks a permission in every server entry point not listed as open', () => {
-    const unchecked = entryPoints.filter(({ code }) => !CHECK.test(code)).map(({ name }) => name)
+    const unchecked = entryPoints
+      .filter(
+        ({ code, helpers }) =>
+          !CHECK.test(code) && !helpers.some((helper) => code.includes(`${helper}(context)`)),
+      )
+      .map(({ name }) => name)
 
     expect(unchecked.filter((name) => !(name in WITHOUT_PERMISSION))).toEqual([])
     // And nothing stays on the list after it is gone or starts checking.

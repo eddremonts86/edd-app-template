@@ -12,5 +12,6 @@ export type { EmailFailure, EmailMessage, EmailProvider, EmailResult } from './s
 export { sendEmail } from './server/send'
 export type { EmailKind, SendOutcome, SendRequest } from './server/send'
 export { renderPasswordResetEmail, renderVerificationEmail } from './server/templates'
+export type { EmailColors } from './server/templates'
 export { emailOutbox } from './model/schema'
 export type { EmailOutboxRow } from './model/schema'

@@ -319,7 +319,7 @@ export function AuthPage(): React.JSX.Element {
                     </div>
                   )}
                   {!localAuthEnabled && (
-                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-xs text-muted-foreground">
+                    <div className="rounded-xl border border-warning/25 bg-warning/5 p-4 text-xs text-muted-foreground">
                       <p className="font-semibold text-foreground">
                         {t('auth.localAuthDisabled.title', 'Local Auth Disabled')}
                       </p>

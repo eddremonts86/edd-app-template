@@ -520,10 +520,7 @@ export function DataTable<TData extends RowData>({
       </div>
 
       {(data.isSlowSearch || searchingLong) && (
-        <div
-          role="status"
-          className="flex shrink-0 items-center gap-2 text-sm text-amber-600 dark:text-amber-400"
-        >
+        <div role="status" className="flex shrink-0 items-center gap-2 text-sm text-warning">
           {data.isSearching && <Loader2 className="w-4 h-4 shrink-0 animate-spin" />}
           {t(data.isSlowSearch ? 'dataTable.search.slow' : 'dataTable.search.running')}
         </div>

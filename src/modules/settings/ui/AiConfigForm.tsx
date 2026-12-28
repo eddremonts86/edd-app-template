@@ -230,7 +230,7 @@ function ProviderStatusCard({
           <span
             className={cn(
               'size-1.5 rounded-full',
-              isAvailable ? 'bg-green-500 animate-pulse' : isError ? 'bg-red-500' : 'bg-yellow-500',
+              isAvailable ? 'bg-success animate-pulse' : isError ? 'bg-destructive' : 'bg-warning',
             )}
           />
           {status?.latencyMs ? `${status.latencyMs}ms` : 'N/A'}
@@ -262,10 +262,7 @@ function ProviderStatusCard({
         <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium">
           <span>{t('settings.ai.modelCount', { count: status?.modelCount ?? 0 })}</span>
           {status?.message && !isAvailable && (
-            <span
-              className="text-red-700 dark:text-red-400 max-w-28 truncate"
-              title={status.message}
-            >
+            <span className="text-destructive max-w-28 truncate" title={status.message}>
               {status.message}
             </span>
           )}
@@ -338,9 +335,7 @@ function ProviderStatusCard({
                 <span
                   className={cn(
                     'block font-mono font-medium',
-                    testResult.ok
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-red-700 dark:text-red-400',
+                    testResult.ok ? 'text-success' : 'text-destructive',
                   )}
                 >
                   {testResult.message}

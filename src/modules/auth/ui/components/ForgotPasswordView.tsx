@@ -47,7 +47,7 @@ export function ForgotPasswordView({ onBack }: Readonly<{ onBack: () => void }>)
   if (availability.data?.available === false) {
     return (
       <div className="space-y-4">
-        <p className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-xs leading-relaxed text-muted-foreground">
+        <p className="rounded-xl border border-warning/25 bg-warning/5 p-4 text-xs leading-relaxed text-muted-foreground">
           {t('auth.forgotPassword.unavailable')}
         </p>
         {back}

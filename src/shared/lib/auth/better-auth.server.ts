@@ -16,6 +16,16 @@ import { getBetterAuthSecret, getBetterAuthUrl } from './config'
 
 const db = getDb()
 
+/** Loaded on demand and optional: a message is never lost over its colours. */
+async function themeColors() {
+  try {
+    const { readEmailColors } = await import('@/modules/settings/api/email-colors.server')
+    return await readEmailColors()
+  } catch {
+    return undefined
+  }
+}
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
@@ -34,7 +44,7 @@ export const auth = betterAuth({
     // message is captured in email_outbox for dev and E2E (modules/email/README.md).
     requireEmailVerification: isEmailConfigured(),
     sendResetPassword: async ({ user, url }) => {
-      const message = renderPasswordResetEmail('en', url)
+      const message = renderPasswordResetEmail('en', url, await themeColors())
       // Not awaited: the answer to the request does not depend on the mail service.
       void sendEmail({ to: user.email, ...message, kind: 'password-reset', link: url }).catch(() =>
         logger.error('auth.password_reset.send_failed', {}),
@@ -47,7 +57,7 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      const message = renderVerificationEmail('en', url)
+      const message = renderVerificationEmail('en', url, await themeColors())
       await sendEmail({ to: user.email, ...message, kind: 'verification', link: url })
     },
   },

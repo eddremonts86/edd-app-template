@@ -76,28 +76,32 @@ export const ENTITY_ICONS = {
 
 export interface EntityConfig {
   color: string
+  hover: string
   bgColor: string
   borderColor: string
 }
 
 export const ENTITY_CONFIGS: Record<string, EntityConfig> = {
   user: {
-    color: 'from-emerald-500 to-green-600',
-    bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
-    borderColor: 'border-emerald-200 dark:border-emerald-800',
+    color: 'bg-success text-success-foreground',
+    hover: 'hover:bg-success/80',
+    bgColor: 'bg-success/10',
+    borderColor: 'border-success/30',
   },
 } as const
 
 export const DELETE_VISUAL = {
-  color: 'from-red-500 to-rose-600',
-  bgColor: 'bg-red-50 dark:bg-red-950/30',
-  borderColor: 'border-red-200 dark:border-red-800',
+  color: 'bg-destructive text-destructive-foreground',
+  hover: 'hover:bg-destructive/80',
+  bgColor: 'bg-destructive/10',
+  borderColor: 'border-destructive/30',
 }
 
 export const UPDATE_VISUAL = {
-  color: 'from-cyan-500 to-teal-600',
-  bgColor: 'bg-cyan-50 dark:bg-cyan-950/30',
-  borderColor: 'border-cyan-200 dark:border-cyan-800',
+  color: 'bg-info text-info-foreground',
+  hover: 'hover:bg-info/80',
+  bgColor: 'bg-info/10',
+  borderColor: 'border-info/30',
 }
 
 export function hashAction(json: string): string {

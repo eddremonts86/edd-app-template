@@ -97,7 +97,7 @@ function AuditTable({ title, description }: Readonly<{ title: string; descriptio
         cell: ({ row }) =>
           row.original.result === 'ok' ? (
             <Badge variant="secondary" className="gap-1">
-              <IconCheck className="h-3 w-3 text-green-600" /> OK
+              <IconCheck className="h-3 w-3 text-success" /> OK
             </Badge>
           ) : (
             <Badge variant="destructive" className="gap-1">

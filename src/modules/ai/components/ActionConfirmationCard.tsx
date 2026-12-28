@@ -92,6 +92,7 @@ export function ActionConfirmationCard({
         ? UPDATE_VISUAL
         : {
             color: entityConfig.color,
+            hover: entityConfig.hover,
             bgColor: entityConfig.bgColor,
             borderColor: entityConfig.borderColor,
           }
@@ -164,8 +165,8 @@ export function ActionConfirmationCard({
       className={cn(
         'my-3 rounded-xl border-2 overflow-hidden transition-all duration-300',
         visualConfig.borderColor,
-        status === 'success' && 'border-green-300 dark:border-green-700',
-        status === 'error' && 'border-red-300 dark:border-red-700',
+        status === 'success' && 'border-success/30',
+        status === 'error' && 'border-destructive/30',
       )}
     >
       {/* Header */}

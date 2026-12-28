@@ -7,6 +7,7 @@ import {
   IconTool,
   IconPalette,
   IconShare,
+  IconColorSwatch,
 } from '@tabler/icons-react'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
@@ -105,12 +106,17 @@ export function SettingsLayout() {
       description: t('settings.nav.brandingDesc'),
       icon: IconPalette,
       visible: canAccessBranding,
-      defaultOpen: pathname.includes('/site_settings'),
+      defaultOpen: pathname.includes('/site_settings') || pathname.includes('/themes'),
       items: [
         {
           label: t('settings.nav.socialLinks'),
           to: '/dashboard/settings/site_settings',
           icon: IconShare,
+        },
+        {
+          label: t('settings.nav.themes'),
+          to: '/dashboard/settings/themes',
+          icon: IconColorSwatch,
         },
       ],
     },
