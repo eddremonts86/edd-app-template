@@ -5,19 +5,16 @@ description: Headless, performant, and type-safe form state management for TS/JS
 
 ## Overview
 
-TanStack Form is a headless form library with deep TypeScript integration. It provides field-level and form-level validation (sync/async), array fields, linked/dependent fields, fine-grained reactivity, and schema validation adapter support (Zod, Valibot, Yup).
+TanStack Form is a headless form library with deep TypeScript integration. It provides field-level and form-level validation (sync/async), array fields, linked/dependent fields, fine-grained reactivity, and schema validation (Zod, Valibot, ArkType) through Standard Schema.
 
 **Package:** `@tanstack/react-form`
-**Adapters:** `@tanstack/zod-form-adapter`, `@tanstack/valibot-form-adapter`
+**Adapters:** none. Pass the schema to `validators`; do not install `@tanstack/zod-form-adapter`.
 **Status:** Stable (v1)
 
 ## Installation
 
 ```bash
 npm install @tanstack/react-form
-# Optional schema adapters:
-npm install @tanstack/zod-form-adapter zod
-npm install @tanstack/valibot-form-adapter valibot
 ```
 
 ## Core: useForm
@@ -158,12 +155,10 @@ function MyForm() {
 ### Schema Validation (Zod)
 
 ```tsx
-import { zodValidator } from '@tanstack/zod-form-adapter'
 import { z } from 'zod'
 
 const form = useForm({
   defaultValues: { email: '', age: 0 },
-  validatorAdapter: zodValidator(),
   onSubmit: async ({ value }) => { /* ... */ },
 })
 
@@ -182,6 +177,8 @@ const form = useForm({
   }}
 />
 ```
+
+Schema errors are objects, not strings: render `field.state.meta.errors[0]?.message`.
 
 ### Form-Level Validation
 

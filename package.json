@@ -169,6 +169,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/devtools-vite": "^0.8.8",
+    "@tanstack/intent": "^0.5.7",
     "@tanstack/router-cli": "^1.168.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -191,5 +192,10 @@
     "vite-plugin-node-polyfills": "^0.28.0",
     "vite-plus": "catalog:",
     "web-vitals": "^6.2.3"
+  },
+  "intent": {
+    "skills": [
+      "@tanstack/*"
+    ]
   }
 }
