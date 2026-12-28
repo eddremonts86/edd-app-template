@@ -18,7 +18,7 @@ A battle-tested, opinionated monolith with every cross-cutting concern already w
 | ------------- | ---------------------------------------------------------------------- |
 | Framework     | TanStack Start (SSR) + TanStack Router (file-based)                    |
 | Language      | TypeScript 7 — strict mode                                             |
-| Styling       | Tailwind CSS v4 + shadcn/ui + Radix UI                                 |
+| Styling       | Tailwind CSS v4 + shadcn/ui + Base UI                                  |
 | Database      | PostgreSQL · Drizzle ORM · drizzle-kit migrations                      |
 | Auth          | Better Auth + Clerk — email/password, sessions, RBAC, protected routes |
 | AI            | Multi-provider (OpenAI, Anthropic, Ollama) + RAG (ChromaDB)            |

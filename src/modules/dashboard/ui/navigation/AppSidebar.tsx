@@ -109,13 +109,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
-              <a href="/">
-                <IconInnerShadowTop className="size-5!" />
-                <span className="text-base font-semibold">
-                  {t('dashboard.acmeInc', 'Acme Inc.')}
-                </span>
-              </a>
+            <SidebarMenuButton
+              render={<a href="/" />}
+              className="data-[slot=sidebar-menu-button]:p-1.5!"
+            >
+              <IconInnerShadowTop className="size-5!" />
+              <span className="text-base font-semibold">{t('dashboard.acmeInc', 'Acme Inc.')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -127,14 +126,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter>
         <NavUser />
       </SidebarFooter>
-      <Sheet modal={!isPinned} open={isSearchOpen} onOpenChange={setIsSearchOpen}>
+      <Sheet
+        modal={!isPinned}
+        disablePointerDismissal={isPinned}
+        open={isSearchOpen}
+        onOpenChange={setIsSearchOpen}
+      >
         <SheetContent
           overlay={!isPinned}
           showCloseButton={false}
           className={cn('flex flex-col gap-0 p-0 sm:max-w-140', isPinned && 'shadow-none border-l')}
-          onInteractOutside={(e) => {
-            if (isPinned) e.preventDefault()
-          }}
         >
           <SheetHeader className="border-b px-6 py-5 flex flex-col gap-1 text-left relative shrink-0">
             <SheetTitle className="flex items-center gap-2 text-xl font-semibold">
@@ -208,14 +209,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     {searchableLinks.slice(0, 4).map((item) => (
                       <CommandItem
                         key={item.title}
-                        asChild
+                        render={
+                          <Link
+                            to={item.url as '/dashboard'}
+                            onClick={() => setIsSearchOpen(false)}
+                          />
+                        }
                         className="p-0 border hover:border-primary/50 bg-background hover:bg-primary/5"
                       >
-                        <Link
-                          to={item.url as '/dashboard'}
-                          onClick={() => setIsSearchOpen(false)}
-                          className="group flex w-full items-center gap-3 rounded-lg p-3 transition-all"
-                        >
+                        <span className="group flex w-full items-center gap-3 rounded-lg p-3 transition-all">
                           <div className="flex size-8 items-center justify-center rounded-md bg-muted transition-colors group-hover:bg-primary/10 group-hover:text-primary">
                             <item.icon className="size-4" />
                           </div>
@@ -228,7 +230,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             </span>
                           </div>
                           <ChevronRight className="ml-auto size-3 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-1" />
-                        </Link>
+                        </span>
                       </CommandItem>
                     ))}
                   </div>

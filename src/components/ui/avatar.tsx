@@ -1,6 +1,6 @@
 'use client'
 
-import { Avatar as AvatarPrimitive } from 'radix-ui'
+import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar'
 import * as React from 'react'
 import { getSafeAvatarSrc } from '@/shared/lib/avatar'
 import { cn } from '@/shared/lib/utils'
@@ -9,7 +9,7 @@ function Avatar({
   className,
   size = 'default',
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Root> & {
+}: AvatarPrimitive.Root.Props & {
   size?: 'default' | 'sm' | 'lg'
 }) {
   return (
@@ -25,12 +25,11 @@ function Avatar({
   )
 }
 
-function AvatarImage({
-  className,
-  src,
-  ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
-  const safeSrc = React.useMemo(() => getSafeAvatarSrc(src) ?? undefined, [src])
+function AvatarImage({ className, src, ...props }: AvatarPrimitive.Image.Props) {
+  const safeSrc = React.useMemo(
+    () => (typeof src === 'string' ? (getSafeAvatarSrc(src) ?? undefined) : undefined),
+    [src],
+  )
 
   return (
     <AvatarPrimitive.Image
@@ -42,10 +41,7 @@ function AvatarImage({
   )
 }
 
-function AvatarFallback({
-  className,
-  ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+function AvatarFallback({ className, ...props }: AvatarPrimitive.Fallback.Props) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"

@@ -1,7 +1,7 @@
 'use client'
 
-import type { Label as LabelPrimitive } from 'radix-ui'
-import { Slot } from 'radix-ui'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import {
   Controller,
@@ -39,7 +39,7 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-interface FormLabelProps extends React.ComponentProps<typeof LabelPrimitive.Root> {
+interface FormLabelProps extends React.ComponentProps<typeof Label> {
   error?: boolean
 }
 
@@ -58,23 +58,31 @@ function FormLabel({ className, error: propsError, ...props }: FormLabelProps) {
   )
 }
 
-interface FormControlProps extends React.ComponentProps<typeof Slot.Root> {
+function FormControl({
+  children,
+  error: propsError,
+  ...props
+}: Omit<React.HTMLAttributes<HTMLElement>, 'children'> & {
+  children: React.ReactElement
   error?: boolean
-}
-
-function FormControl({ error: propsError, ...props }: FormControlProps) {
+}) {
   const { error: contextError, formItemId, formDescriptionId, formMessageId } = useFormField()
   const error = propsError ?? !!contextError
 
-  return (
-    <Slot.Root
-      data-slot="form-control"
-      id={formItemId}
-      aria-describedby={!error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`}
-      aria-invalid={error}
-      {...props}
-    />
-  )
+  return useRender({
+    render: children,
+    props: mergeProps<'div'>(
+      {
+        'data-slot': 'form-control',
+        id: formItemId,
+        'aria-describedby': !error
+          ? `${formDescriptionId}`
+          : `${formDescriptionId} ${formMessageId}`,
+        'aria-invalid': error,
+      } as React.ComponentProps<'div'>,
+      props,
+    ),
+  })
 }
 
 function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {

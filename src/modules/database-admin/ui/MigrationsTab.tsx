@@ -227,11 +227,26 @@ export function MigrationsTab() {
       ? t('databaseAdmin.envProfile')
       : (profiles?.find((p) => p.id === target)?.label ?? target)
 
+  const targetOptions = [
+    {
+      value: '__env__',
+      label: `${t('databaseAdmin.envProfile')}${status?.activeProfileId ? '' : ' (active)'}`,
+    },
+    ...(profiles ?? []).map((p) => ({
+      value: p.id,
+      label: `${p.label}${p.id === status?.activeProfileId ? ' (active)' : ''}`,
+    })),
+  ]
+
   const heading: Heading = {
     title: t('databaseAdmin.migrations.title'),
     description: t('databaseAdmin.migrations.subtitle'),
     target: (
-      <Select value={target} onValueChange={setTarget}>
+      <Select
+        items={targetOptions}
+        value={target}
+        onValueChange={(next) => next && setTarget(next)}
+      >
         <SelectTrigger
           className="w-auto min-w-56"
           aria-label={t('databaseAdmin.migrations.target')}
@@ -239,14 +254,9 @@ export function MigrationsTab() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__env__">
-            {t('databaseAdmin.envProfile')}
-            {status?.activeProfileId ? '' : ' (active)'}
-          </SelectItem>
-          {profiles?.map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              {p.label}
-              {p.id === status?.activeProfileId ? ' (active)' : ''}
+          {targetOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>

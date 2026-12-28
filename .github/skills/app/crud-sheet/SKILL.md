@@ -118,7 +118,7 @@ When `pinnable` is set on `CrudSheetContent`:
 
 ## File Locations
 
-| File                               | Purpose                                      |
-| ---------------------------------- | -------------------------------------------- |
-| `src/components/ui/crud-sheet.tsx` | Component implementation                     |
-| `src/components/ui/sheet.tsx`      | Radix Dialog-based primitive (do not modify) |
+| File                               | Purpose                                        |
+| ---------------------------------- | ---------------------------------------------- |
+| `src/components/ui/crud-sheet.tsx` | Component implementation                       |
+| `src/components/ui/sheet.tsx`      | Base UI Dialog-based primitive (do not modify) |
