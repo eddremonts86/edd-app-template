@@ -31,6 +31,10 @@ const baseProjects = [
   },
 ]
 
+// E2E_PORT runs the suite next to a dev server that already holds 2999.
+const port = process.env.E2E_PORT ?? '2999'
+const baseURL = `http://localhost:${port}`
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -62,7 +66,7 @@ export default defineConfig({
   reporter: 'html',
   use: {
     connectOptions: sharedBrowsers,
-    baseURL: 'http://localhost:2999',
+    baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -82,8 +86,9 @@ export default defineConfig({
 
   webServer: {
     command:
-      'SKIP_AUTH=true VITE_SKIP_AUTH=true TEST_USER_ID=user_e2e_local VITE_TEST_USER_ID=user_e2e_local VITE_E2E=true npm run dev:server',
-    url: 'http://localhost:2999',
+      'SKIP_AUTH=true VITE_SKIP_AUTH=true TEST_USER_ID=user_e2e_local VITE_TEST_USER_ID=user_e2e_local VITE_E2E=true ' +
+      `pnpm exec vp dev --port ${port} --strictPort`,
+    url: baseURL,
     reuseExistingServer: false,
     timeout: 120 * 1000,
   },
