@@ -541,6 +541,38 @@
         "sidebar": "Sidepanel",
         "lines": "Linjer og fokus",
         "charts": "Diagrammer"
+      },
+      "softer": "Blødere skygger",
+      "stronger": "Stærkere skygger",
+      "resetShadows": "Nulstil skygger",
+      "shadows": "Skygger",
+      "offsetX": "Vandret",
+      "offsetY": "Lodret",
+      "blur": "Sløring",
+      "spread": "Udbredelse",
+      "opacity": "Gennemsigtighed",
+      "css": "Import og eksport",
+      "importLabel": "Indsæt et shadcn-tema (:root og .dark)",
+      "import": "Importér til kladden",
+      "imported": "Læste værdier: {{count}}.",
+      "skipped": "Ikke forstået: {{names}}.",
+      "exportLabel": "Temaet som CSS",
+      "copyCss": "Kopiér CSS",
+      "addStarters": "Tilføj starttemaer: {{names}}",
+      "font": {
+        "sans": "Tekstskrifttype",
+        "serif": "Serif-skrifttype",
+        "mono": "Kodeskrifttype"
+      },
+      "fontName": {
+        "geist": "Geist",
+        "geist-mono": "Geist Mono",
+        "system": "Enhedens skrifttype"
+      },
+      "preset": {
+        "summer": "Sommer",
+        "valentine": "Valentinsdag",
+        "christmas": "Jul"
       }
     }
   },

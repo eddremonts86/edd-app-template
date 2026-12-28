@@ -48,6 +48,9 @@ vi.mock('@/shared/lib/db/load', () => ({
         values: (row: Row) => {
           const write = () => void table.set(row.key, row)
           return {
+            onConflictDoNothing: async () => {
+              if (!table.has(row.key)) write()
+            },
             then: (done: () => void) => {
               write()
               done()

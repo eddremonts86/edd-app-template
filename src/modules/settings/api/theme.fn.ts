@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
+import { PRESET_IDS } from '../model/presets'
 import { type ActiveTheme, THEME_MODES, themeVersionSchema } from '../model/theme'
 import * as store from './theme-store.server'
 
@@ -39,7 +40,14 @@ export const listThemesFn = createServerFn({ method: 'GET' }).handler(async ({ c
 })
 
 export const createThemeFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ name, modes: z.array(mode).min(1), from: id.optional() }))
+  .validator(
+    z.object({
+      name,
+      modes: z.array(mode).min(1),
+      from: id.optional(),
+      preset: z.enum(PRESET_IDS).optional(),
+    }),
+  )
   .handler(async ({ data, context }) => store.createTheme(data, await editor(context)))
 
 export const saveThemeDraftFn = createServerFn({ method: 'POST' })

@@ -15,22 +15,29 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import type { ActiveSlots, StoredTheme } from '../../api/theme-store.server'
 import { useThemeActions } from '../../api/theme.queries'
 import { contrastRatio, fixLightness } from '../../model/color'
 import { contrastFailures, effectiveColors, isReadable } from '../../model/contrast'
-import { DEFAULT_RADIUS } from '../../model/defaults'
+import { completeMode, DEFAULT_FONTS, DEFAULT_RADIUS } from '../../model/defaults'
 import {
   type ColorToken,
+  type FontKind,
+  FONTS,
   type Oklch,
   oklchToCss,
+  type Shadow,
+  type ShadowLevel,
   THEME_MODES,
   type ThemeMode,
   type ThemeVersion,
 } from '../../model/theme'
 import { ColorControl } from './ColorControl'
+import { CssExchange } from './CssExchange'
 import { NumberSlider } from './NumberSlider'
+import { ShadowEditor } from './ShadowEditor'
 import { ThemePreview } from './ThemePreview'
 
 /** The brand colour shows up under these names too; linked, they move as one. */
@@ -132,6 +139,15 @@ export function ThemeEditor({
     const updatedAt = dirty ? (await save()).updatedAt : seen
     await actions.apply.mutateAsync({ id: theme.id, updatedAt })
   }
+
+  const setShadows = (changes: Partial<Record<ShadowLevel, Shadow | undefined>>) =>
+    setDraft((current) => {
+      const next = { ...current[mode]?.shadows, ...changes }
+      for (const level of Object.keys(next) as ShadowLevel[]) {
+        if (!next[level]) delete next[level]
+      }
+      return { ...current, [mode]: { ...current[mode], shadows: next } }
+    })
 
   const swatch = (token: ColorToken) => (
     <button
@@ -288,6 +304,39 @@ export function ThemeEditor({
           step={0.05}
           onChange={(radius) => setDraft((current) => ({ ...current, radius }))}
         />
+        <div className="flex flex-wrap gap-3">
+          {(Object.keys(FONTS) as FontKind[]).map((kind) => (
+            <div key={kind} className="space-y-1">
+              <Label htmlFor={`${linkId}-${kind}`}>{t(`settings.themes.font.${kind}`)}</Label>
+              <NativeSelect
+                id={`${linkId}-${kind}`}
+                value={draft.fonts?.[kind] ?? DEFAULT_FONTS[kind]}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    fonts: { ...current.fonts, [kind]: event.target.value },
+                  }))
+                }
+              >
+                {Object.keys(FONTS[kind]).map((font) => (
+                  <NativeSelectOption key={font} value={font}>
+                    {t(`settings.themes.fontName.${font}`)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold">{t('settings.themes.shadows')}</h3>
+        <ShadowEditor
+          key={mode}
+          shadows={completeMode(mode, values).shadows}
+          changed={values.shadows ?? {}}
+          onChange={setShadows}
+        />
       </section>
 
       <section className="space-y-2">
@@ -297,6 +346,11 @@ export function ThemeEditor({
             <ThemePreview key={option} mode={option} draft={draft} />
           ))}
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold">{t('settings.themes.css')}</h3>
+        <CssExchange draft={draft} modes={modes} onImport={setDraft} />
       </section>
 
       <section className="space-y-2">

@@ -1,5 +1,5 @@
 import { contrastRatio } from './color'
-import { DEFAULT_COLORS } from './defaults'
+import { completeMode } from './defaults'
 import {
   type ColorToken,
   type ModeValues,
@@ -52,10 +52,8 @@ export const CONTRAST_RULES: ContrastRule[] = [
   })),
 ]
 
-export const effectiveColors = (mode: ThemeMode, values: ModeValues) => ({
-  ...DEFAULT_COLORS[mode],
-  ...(values.colors as Partial<(typeof DEFAULT_COLORS)[ThemeMode]>),
-})
+export const effectiveColors = (mode: ThemeMode, values: ModeValues) =>
+  completeMode(mode, values).colors
 
 /** The rules one mode misses, over Default for whatever it does not set. */
 export function contrastFailures(mode: ThemeMode, values: ModeValues) {

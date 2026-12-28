@@ -84,6 +84,22 @@ export function ThemeGallery({ mode }: Readonly<{ mode: ThemeMode }>) {
         </div>
       </div>
       <Button className="ring-3 ring-ring">{sample('focused')}</Button>
+      <div className="grid grid-cols-4 gap-4 pt-2 font-mono text-xs" aria-hidden>
+        {[
+          'shadow-2xs',
+          'shadow-xs',
+          'shadow-sm',
+          'shadow',
+          'shadow-md',
+          'shadow-lg',
+          'shadow-xl',
+          'shadow-2xl',
+        ].map((name) => (
+          <div key={name} className={`rounded-lg border bg-card p-3 text-card-foreground ${name}`}>
+            {name}
+          </div>
+        ))}
+      </div>
     </main>
   )
 }

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { loadDb } from '@/shared/lib/db/load'
 import { siteSettings } from '@/shared/lib/db/schema'
 import { isReadable } from '../model/contrast'
+import { type PresetId, PRESETS } from '../model/presets'
 import {
   type ActiveTheme,
   resolveMode,
@@ -107,22 +108,35 @@ async function findTheme(id: string): Promise<StoredTheme> {
   return (row && toTheme(row)) || refuse('missing')
 }
 
+/** A starter keeps its own id, so it is added once however often it is asked for. */
 export async function createTheme(
-  { name, modes, from }: { name: string; modes: ThemeMode[]; from?: string },
+  {
+    name,
+    modes,
+    from,
+    preset,
+  }: { name: string; modes: ThemeMode[]; from?: string; preset?: PresetId },
   by: string,
 ) {
-  const source: ThemeVersion = from ? (await findTheme(from)).applied : {}
+  const source: ThemeVersion = preset
+    ? PRESETS[preset]
+    : from
+      ? (await findTheme(from)).applied
+      : {}
   const version: ThemeVersion = { radius: source.radius, fonts: source.fonts }
   for (const mode of modes) version[mode] = source[mode] ?? {}
 
-  const id = crypto.randomUUID()
+  const id = preset ?? crypto.randomUUID()
   const db = await loadDb()
-  await db.insert(siteSettings).values({
-    key: themeKey(id),
-    value: { name, draft: version, applied: version, history: [] },
-    updatedAt: new Date(),
-    updatedBy: by,
-  })
+  await db
+    .insert(siteSettings)
+    .values({
+      key: themeKey(id),
+      value: { name, draft: version, applied: version, history: [] },
+      updatedAt: new Date(),
+      updatedBy: by,
+    })
+    .onConflictDoNothing()
   return { id }
 }
 

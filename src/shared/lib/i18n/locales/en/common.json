@@ -541,6 +541,38 @@
         "sidebar": "Sidebar",
         "lines": "Lines and focus",
         "charts": "Charts"
+      },
+      "softer": "Softer shadows",
+      "stronger": "Stronger shadows",
+      "resetShadows": "Reset shadows",
+      "shadows": "Shadows",
+      "offsetX": "Across",
+      "offsetY": "Down",
+      "blur": "Blur",
+      "spread": "Spread",
+      "opacity": "Opacity",
+      "css": "Import and export",
+      "importLabel": "Paste a shadcn theme (:root and .dark)",
+      "import": "Import into the draft",
+      "imported": "Values read: {{count}}.",
+      "skipped": "Not understood: {{names}}.",
+      "exportLabel": "This theme as CSS",
+      "copyCss": "Copy CSS",
+      "addStarters": "Add starter themes: {{names}}",
+      "font": {
+        "sans": "Text font",
+        "serif": "Serif font",
+        "mono": "Code font"
+      },
+      "fontName": {
+        "geist": "Geist",
+        "geist-mono": "Geist Mono",
+        "system": "Device font"
+      },
+      "preset": {
+        "summer": "Summer",
+        "valentine": "Valentine's Day",
+        "christmas": "Christmas"
       }
     }
   },

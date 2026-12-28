@@ -1330,6 +1330,38 @@
         "sidebar": "Barra lateral",
         "lines": "Líneas y foco",
         "charts": "Gráficas"
+      },
+      "softer": "Sombras más suaves",
+      "stronger": "Sombras más fuertes",
+      "resetShadows": "Restablecer sombras",
+      "shadows": "Sombras",
+      "offsetX": "Horizontal",
+      "offsetY": "Vertical",
+      "blur": "Desenfoque",
+      "spread": "Extensión",
+      "opacity": "Opacidad",
+      "css": "Importar y exportar",
+      "importLabel": "Pega un tema de shadcn (:root y .dark)",
+      "import": "Importar al borrador",
+      "imported": "Valores leídos: {{count}}.",
+      "skipped": "No entendidos: {{names}}.",
+      "exportLabel": "Este tema como CSS",
+      "copyCss": "Copiar CSS",
+      "addStarters": "Añadir temas de inicio: {{names}}",
+      "font": {
+        "sans": "Fuente del texto",
+        "serif": "Fuente serif",
+        "mono": "Fuente de código"
+      },
+      "fontName": {
+        "geist": "Geist",
+        "geist-mono": "Geist Mono",
+        "system": "La del dispositivo"
+      },
+      "preset": {
+        "summer": "Verano",
+        "valentine": "San Valentín",
+        "christmas": "Navidad"
       }
     }
   },

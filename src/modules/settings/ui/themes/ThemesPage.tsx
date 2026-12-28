@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch'
 import type { StoredTheme } from '../../api/theme-store.server'
 import { useThemeActions, useThemes } from '../../api/theme.queries'
 import { isReadable, effectiveColors } from '../../model/contrast'
+import { PRESET_IDS } from '../../model/presets'
 import { oklchToCss, THEME_MODES, type ThemeMode } from '../../model/theme'
 import { ThemeEditor } from './ThemeEditor'
 
@@ -52,6 +53,17 @@ export function ThemesPage() {
 
   const activate = (mode: ThemeMode, id: string | null) => actions.activate.mutate({ mode, id })
 
+  const missing = PRESET_IDS.filter((id) => !data.themes.some((theme) => theme.id === id))
+  const addStarters = async () => {
+    for (const preset of missing) {
+      await actions.create.mutateAsync({
+        name: t(`settings.themes.preset.${preset}`),
+        modes: ['light', 'dark'],
+        preset,
+      })
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -66,6 +78,20 @@ export function ThemesPage() {
           actions.create.mutate(input, { onSuccess: ({ id }) => setEditing(id) })
         }
       />
+
+      {missing.length > 0 && (
+        <Button
+          variant="outline"
+          disabled={actions.create.isPending}
+          // The mutation reports its own failure.
+          onClick={() => void addStarters().catch(() => {})}
+        >
+          <IconPlus aria-hidden />
+          {t('settings.themes.addStarters', {
+            names: missing.map((preset) => t(`settings.themes.preset.${preset}`)).join(', '),
+          })}
+        </Button>
+      )}
 
       <ul className="grid gap-4 lg:grid-cols-2">
         <li>
