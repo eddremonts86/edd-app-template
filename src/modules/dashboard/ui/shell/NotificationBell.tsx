@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -42,36 +43,40 @@ export function NotificationBell() {
         }
       }}
     >
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative rounded-full size-11 md:size-9"
-          data-testid="dashboard-notification-trigger"
-        >
-          <Bell className="h-5 w-5" />
-          {displayCount > 0 && (
-            <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full border border-background bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground shadow-sm">
-              {displayCount > 99 ? '99+' : displayCount}
-            </span>
-          )}
-          <span className="sr-only">
-            {t('dashboard.notifications.toggle', 'Toggle notifications')}
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative rounded-full size-11 md:size-9"
+            data-testid="dashboard-notification-trigger"
+          />
+        }
+      >
+        <Bell className="h-5 w-5" />
+        {displayCount > 0 && (
+          <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full border border-background bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground shadow-sm">
+            {displayCount > 99 ? '99+' : displayCount}
           </span>
-        </Button>
+        )}
+        <span className="sr-only">
+          {t('dashboard.notifications.toggle', 'Toggle notifications')}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="w-104 border-border/70 bg-popover/95 p-0 shadow-xl backdrop-blur"
       >
-        <DropdownMenuLabel className="flex items-center justify-between px-4 py-3">
-          <span className="text-sm font-semibold">
-            {t('dashboard.notifications.title', 'Notifications')}
-          </span>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            {displayCount} {t('dashboard.notifications.pending', 'pending')}
-          </span>
-        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center justify-between px-4 py-3">
+            <span className="text-sm font-semibold">
+              {t('dashboard.notifications.title', 'Notifications')}
+            </span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              {displayCount} {t('dashboard.notifications.pending', 'pending')}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {unreadItems.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">

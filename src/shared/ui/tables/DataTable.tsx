@@ -138,9 +138,8 @@ export function DataTable<TData extends RowData>({
         enableHiding: false,
         header: ({ table }) => (
           <Checkbox
-            checked={
-              table.getIsAllRowsSelected() || (table.getIsSomeRowsSelected() && 'indeterminate')
-            }
+            checked={table.getIsAllRowsSelected()}
+            indeterminate={!table.getIsAllRowsSelected() && table.getIsSomeRowsSelected()}
             onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
             aria-label={t('dataTable.selectAllRows')}
           />
@@ -435,7 +434,7 @@ export function DataTable<TData extends RowData>({
           </SelectTrigger>
           <SelectContent>
             {SEARCH_MODES.map((mode) => (
-              <SelectItem key={mode} value={mode} textValue={t(`dataTable.search.${mode}`)}>
+              <SelectItem key={mode} value={mode} label={t(`dataTable.search.${mode}`)}>
                 <span className="flex flex-col items-start">
                   <span>{t(`dataTable.search.${mode}`)}</span>
                   <span className="text-xs text-muted-foreground">
@@ -446,39 +445,46 @@ export function DataTable<TData extends RowData>({
             ))}
           </SelectContent>
         </Select>
-        {filters.map((filter) => (
-          <Select
-            key={filter.id}
-            value={data.filters[filter.id] ?? 'all'}
-            onValueChange={(value) =>
-              data.setFilter(filter.id, value === 'all' ? undefined : value)
-            }
-          >
-            <SelectTrigger
-              aria-label={filter.label}
-              className="h-11 w-auto rounded-2xl bg-secondary/20 border-transparent"
+        {filters.map((filter) => {
+          const options = [
+            { value: 'all', label: `${filter.label}: ${t('dataTable.all')}` },
+            ...filter.options.map((option) => ({
+              value: option.value,
+              label: `${filter.label}: ${option.label}`,
+            })),
+          ]
+          return (
+            <Select
+              key={filter.id}
+              items={options}
+              value={data.filters[filter.id] ?? 'all'}
+              onValueChange={(value) =>
+                data.setFilter(filter.id, value === null || value === 'all' ? undefined : value)
+              }
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                {filter.label}: {t('dataTable.all')}
-              </SelectItem>
-              {filter.options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {filter.label}: {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ))}
+              <SelectTrigger
+                aria-label={filter.label}
+                className="h-11 w-auto rounded-2xl bg-secondary/20 border-transparent"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )
+        })}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" className={toolbarButton}>
-              <SlidersHorizontal className="w-4 h-4" />
-              {t('dataTable.columns')}
-              <ChevronDown className="w-4 h-4 opacity-50" />
-            </Button>
+          <DropdownMenuTrigger
+            render={<Button type="button" variant="outline" className={toolbarButton} />}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            {t('dataTable.columns')}
+            <ChevronDown className="w-4 h-4 opacity-50" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 p-2 rounded-2xl">
             {hideable.map((column) => (

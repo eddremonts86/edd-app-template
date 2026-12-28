@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/shared/utils'
 import { authClient } from '@/shared/lib/auth/better-auth-client'
 import {
   AUTH_SIGN_UP_MIN_PASSWORD_LENGTH,
@@ -49,9 +50,9 @@ export function ResetPasswordPage({ token }: Readonly<{ token?: string }>) {
       <p role="status" className="text-sm text-muted-foreground">
         {message}
       </p>
-      <Button asChild className="w-full rounded-xl">
-        <a href={href}>{action}</a>
-      </Button>
+      <a href={href} className={cn(buttonVariants(), 'w-full rounded-xl')}>
+        {action}
+      </a>
     </div>
   )
 

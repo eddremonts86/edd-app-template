@@ -26,11 +26,9 @@ export function WidgetConfigurator({ moduleId }: WidgetConfiguratorProps) {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
-          <Settings2 className="h-4 w-4" />
-          {t('widgets.configure', 'Widgets')}
-        </Button>
+      <PopoverTrigger render={<Button variant="outline" size="sm" className="gap-2" />}>
+        <Settings2 className="h-4 w-4" />
+        {t('widgets.configure', 'Widgets')}
       </PopoverTrigger>
       <PopoverContent className="w-80" align="end">
         <div className="space-y-4">

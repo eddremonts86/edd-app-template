@@ -3,6 +3,8 @@ import { AlertCircle, ChevronDown, Home, RefreshCcw, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 export interface ErrorStateViewProps {
   /** The error title to display */
@@ -90,17 +92,16 @@ export function ErrorStateView({
         {/* Recovery buttons */}
         {showRecoveryActions && (
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Button
-              asChild
-              variant="default"
-              size="lg"
-              className="gap-2 shadow-lg shadow-primary/20 transition-transform hover:scale-105 active:scale-95"
+            <a
+              href="/"
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'gap-2 shadow-lg shadow-primary/20 transition-transform hover:scale-105 active:scale-95',
+              )}
             >
-              <a href="/">
-                <Home className="h-4 w-4" />
-                {t('boundary.goHome', 'Ir al inicio')}
-              </a>
-            </Button>
+              <Home className="h-4 w-4" />
+              {t('boundary.goHome', 'Ir al inicio')}
+            </a>
             <Button
               variant="outline"
               size="lg"

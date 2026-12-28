@@ -26,6 +26,8 @@ import {
   type SignUpValidationErrorCode,
 } from '@/shared/lib/auth/sign-up-validation'
 import { ForgotPasswordView } from './components/ForgotPasswordView'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 type AuthTab = 'sign-in' | 'sign-up' | 'forgot-password'
 
@@ -135,25 +137,28 @@ export function AuthPage(): React.JSX.Element {
         <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-center px-4 py-8 md:py-12 flex-grow">
           {/* Header Action Menu */}
           <div className="mb-6 flex items-center justify-between gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="border border-border/40 hover:bg-secondary/40"
+            <Link
+              to="/"
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'sm' }),
+                'border border-border/40 hover:bg-secondary/40',
+              )}
             >
-              <Link to="/">
-                <ArrowLeft className="h-4 w-4" />
-                {t('auth.backHome', 'Back to home')}
-              </Link>
-            </Button>
+              <ArrowLeft className="h-4 w-4" />
+              {t('auth.backHome', 'Back to home')}
+            </Link>
 
             {auth.isAuthenticated && (
-              <Button size="sm" asChild className="hover:-translate-y-0.5 transition-all">
-                <Link to="/dashboard">
-                  <LayoutDashboard className="h-4 w-4" />
-                  {t('auth.goDashboard', 'Go to dashboard')}
-                </Link>
-              </Button>
+              <Link
+                to="/dashboard"
+                className={cn(
+                  buttonVariants({ size: 'sm' }),
+                  'hover:-translate-y-0.5 transition-all',
+                )}
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                {t('auth.goDashboard', 'Go to dashboard')}
+              </Link>
             )}
           </div>
 
@@ -244,52 +249,48 @@ export function AuthPage(): React.JSX.Element {
                       aria-label={t('auth.tablist.label', 'Access modes selector')}
                       className="grid w-full grid-cols-2 rounded-2xl border border-border/40 bg-muted/40 p-1"
                     >
-                      <Button
-                        asChild
-                        variant="ghost"
+                      <a
+                        href="/auth"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          setActiveTab('sign-in')
+                        }}
                         role="tab"
                         data-testid="auth-tab-sign-in"
                         aria-selected={activeTab === 'sign-in'}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
-                          activeTab === 'sign-in'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
+                        className={cn(
+                          buttonVariants({ variant: 'ghost' }),
+                          `inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
+                            activeTab === 'sign-in'
+                              ? 'bg-background text-foreground shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`,
+                        )}
                       >
-                        <a
-                          href="/auth"
-                          onClick={(e) => {
-                            e.preventDefault()
-                            setActiveTab('sign-in')
-                          }}
-                        >
-                          <LogIn className="h-3.5 w-3.5" />
-                          {t('auth.actions.signIn', 'Sign in')}
-                        </a>
-                      </Button>
-                      <Button
-                        asChild
-                        variant="ghost"
+                        <LogIn className="h-3.5 w-3.5" />
+                        {t('auth.actions.signIn', 'Sign in')}
+                      </a>
+                      <a
+                        href="/auth?tab=sign-up"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          setActiveTab('sign-up')
+                        }}
                         role="tab"
                         data-testid="auth-tab-sign-up"
                         aria-selected={activeTab === 'sign-up'}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
-                          activeTab === 'sign-up'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
+                        className={cn(
+                          buttonVariants({ variant: 'ghost' }),
+                          `inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
+                            activeTab === 'sign-up'
+                              ? 'bg-background text-foreground shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`,
+                        )}
                       >
-                        <a
-                          href="/auth?tab=sign-up"
-                          onClick={(e) => {
-                            e.preventDefault()
-                            setActiveTab('sign-up')
-                          }}
-                        >
-                          <UserPlus className="h-3.5 w-3.5" />
-                          {t('auth.actions.signUp', 'Create account')}
-                        </a>
-                      </Button>
+                        <UserPlus className="h-3.5 w-3.5" />
+                        {t('auth.actions.signUp', 'Create account')}
+                      </a>
                     </div>
                   )}
                   {/* Header labels */}
