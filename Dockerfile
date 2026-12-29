@@ -29,6 +29,18 @@ COPY . .
 
 RUN pnpm build
 
+# Production dependencies, pruned in their own stage: pruning after the COPY in `prod` only hides the dev
+# packages, which stay in the layer below. Native binaries come compiled from `base`.
+FROM base AS prod-deps
+
+ENV NODE_ENV=production
+
+# --ignore-scripts because prune removes devDependencies and then runs the
+# `prepare` lifecycle (`vp config`), whose tool is now uninstalled. `sh: 1: …: not
+# found` once failed every production image build, and nothing noticed because no
+# workflow built one. Nothing here needs a lifecycle script to run.
+RUN pnpm prune --prod --ignore-scripts
+
 FROM node:22-bookworm-slim AS prod
 
 ENV PNPM_HOME="/pnpm"
@@ -41,13 +53,7 @@ WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 
-# Reuse compiled node_modules from base — avoids re-running native binary builds
-COPY --from=base /app/node_modules ./node_modules
-# --ignore-scripts because prune removes devDependencies and then runs the
-# `prepare` lifecycle (`vp config`), whose tool is now uninstalled. `sh: 1: …: not
-# found` once failed every production image build, and nothing noticed because no
-# workflow built one. Nothing here needs a lifecycle script to run.
-RUN pnpm prune --prod --ignore-scripts
+COPY --from=prod-deps /app/node_modules ./node_modules
 
 COPY --from=builder /app/dist ./dist
 COPY server.prod.mjs ./server.prod.mjs
