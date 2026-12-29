@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { ClientOnly } from '@tanstack/react-router'
 import { UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,8 +17,11 @@ import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
 import { Sheet } from '@/components/ui/sheet'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
-import { TableEmptyState, TableErrorState, TableSkeleton } from '@/shared/ui/tables'
-import { useCreateUser, useDeleteUser, useUsers, useUpdateUser } from '../api/users.queries'
+import { toast } from '@/shared/lib/toast'
+import { TablePage, TableSkeleton, useTableTotal } from '@/shared/ui/tables'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useCreateUser, useUpdateUser } from '../api/users.queries'
+import { usersCollection, usersSource } from '../api/users.table'
 import type { User } from '../model/types'
 import { UserForm } from './UserForm'
 import { UserTable } from './UserTable'
@@ -27,13 +32,18 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = React.useState<User | null>(null)
   const [deletingUser, setDeletingUser] = React.useState<User | null>(null)
   const { user: currentUser } = useAppAuth()
+  const { can } = useCurrentUser()
 
-  const { data: allUsers, isLoading, isError } = useUsers(1000)
-  const users = React.useMemo(() => allUsers ?? [], [allUsers])
+  const queryClient = useQueryClient()
+  const totalCount = useTableTotal(usersSource).data?.totalCount ?? 0
 
   const createMutation = useCreateUser()
   const updateMutation = useUpdateUser()
-  const deleteMutation = useDeleteUser()
+
+  // The form stays open on a refusal, so say why.
+  const showSaveError = (error: unknown) => {
+    toast.error(error instanceof Error ? error.message : t('common.unknownError'))
+  }
 
   // Deleting a user is irreversible, so it gets a focus-trapped modal that names
   // the account — not a transient toast in the opposite corner that never says
@@ -46,45 +56,23 @@ export function UsersPage() {
     !!currentUser &&
     (deletingUser.authUserId === currentUser.id || deletingUser.email === currentUser.email)
 
-  if (isError) {
-    return (
-      <TableErrorState
-        titleKey="users.error.title"
-        descriptionKey="users.error.description"
-        retryKey="users.error.retry"
-      />
-    )
-  }
-
-  const totalCount = allUsers?.length ?? 0
-
   return (
-    <div className="flex flex-col h-full gap-5 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">
-            {t('users.title')}
-            {totalCount > 0 && (
-              <span className="ml-2 text-muted-foreground font-normal text-2xl">
-                ({totalCount})
-              </span>
-            )}
-          </h1>
-          <p className="text-muted-foreground">{t('users.subtitle')}</p>
-        </div>
-        <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-          <UserPlus className="h-4 w-4" />
-          {t('users.actions.new')}
-        </Button>
-      </div>
-
-      {isLoading ? (
-        <TableSkeleton rows={5} />
-      ) : totalCount === 0 ? (
-        <TableEmptyState isSearchActive={false} onClearSearch={() => {}} />
-      ) : (
-        <UserTable users={users} onEdit={setEditingUser} onDelete={handleDelete} />
-      )}
+    <TablePage
+      title={t('users.title')}
+      count={totalCount > 0 ? totalCount : undefined}
+      description={t('users.subtitle')}
+      actions={
+        can('users.create') && (
+          <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+            <UserPlus className="h-4 w-4" />
+            {t('users.actions.new')}
+          </Button>
+        )
+      }
+    >
+      <ClientOnly fallback={<TableSkeleton rows={5} />}>
+        <UserTable onEdit={setEditingUser} onDelete={handleDelete} />
+      </ClientOnly>
 
       <Sheet open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <CrudSheetContent className="bg-background/95 shadow-2xl backdrop-blur-xl sm:max-w-2xl">
@@ -97,7 +85,11 @@ export function UsersPage() {
           <CrudSheetBody className="p-6">
             <UserForm
               onSubmit={async (values) => {
-                await createMutation.mutateAsync(values)
+                try {
+                  await createMutation.mutateAsync(values)
+                } catch (error) {
+                  return showSaveError(error)
+                }
                 setIsCreateOpen(false)
               }}
               onCancel={() => setIsCreateOpen(false)}
@@ -120,8 +112,12 @@ export function UsersPage() {
               <UserForm
                 defaultValues={editingUser}
                 onSubmit={async (values) => {
-                  await updateMutation.mutateAsync({ id: editingUser.id, data: values })
-                  setEditingUser(null)
+                  try {
+                    await updateMutation.mutateAsync({ id: editingUser.id, data: values })
+                    setEditingUser(null)
+                  } catch (error) {
+                    showSaveError(error)
+                  }
                 }}
                 onCancel={() => setEditingUser(null)}
                 isLoading={updateMutation.isPending}
@@ -147,11 +143,16 @@ export function UsersPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={isSelf || deleteMutation.isPending}
+              disabled={isSelf}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 if (!deletingUser || isSelf) return
-                deleteMutation.mutate(deletingUser.id)
+                // Optimistic: the row goes now and comes back if the server refuses.
+                usersCollection(queryClient)
+                  .delete(deletingUser.id)
+                  .isPersisted.promise.catch((error: unknown) =>
+                    toast.error(error instanceof Error ? error.message : t('common.unknownError')),
+                  )
                 setDeletingUser(null)
               }}
             >
@@ -160,6 +161,6 @@ export function UsersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </TablePage>
   )
 }

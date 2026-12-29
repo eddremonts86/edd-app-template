@@ -7,7 +7,7 @@ export const Route = createFileRoute('/api/ai/test-connection')({
     handlers: {
       POST: async ({ request }) => {
         const { refuseAccess } = await import('@/modules/ai/server')
-        const refusal = await refuseAccess('site_settings.update')
+        const refusal = await refuseAccess('ai_settings.update')
         if (refusal) return refusal
 
         try {
@@ -15,10 +15,15 @@ export const Route = createFileRoute('/api/ai/test-connection')({
             createJsonErrorResponse,
             createJsonResponse,
             isAllowedProviderUrl,
+            isSuperAdmin,
             testProviderConnection,
+            withConfiguredConnection,
           } = await import('@/modules/ai/server')
 
-          const config = (await request.json()) as AiConfigFormData
+          let config = (await request.json()) as AiConfigFormData | null
+          if (config?.provider && !(await isSuperAdmin())) {
+            config = await withConfiguredConnection(config)
+          }
 
           if (!config || !config.provider) {
             return createJsonErrorResponse('INVALID_CONFIG', 400)

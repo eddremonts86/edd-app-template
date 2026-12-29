@@ -32,7 +32,8 @@ export interface SendRequest {
 }
 
 export type SendOutcome =
-  { ok: true; id: string | null } | { ok: false; reason: EmailFailure; devLink?: string }
+  | { ok: true; id: string | null }
+  | { ok: false; reason: EmailFailure; devLink?: string }
 
 export async function sendEmail(request: SendRequest): Promise<SendOutcome> {
   const db = getDb()

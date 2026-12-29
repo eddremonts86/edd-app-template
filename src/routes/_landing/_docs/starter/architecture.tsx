@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/starter/architecture')({
@@ -6,131 +7,110 @@ export const Route = createFileRoute('/_landing/_docs/starter/architecture')({
 })
 
 function ArchitecturePage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'layers', title: 'System Layers' },
-    { id: 'routing', title: 'Routing & SSR' },
-    { id: 'module-boundaries', title: 'Module Isolation Rules' },
-    { id: 'data-flows', title: 'Data Synchronization Flow' },
-    { id: 'visual-map', title: 'Architectural Layer Map' },
+    { id: 'layers', title: t('docs.pages.architecture.t1') },
+    { id: 'routing', title: t('docs.pages.architecture.t2') },
+    { id: 'module-boundaries', title: t('docs.pages.architecture.t3') },
+    { id: 'data-flows', title: t('docs.pages.architecture.t4') },
+    { id: 'visual-map', title: t('docs.pages.architecture.t5') },
   ]
 
   const relatedLinks = [
-    { label: 'Module Map Details', to: '/starter/module-map' },
-    { label: 'Codebase Conventions', to: '/starter/conventions' },
+    { label: t('docs.pages.architecture.t6'), to: '/starter/module-map' },
+    { label: t('docs.pages.architecture.t7'), to: '/starter/conventions' },
   ]
 
   return (
     <DocPage
-      title="Architecture"
-      summary="A modular, production-first baseline with clear boundaries and safe defaults."
+      title={t('docs.pages.architecture.t8')}
+      summary={t('docs.pages.architecture.t9')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        The edd Starter template uses a structured, modular architecture. It moves away from
-        generic, unorganized boilerplate folders and instead groups files by vertical product
-        capabilities. This keeps features separated, prevents circular imports, and allows you to
-        scale the codebase easily.
-      </p>
+      <p>{t('docs.pages.architecture.t10')}</p>
 
-      <h2 id="layers">System Layers</h2>
-      <p>
-        The application is divided into three layers to keep technical infrastructure separate from
-        business logic:
-      </p>
+      <h2 id="layers">{t('docs.pages.architecture.t1')}</h2>
+      <p>{t('docs.pages.architecture.t11')}</p>
       <ul>
         <li>
-          <strong>App Shell & Routing:</strong> Handles top-level page routing, global layout
-          shells, authentication route guards, and theme settings.
+          <Trans i18nKey="docs.pages.architecture.t12" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>
-            Domain Modules (<code>src/modules/*</code>):
-          </strong>{' '}
-          Decoupled folders representing specific business capabilities (e.g.{' '}
-          <code>modules/ai</code> for assistant actions, <code>modules/auth</code> for credentials).
-          Each module encapsulates its own views, server actions, config, and state schemas.
+          <Trans
+            i18nKey="docs.pages.architecture.t13"
+            components={{ c0: <strong />, c1: <code />, c2: <code />, c3: <code /> }}
+          />
         </li>
         <li>
-          <strong>
-            Shared Layer (<code>src/shared/*</code>):
-          </strong>{' '}
-          Cross-cutting services and helpers that don't contain business logic, such as the database
-          client, validation frameworks, Sentry configs, and generic UI components.
+          <Trans
+            i18nKey="docs.pages.architecture.t14"
+            components={{ c0: <strong />, c1: <code /> }}
+          />
         </li>
       </ul>
 
-      <h2 id="routing">Routing & SSR</h2>
+      <h2 id="routing">{t('docs.pages.architecture.t2')}</h2>
       <p>
-        We use <strong>TanStack Start & TanStack Router</strong> for 100% type-safe, file-based
-        routing. This includes server-side rendering (SSR), hydration management, and search
-        parameter validation:
+        <Trans i18nKey="docs.pages.architecture.t15" components={{ c0: <strong /> }} />
       </p>
       <ul>
         <li>
-          <strong>Pathless Routing:</strong> Folders prefixed with an underscore (like{' '}
-          <code>_landing</code> or <code>_docs</code>) group pages sharing identical visual shells
-          without changing the URL path.
+          <Trans
+            i18nKey="docs.pages.architecture.t16"
+            components={{ c0: <strong />, c1: <code />, c2: <code /> }}
+          />
         </li>
         <li>
-          <strong>Server Actions & Hydration:</strong> Data fetch operations are handled in route
-          loaders, meaning page data is fetched on the server and hydrated on the client with full
-          type safety.
+          <Trans i18nKey="docs.pages.architecture.t17" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="module-boundaries">Module Isolation Rules</h2>
-      <p>
-        To prevent the codebase from becoming difficult to maintain, modules must follow strict
-        boundaries:
-      </p>
+      <h2 id="module-boundaries">{t('docs.pages.architecture.t3')}</h2>
+      <p>{t('docs.pages.architecture.t18')}</p>
 
       <div className="p-4 rounded-xl border border-warning/45 bg-warning/5 my-4">
         <p className="font-bold text-warning-foreground text-sm m-0">
-          ⚠️ Crucial Convention: Zero Cross-Module Imports
+          {t('docs.pages.architecture.t19')}
         </p>
         <p className="text-xs text-muted-foreground mt-1 m-0">
-          Files inside <code>src/modules/ai/</code> must never import from{' '}
-          <code>src/modules/auth/</code>. If two modules need to share a capability, that capability
-          must be promoted to a shared module under <code>src/modules/shared/</code> or moved into
-          the <code>src/shared/</code> layer.
+          <Trans
+            i18nKey="docs.pages.architecture.t20"
+            components={{ c0: <code />, c1: <code />, c2: <code />, c3: <code /> }}
+          />
         </p>
       </div>
 
-      <h2 id="data-flows">Data Synchronization Flow</h2>
-      <p>
-        The application coordinates client-side state with server database models using a clear data
-        flow:
-      </p>
+      <h2 id="data-flows">{t('docs.pages.architecture.t4')}</h2>
+      <p>{t('docs.pages.architecture.t21')}</p>
       <ol>
         <li>
-          <strong>Route loaders</strong> fetch the initial data on the server during requests.
+          <Trans i18nKey="docs.pages.architecture.t22" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>React Hook Form</strong> handles user input validation using schemas defined with{' '}
-          <strong>Zod</strong>.
+          <Trans
+            i18nKey="docs.pages.architecture.t23"
+            components={{ c0: <strong />, c1: <strong /> }}
+          />
         </li>
         <li>
-          <strong>TanStack Query</strong> triggers mutations, validates data, updates cache layers,
-          and manages optimistic UI states on the client.
+          <Trans i18nKey="docs.pages.architecture.t24" components={{ c0: <strong /> }} />
         </li>
       </ol>
 
-      <h2 id="visual-map">Architectural Layer Map</h2>
-      <p>
-        The diagram below shows how requests flow through the application, moving from client views
-        down to domain modules and shared utilities:
-      </p>
+      <h2 id="visual-map">{t('docs.pages.architecture.t5')}</h2>
+      <p>{t('docs.pages.architecture.t25')}</p>
 
       <div className="not-prose my-6 rounded-2xl overflow-hidden border border-border/40 shadow-md">
         <img
           src="/flat_modular_architecture.png"
-          alt="Modular Software Architecture Layers Diagram"
+          alt={t('docs.pages.architecture.t26')}
           className="w-full object-cover"
         />
         <div className="bg-muted/40 px-4 py-2 border-t border-border/30 text-center">
           <span className="text-xs text-muted-foreground font-medium">
-            Modular Architecture Layer Map
+            {t('docs.pages.architecture.t27')}
           </span>
         </div>
       </div>

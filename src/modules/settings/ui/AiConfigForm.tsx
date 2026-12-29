@@ -11,27 +11,20 @@ import {
   IconChevronDown,
   IconChevronUp,
 } from '@tabler/icons-react'
-import { useForm } from '@tanstack/react-form'
 import { useStore } from '@tanstack/react-store'
-import { useQueryState, parseAsStringLiteral } from 'nuqs'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { createAiConfigSchema } from '@/modules/ai/config'
 import type { AiConfigFormData, AiProvider } from '@/modules/ai/config'
+import { useCurrentUser } from '@/modules/users'
+import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import { toast } from '@/shared/lib/toast'
+import { useAppForm } from '@/shared/ui/form'
 import { cn } from '@/shared/lib/utils'
 import {
   useAiConfig,
@@ -237,7 +230,7 @@ function ProviderStatusCard({
           <span
             className={cn(
               'size-1.5 rounded-full',
-              isAvailable ? 'bg-green-500 animate-pulse' : isError ? 'bg-red-500' : 'bg-yellow-500',
+              isAvailable ? 'bg-success animate-pulse' : isError ? 'bg-destructive' : 'bg-warning',
             )}
           />
           {status?.latencyMs ? `${status.latencyMs}ms` : 'N/A'}
@@ -255,7 +248,7 @@ function ProviderStatusCard({
         </h4>
         {isActive && (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary text-primary-foreground">
-            ACTIVE
+            {t('settings.ai.statusTab.active')}
           </span>
         )}
       </div>
@@ -267,12 +260,9 @@ function ProviderStatusCard({
 
       <div className="mt-auto w-full pt-3 border-t border-border/50 space-y-2">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium">
-          <span>{status?.modelCount ? `${status.modelCount} models` : 'No models'}</span>
+          <span>{t('settings.ai.modelCount', { count: status?.modelCount ?? 0 })}</span>
           {status?.message && !isAvailable && (
-            <span
-              className="text-red-700 dark:text-red-400 max-w-28 truncate"
-              title={status.message}
-            >
+            <span className="text-destructive max-w-28 truncate" title={status.message}>
               {status.message}
             </span>
           )}
@@ -293,7 +283,7 @@ function ProviderStatusCard({
           ) : (
             <IconPlayerPlay className="mr-1.5 size-3.5 fill-current" />
           )}
-          Probar ahora
+          {t('settings.ai.statusTab.testNow')}
         </Button>
 
         {hasDetails && (
@@ -307,12 +297,12 @@ function ProviderStatusCard({
           >
             {showDetails ? (
               <>
-                Ocultar detalles
+                {t('settings.ai.statusTab.hideDetails')}
                 <IconChevronUp className="size-3" />
               </>
             ) : (
               <>
-                Mostrar detalles
+                {t('settings.ai.statusTab.showDetails')}
                 <IconChevronDown className="size-3" />
               </>
             )}
@@ -345,9 +335,7 @@ function ProviderStatusCard({
                 <span
                   className={cn(
                     'block font-mono font-medium',
-                    testResult.ok
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-red-700 dark:text-red-400',
+                    testResult.ok ? 'text-success' : 'text-destructive',
                   )}
                 >
                   {testResult.message}
@@ -364,16 +352,16 @@ function ProviderStatusCard({
   )
 }
 
-const AI_CONFIG_TABS = ['status', 'configurations', 'logs'] as const
-type AiConfigTab = (typeof AI_CONFIG_TABS)[number]
-
 export function AiConfigForm() {
   const { t } = useTranslation()
+  // The server ignores these fields from anyone else; say so instead of seeming to save them.
+  const canEditConnection = useCurrentUser().roleKey === 'super_admin'
 
-  // Nested helper collapsible to capture form and t from closure without using any types
-  const AdvancedEndpointsCollapsible = () => {
-    const [showAdvanced, setShowAdvanced] = React.useState(false)
+  const [showAdvanced, setShowAdvanced] = React.useState(false)
 
+  // A function, not a component: a component declared in here would be a new
+  // type on every keystroke, closing the section and dropping the focus.
+  const renderAdvancedEndpoints = () => {
     return (
       <div className="space-y-3 pt-2">
         <button
@@ -384,142 +372,80 @@ export function AiConfigForm() {
           {showAdvanced ? (
             <>
               <IconChevronUp className="size-4" />
-              Ocultar Endpoints Avanzados
+              {t('settings.ai.statusTab.hideEndpoints')}
             </>
           ) : (
             <>
               <IconChevronDown className="size-4" />
-              Mostrar Endpoints Avanzados
+              {t('settings.ai.statusTab.showEndpoints')}
             </>
           )}
         </button>
 
-        {showAdvanced && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-200">
-            <form.Field name="endpoints.chat">
-              {(field) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>
-                    {t('settings.ai.fields.chatEndpoint')}
-                  </FieldLabel>
-                  <Input
-                    id={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    className="bg-muted/20"
-                  />
-                  <FieldError
-                    errors={field.state.meta.errors.map((e) =>
-                      typeof e === 'string' ? e : String(e),
-                    )}
-                  />
-                </Field>
-              )}
-            </form.Field>
+        {/* Hidden rather than removed: a field that unmounts forgets its error. */}
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1 animate-in fade-in slide-in-from-top-2 duration-200',
+            !showAdvanced && 'hidden',
+          )}
+        >
+          <form.AppField name="endpoints.chat">
+            {(field) => (
+              <field.TextField
+                label={t('settings.ai.fields.chatEndpoint')}
+                inputClassName="bg-muted/20"
+              />
+            )}
+          </form.AppField>
 
-            <form.Field name="endpoints.models">
-              {(field) => (
-                <Field>
-                  <FieldLabel htmlFor={field.name}>
-                    {t('settings.ai.fields.modelsEndpoint')}
-                  </FieldLabel>
-                  <Input
-                    id={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    className="bg-muted/20"
-                  />
-                  <FieldError
-                    errors={field.state.meta.errors.map((e) =>
-                      typeof e === 'string' ? e : String(e),
-                    )}
-                  />
-                </Field>
-              )}
-            </form.Field>
+          <form.AppField name="endpoints.models">
+            {(field) => (
+              <field.TextField
+                label={t('settings.ai.fields.modelsEndpoint')}
+                inputClassName="bg-muted/20"
+              />
+            )}
+          </form.AppField>
 
-            <form.Subscribe selector={(state) => state.values.provider}>
-              {(provider) =>
-                ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? (
-                  <>
-                    <form.Field name="endpoints.load">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.loadEndpoint')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
-                    <form.Field name="endpoints.download">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.downloadEndpoint')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
-                    <form.Field name="endpoints.status">
-                      {(field) => (
-                        <Field className="sm:col-span-2">
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.statusEndpoint')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
-                  </>
-                ) : null
-              }
-            </form.Subscribe>
-          </div>
-        )}
+          <form.Subscribe selector={(state) => state.values.provider}>
+            {(provider) =>
+              ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? (
+                <>
+                  <form.AppField name="endpoints.load">
+                    {(field) => (
+                      <field.TextField
+                        label={t('settings.ai.fields.loadEndpoint')}
+                        inputClassName="bg-muted/20"
+                      />
+                    )}
+                  </form.AppField>
+                  <form.AppField name="endpoints.download">
+                    {(field) => (
+                      <field.TextField
+                        label={t('settings.ai.fields.downloadEndpoint')}
+                        inputClassName="bg-muted/20"
+                      />
+                    )}
+                  </form.AppField>
+                  <form.AppField name="endpoints.status">
+                    {(field) => (
+                      <field.TextField
+                        label={t('settings.ai.fields.statusEndpoint')}
+                        inputClassName="bg-muted/20"
+                        className="sm:col-span-2"
+                      />
+                    )}
+                  </form.AppField>
+                </>
+              ) : null
+            }
+          </form.Subscribe>
+        </div>
       </div>
     )
   }
-  const [tab, setTab] = useQueryState<AiConfigTab>(
-    'tab',
-    parseAsStringLiteral(AI_CONFIG_TABS).withDefault('status'),
-  )
+  const [params, setParams] = useRouteSearch()
+  const tab = params.tab ?? 'status'
   const { data: config, isLoading: isConfigLoading } = useAiConfig()
   const { data: configStore } = useAiConfigStore()
   const updateMutation = useUpdateAiConfig()
@@ -560,8 +486,14 @@ export function AiConfigForm() {
     }
   }, [config])
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues,
+    validators: { onChange: createAiConfigSchema((key, options) => t(key, { ...options })) },
+    // The endpoints start collapsed: open them when the problem is in there.
+    onSubmitInvalid: ({ formApi }) => {
+      const invalid = Object.keys(formApi.state.errorMap.onChange ?? {})
+      if (invalid.some((name) => name.startsWith('endpoints.'))) setShowAdvanced(true)
+    },
     onSubmit: async ({ value }) => {
       try {
         await updateMutation.mutateAsync(value)
@@ -733,10 +665,6 @@ export function AiConfigForm() {
   }
 
   const handleProviderChange = (provider: AiProvider) => {
-    // Radix Select can fire onValueChange('') when the controlled value
-    // changes to a value whose SelectItem is not yet registered (closed
-    // dropdown). Ignore the spurious empty event so it doesn't wipe the form.
-    if (!provider) return
     const nextConfig = resolveProviderConfig(provider)
 
     form.setFieldValue('provider', nextConfig.provider)
@@ -812,12 +740,16 @@ export function AiConfigForm() {
         e.stopPropagation()
         form.handleSubmit()
       }}
-      className="space-y-6"
+      noValidate
+      className="flex min-h-0 flex-1 flex-col gap-6"
     >
       <Tabs
         value={tab}
-        onValueChange={(v) => setTab(v as AiConfigTab)}
-        className="w-full space-y-6"
+        // Leaving the logs tab drops its table's search and filters.
+        onValueChange={(next) =>
+          setParams({ tab: next === 'status' ? undefined : next }, { reset: true })
+        }
+        className="flex min-h-0 w-full flex-1 flex-col gap-6"
       >
         <TabsList
           variant="line"
@@ -825,21 +757,21 @@ export function AiConfigForm() {
         >
           <TabsTrigger
             value="status"
-            className="rounded-none shadow-none bg-transparent data-[state=active]:shadow-none data-[state=active]:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
           >
             <IconWorldCheck className="size-4" />
             {t('settings.ai.sections.status')}
           </TabsTrigger>
           <TabsTrigger
             value="configurations"
-            className="rounded-none shadow-none bg-transparent data-[state=active]:shadow-none data-[state=active]:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
           >
             <IconSettings className="size-4" />
             {t('settings.ai.sections.configurations') || 'Configurations'}
           </TabsTrigger>
           <TabsTrigger
             value="logs"
-            className="rounded-none shadow-none bg-transparent data-[state=active]:shadow-none data-[state=active]:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
           >
             <IconFileText className="size-4" />
             {t('settings.ai.sections.logs') || 'Logs'}
@@ -852,12 +784,10 @@ export function AiConfigForm() {
               <div className="flex items-center gap-2">
                 <IconWorldCheck className="size-5 text-primary" />
                 <h3 className="text-xl font-semibold leading-none tracking-tight">
-                  {t('settings.ai.sections.status')} & Priority
+                  {t('settings.ai.statusTab.title')}
                 </h3>
               </div>
-              <p className="text-sm text-muted-foreground">
-                Current system status and intelligent fallback priority sequence.
-              </p>
+              <p className="text-sm text-muted-foreground">{t('settings.ai.statusTab.summary')}</p>
             </div>
             <div className="p-6 pt-0 max-h-[70vh] overflow-y-auto pr-2 md:max-h-none md:overflow-visible">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -865,38 +795,32 @@ export function AiConfigForm() {
                   {
                     id: 'llama-cpp',
                     title: 'Llama.cpp',
-                    description:
-                      'High-performance inference engine for running LLMs locally on standard hardware.',
+                    description: t('settings.ai.statusTab.providers.llamaCpp'),
                   },
                   {
                     id: 'ollama',
                     title: t('settings.ai.providers.ollama', 'Ollama'),
-                    description:
-                      'Streamlined local LLM runner supporting Llama 3, Mistral, and other open-source models.',
+                    description: t('settings.ai.statusTab.providers.ollama'),
                   },
                   {
                     id: 'lm-studio',
                     title: 'LM Studio',
-                    description:
-                      'User-friendly desktop application for discovering, downloading, and running local LLMs.',
+                    description: t('settings.ai.statusTab.providers.lmStudio'),
                   },
                   {
                     id: 'openai',
                     title: 'OpenAI',
-                    description:
-                      'Industry-leading GPT-4 models providing state-of-the-art reasoning and generation.',
+                    description: t('settings.ai.statusTab.providers.openai'),
                   },
                   {
                     id: 'anthropic',
                     title: 'Anthropic',
-                    description:
-                      'Enterprise-grade Claude models focused on safety, reliability, and large context windows.',
+                    description: t('settings.ai.statusTab.providers.anthropic'),
                   },
                   {
                     id: 'minimax',
                     title: 'MiniMax',
-                    description:
-                      'Hosted multimodal models from MiniMax with OpenAI-compatible API and large context windows.',
+                    description: t('settings.ai.statusTab.providers.minimax'),
                   },
                 ].map((provider, index) => {
                   const providerId = provider.id as AiProvider
@@ -957,38 +881,26 @@ export function AiConfigForm() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <form.Field name="provider">
+                  <form.AppField name="provider">
                     {(field) => (
-                      <Field>
-                        <FieldLabel>{t('settings.ai.fields.provider')}</FieldLabel>
-                        <Select value={field.state.value} onValueChange={handleProviderChange}>
-                          <SelectTrigger className="w-full sm:max-w-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="llama-cpp">
-                              {t('settings.ai.providers.llama-cpp', 'Llama.cpp')}
-                            </SelectItem>
-                            <SelectItem value="ollama">
-                              {t('settings.ai.providers.ollama', 'Ollama')}
-                            </SelectItem>
-                            <SelectItem value="lm-studio">
-                              {t('settings.ai.providers.lm-studio')}
-                            </SelectItem>
-                            <SelectItem value="openai">
-                              {t('settings.ai.providers.openai')}
-                            </SelectItem>
-                            <SelectItem value="anthropic">
-                              {t('settings.ai.providers.anthropic')}
-                            </SelectItem>
-                            <SelectItem value="minimax">
-                              {t('settings.ai.providers.minimax')}
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Field>
+                      <field.SelectField
+                        label={t('settings.ai.fields.provider')}
+                        onValueChange={(value) => handleProviderChange(value as AiProvider)}
+                        triggerClassName="sm:max-w-xs"
+                        options={[
+                          {
+                            value: 'llama-cpp',
+                            label: t('settings.ai.providers.llama-cpp', 'Llama.cpp'),
+                          },
+                          { value: 'ollama', label: t('settings.ai.providers.ollama', 'Ollama') },
+                          { value: 'lm-studio', label: t('settings.ai.providers.lm-studio') },
+                          { value: 'openai', label: t('settings.ai.providers.openai') },
+                          { value: 'anthropic', label: t('settings.ai.providers.anthropic') },
+                          { value: 'minimax', label: t('settings.ai.providers.minimax') },
+                        ]}
+                      />
                     )}
-                  </form.Field>
+                  </form.AppField>
                 </CardContent>
               </Card>
 
@@ -1002,123 +914,83 @@ export function AiConfigForm() {
                     </CardTitle>
                   </div>
                   <CardDescription className="text-sm text-muted-foreground">
-                    Configure base endpoints, ports, time limit, and authentication keys.
+                    {t('settings.ai.statusTab.connectionHint')}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="pt-0 space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                    <form.Field name="baseUrl">
-                      {(field) => (
-                        <Field className="sm:col-span-3">
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.baseUrl')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            className="bg-muted/20"
+                <CardContent className="pt-0">
+                  <fieldset disabled={!canEditConnection} className="min-w-0 space-y-4">
+                    {!canEditConnection && (
+                      <p className="text-sm text-muted-foreground">
+                        {t('settings.ai.connectionLocked')}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                      <form.AppField name="baseUrl">
+                        {(field) => (
+                          <field.TextField
+                            label={t('settings.ai.fields.baseUrl')}
+                            inputClassName="bg-muted/20"
+                            className="sm:col-span-3"
                           />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
+                        )}
+                      </form.AppField>
 
-                    <form.Field name="port">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.port')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
+                      <form.AppField name="port">
+                        {(field) => (
+                          <field.TextField
                             type="number"
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(Number(e.target.value))}
-                            className="bg-muted/20"
+                            label={t('settings.ai.fields.port')}
+                            inputClassName="bg-muted/20"
                           />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
+                        )}
+                      </form.AppField>
 
-                    <form.Field name="timeout">
-                      {(field) => (
-                        <Field className="sm:col-span-4">
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.timeout')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
+                      <form.AppField name="timeout">
+                        {(field) => (
+                          <field.TextField
                             type="number"
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(Number(e.target.value))}
-                            className="bg-muted/20"
+                            label={t('settings.ai.fields.timeout')}
+                            inputClassName="bg-muted/20"
+                            className="sm:col-span-4"
                           />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
+                        )}
+                      </form.AppField>
 
-                    <form.Subscribe selector={(state) => state.values.provider}>
-                      {(provider) =>
-                        ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? null : (
-                          <form.Field name="token">
-                            {(field) => {
-                              const tokenPlaceholder =
-                                {
-                                  openai: 'sk-proj-...',
-                                  anthropic: 'sk-ant-...',
-                                  minimax: 'eyJhbG... (JWT)',
-                                }[provider as 'openai' | 'anthropic' | 'minimax'] ?? 'token-...'
+                      <form.Subscribe selector={(state) => state.values.provider}>
+                        {(provider) =>
+                          ['lm-studio', 'ollama', 'llama-cpp'].includes(provider) ? null : (
+                            <form.AppField name="token">
+                              {(field) => {
+                                const tokenPlaceholder =
+                                  {
+                                    openai: 'sk-proj-...',
+                                    anthropic: 'sk-ant-...',
+                                    minimax: 'eyJhbG... (JWT)',
+                                  }[provider as 'openai' | 'anthropic' | 'minimax'] ?? 'token-...'
 
-                              return (
-                                <Field className="sm:col-span-4">
-                                  <FieldLabel htmlFor={field.name}>
-                                    {['openai', 'anthropic', 'minimax'].includes(provider)
-                                      ? t('settings.ai.fields.apiKey')
-                                      : t('settings.ai.fields.token')}
-                                  </FieldLabel>
-                                  <Input
-                                    id={field.name}
+                                return (
+                                  <field.TextField
                                     type="password"
-                                    value={field.state.value}
-                                    onBlur={field.handleBlur}
-                                    onChange={(e) => field.handleChange(e.target.value)}
                                     placeholder={tokenPlaceholder}
-                                    className="bg-muted/20"
+                                    label={
+                                      ['openai', 'anthropic', 'minimax'].includes(provider)
+                                        ? t('settings.ai.fields.apiKey')
+                                        : t('settings.ai.fields.token')
+                                    }
+                                    inputClassName="bg-muted/20"
+                                    className="sm:col-span-4"
                                   />
-                                  <FieldError
-                                    errors={field.state.meta.errors.map((e) =>
-                                      typeof e === 'string' ? e : String(e),
-                                    )}
-                                  />
-                                </Field>
-                              )
-                            }}
-                          </form.Field>
-                        )
-                      }
-                    </form.Subscribe>
-                  </div>
+                                )
+                              }}
+                            </form.AppField>
+                          )
+                        }
+                      </form.Subscribe>
+                    </div>
 
-                  <Separator className="my-2 opacity-50" />
-                  <AdvancedEndpointsCollapsible />
+                    <Separator className="my-2 opacity-50" />
+                    {renderAdvancedEndpoints()}
+                  </fieldset>
                 </CardContent>
               </Card>
             </div>
@@ -1135,203 +1007,111 @@ export function AiConfigForm() {
                     </CardTitle>
                   </div>
                   <CardDescription className="text-sm text-muted-foreground">
-                    Fine-tune LLM response generation temperatures, tokens, and custom properties.
+                    {t('settings.ai.statusTab.parametersHint')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0 space-y-4">
-                  <form.Field name="parameters.model">
+                  <form.AppField name="parameters.model">
                     {(field) => (
-                      <Field>
-                        <FieldLabel htmlFor={field.name}>
-                          {t('settings.ai.fields.model')}
-                        </FieldLabel>
-                        <Select
-                          value={field.state.value || 'auto'}
-                          onValueChange={(value) => field.handleChange(value)}
-                        >
-                          <SelectTrigger id={field.name} className="w-full bg-muted/20">
-                            <SelectValue placeholder={t('settings.ai.fields.model')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="auto">
-                              {providerModels?.activeModelId
-                                ? `Auto (${providerModels.activeModelId})`
-                                : 'Auto'}
-                            </SelectItem>
-                            {providerModels?.models.map((model) => (
-                              <SelectItem key={model.id} value={model.id}>
-                                {model.active ? `${model.label} · active` : model.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {isModelsLoading
+                      <field.SelectField
+                        label={t('settings.ai.fields.model')}
+                        triggerClassName="bg-muted/20"
+                        options={[
+                          {
+                            value: 'auto',
+                            label: providerModels?.activeModelId
+                              ? `Auto (${providerModels.activeModelId})`
+                              : 'Auto',
+                          },
+                          ...(providerModels?.models.map((model) => ({
+                            value: model.id,
+                            label: model.active ? `${model.label} · active` : model.label,
+                          })) ?? []),
+                        ]}
+                        description={
+                          isModelsLoading
                             ? 'Loading models from provider API...'
                             : providerModels?.resolvedModelId
                               ? `Resolved by API: ${providerModels.resolvedModelId}`
-                              : 'The model list is discovered from the provider API.'}
-                        </p>
-                        <FieldError
-                          errors={field.state.meta.errors.map((e) =>
-                            typeof e === 'string' ? e : String(e),
-                          )}
-                        />
-                      </Field>
+                              : 'The model list is discovered from the provider API.'
+                        }
+                      />
                     )}
-                  </form.Field>
+                  </form.AppField>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <form.Field name="parameters.temperature">
+                    <form.AppField name="parameters.temperature">
                       {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.temperature')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            type="number"
-                            step="0.1"
-                            min="0"
-                            max="2"
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(Number(e.target.value))}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
-                    <form.Field name="parameters.top_p">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.topP')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            type="number"
-                            step="0.05"
-                            min="0"
-                            max="1"
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(Number(e.target.value))}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
-                  </div>
-
-                  <form.Field name="parameters.max_tokens">
-                    {(field) => (
-                      <Field>
-                        <FieldLabel htmlFor={field.name}>
-                          {t('settings.ai.fields.maxTokens')}
-                        </FieldLabel>
-                        <Input
-                          id={field.name}
+                        <field.TextField
                           type="number"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(Number(e.target.value))}
-                          className="bg-muted/20"
+                          step="0.1"
+                          min="0"
+                          max="2"
+                          label={t('settings.ai.fields.temperature')}
+                          inputClassName="bg-muted/20"
                         />
-                        <FieldError
-                          errors={field.state.meta.errors.map((e) =>
-                            typeof e === 'string' ? e : String(e),
-                          )}
+                      )}
+                    </form.AppField>
+                    <form.AppField name="parameters.top_p">
+                      {(field) => (
+                        <field.TextField
+                          type="number"
+                          step="0.05"
+                          min="0"
+                          max="1"
+                          label={t('settings.ai.fields.topP')}
+                          inputClassName="bg-muted/20"
                         />
-                      </Field>
-                    )}
-                  </form.Field>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <form.Field name="parameters.frequency_penalty">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.frequencyPenalty')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            type="number"
-                            step="0.1"
-                            min="-2"
-                            max="2"
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(Number(e.target.value))}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
                       )}
-                    </form.Field>
-                    <form.Field name="parameters.presence_penalty">
-                      {(field) => (
-                        <Field>
-                          <FieldLabel htmlFor={field.name}>
-                            {t('settings.ai.fields.presencePenalty')}
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            type="number"
-                            step="0.1"
-                            min="-2"
-                            max="2"
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(Number(e.target.value))}
-                            className="bg-muted/20"
-                          />
-                          <FieldError
-                            errors={field.state.meta.errors.map((e) =>
-                              typeof e === 'string' ? e : String(e),
-                            )}
-                          />
-                        </Field>
-                      )}
-                    </form.Field>
+                    </form.AppField>
                   </div>
 
-                  <form.Field name="additionalParams">
+                  <form.AppField name="parameters.max_tokens">
                     {(field) => (
-                      <Field>
-                        <FieldLabel htmlFor={field.name}>
-                          {t('settings.ai.fields.additionalParams')}
-                        </FieldLabel>
-                        <Input
-                          id={field.name}
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          placeholder='{"key": "value"}'
-                          className="bg-muted/20"
-                        />
-                        <FieldError
-                          errors={field.state.meta.errors.map((e) =>
-                            typeof e === 'string' ? e : String(e),
-                          )}
-                        />
-                      </Field>
+                      <field.TextField
+                        type="number"
+                        label={t('settings.ai.fields.maxTokens')}
+                        inputClassName="bg-muted/20"
+                      />
                     )}
-                  </form.Field>
+                  </form.AppField>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <form.AppField name="parameters.frequency_penalty">
+                      {(field) => (
+                        <field.TextField
+                          type="number"
+                          step="0.1"
+                          min="-2"
+                          max="2"
+                          label={t('settings.ai.fields.frequencyPenalty')}
+                          inputClassName="bg-muted/20"
+                        />
+                      )}
+                    </form.AppField>
+                    <form.AppField name="parameters.presence_penalty">
+                      {(field) => (
+                        <field.TextField
+                          type="number"
+                          step="0.1"
+                          min="-2"
+                          max="2"
+                          label={t('settings.ai.fields.presencePenalty')}
+                          inputClassName="bg-muted/20"
+                        />
+                      )}
+                    </form.AppField>
+                  </div>
+
+                  <form.AppField name="additionalParams">
+                    {(field) => (
+                      <field.TextField
+                        placeholder='{"key": "value"}'
+                        label={t('settings.ai.fields.additionalParams')}
+                        inputClassName="bg-muted/20"
+                      />
+                    )}
+                  </form.AppField>
 
                   <Separator className="my-2" />
 
@@ -1339,7 +1119,7 @@ export function AiConfigForm() {
                     <Button
                       type="submit"
                       className="w-full shadow-md"
-                      disabled={updateMutation.isPending || !form.state.canSubmit}
+                      disabled={updateMutation.isPending}
                     >
                       {updateMutation.isPending ? (
                         <IconLoader2 className="mr-2 size-4 animate-spin" />
@@ -1384,8 +1164,8 @@ export function AiConfigForm() {
           </div>
         </TabsContent>
 
-        <TabsContent value="logs" className="mt-0 space-y-4">
-          <AiLanguageAudit className="mt-0" />
+        <TabsContent value="logs" className="mt-0 min-h-0 flex flex-1 flex-col">
+          <AiLanguageAudit />
         </TabsContent>
       </Tabs>
     </form>

@@ -247,8 +247,8 @@ export const uiRoutes = [
   { path: '/dashboard/tasks', redirectTo: undefined },
   { path: '/dashboard/users', redirectTo: undefined },
   // ... all routes auto-generated via:
-  // pnpm tsx scripts/routes/generate-inventory.ts
+  // pnpm exec vpx scripts/routes/generate-inventory.ts
 ]
 ```
 
-Regenerate after adding routes: `pnpm tsx scripts/routes/generate-inventory.ts`
+Regenerate after adding routes: `pnpm exec vpx scripts/routes/generate-inventory.ts`

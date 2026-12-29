@@ -2,7 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { users } from '@/shared/lib/db/schema'
-import { isAdminRole, normalizeRoleKey, type AppRoleKey } from '../model/permissions'
+import { normalizeRoleKey, type AppRoleKey } from '../model/permissions'
 
 export interface CurrentAppUser {
   id: string
@@ -29,22 +29,12 @@ export async function getCurrentAppUser(): Promise<CurrentAppUser | null> {
 
   const db = await loadDb()
 
-  const findByAuthUserId = async () => {
-    const [record] = await db
-      .select()
-      .from(users)
-      .where(eq(users.authUserId, authUser.userId))
-      .limit(1)
-    return record ?? null
-  }
-
-  const findByEmail = async () => {
-    if (!authUser.email) return null
-    const [record] = await db.select().from(users).where(eq(users.email, authUser.email)).limit(1)
-    return record ?? null
-  }
-
-  const record = (await findByAuthUserId()) ?? (await findByEmail())
+  // Only the login the profile is linked to. An address alone proves nothing.
+  const [record] = await db
+    .select()
+    .from(users)
+    .where(eq(users.authUserId, authUser.userId))
+    .limit(1)
 
   if (!record) return null
 
@@ -54,8 +44,8 @@ export async function getCurrentAppUser(): Promise<CurrentAppUser | null> {
     email: record.email,
     avatar: record.avatar,
     authUserId: record.authUserId,
-    // Prefer app users.role (source of truth); fall back to auth_users.role on the session.
-    roleKey: normalizeRoleKey(record.role ?? authUser.role),
+    // Only the profile's role decides; what the auth provider says about it does not.
+    roleKey: normalizeRoleKey(record.role),
   }
 }
 
@@ -65,16 +55,25 @@ export async function requireCurrentAppUser() {
   return appUser
 }
 
+export async function listUserIdsByRoles(roles: AppRoleKey[]) {
+  const db = await loadDb()
+  const rows = await db.select({ id: users.id }).from(users).where(inArray(users.role, roles))
+
+  return rows.map((row) => row.id)
+}
+
 /** Who the caller is according to the auth provider. */
 export async function getSessionIdentity() {
   const user = await requireAuthUser()
   if (user.provider !== 'better-auth' && user.provider !== 'clerk') throw new Error('Forbidden')
 
   let email = user.email
+  let emailVerified = user.emailVerified === true
   if (!email && user.provider === 'clerk') {
     const { clerkClient } = await import('@clerk/tanstack-react-start/server')
     const account = await clerkClient().users.getUser(user.userId)
     email = account.primaryEmailAddress?.emailAddress ?? null
+    emailVerified = account.primaryEmailAddress?.verification?.status === 'verified'
   }
 
   return {
@@ -82,22 +81,6 @@ export async function getSessionIdentity() {
     providerUserId: user.userId,
     // A stand-in for accounts that have no address.
     email: email ?? `user-${user.userId}@example.com`,
+    emailVerified,
   }
-}
-
-/** Admin by the role on the account. A name or an address never counts. */
-export async function isCurrentUserAdmin() {
-  const appUser = await getCurrentAppUser()
-  return appUser !== null && isAdminRole(appUser.roleKey)
-}
-
-/** Every account with an admin role: who gets admin notifications. */
-export async function listAdminUserIds() {
-  const db = await loadDb()
-  const rows = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(inArray(users.role, ['admin', 'super_admin']))
-
-  return rows.map((row) => row.id)
 }

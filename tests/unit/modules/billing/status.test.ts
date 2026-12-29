@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 // From model/, not the barrel: the barrel re-exports server functions that
 // reach for the database at import time, and this is pure domain logic
 // (docs/architecture/integration-conventions.md §2.3).

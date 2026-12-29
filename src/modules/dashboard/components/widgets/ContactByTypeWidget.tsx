@@ -61,7 +61,7 @@ export function ContactByTypeWidget({ className }: Readonly<ContactByTypeWidgetP
     <Card className={cn('flex flex-col border-border/60', className)}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-500/10 text-sky-500">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
             <IconMessage2 className="h-4 w-4" aria-hidden />
           </span>
           {t('dashboard.overview.contactByType.title')}

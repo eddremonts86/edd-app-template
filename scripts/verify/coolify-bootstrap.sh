@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# One-shot bootstrap for the edd-app-template production resource.
+# One-shot bootstrap for a production resource of this template.
 #
 # Creates the Postgres, wires the app's environment, and deploys. Run it once,
 # by hand. Every id below was resolved by name against the live API, not stored.
 #
-#   bash scripts/verify/coolify-bootstrap.sh
+#   COOLIFY_ENV_FILE=… APP_UUID=… PROJECT_UUID=… SERVER_UUID=… ENV_UUID=… DOMAIN=https://… \
+#     bash scripts/verify/coolify-bootstrap.sh
+#
+# COOLIFY_ENV_FILE holds COOLIFY_API_URL and COOLIFY_API_TOKEN_WRITE.
 set -euo pipefail
 
-ENVF=/Users/edd/Projects/ai-os/dev-env/env-config/.env
+ENVF=${COOLIFY_ENV_FILE:?}
 API=$(grep -m1 '^COOLIFY_API_URL=' "$ENVF" | cut -d= -f2- | tr -d '\r')
 TOKEN=$(grep -m1 '^COOLIFY_API_TOKEN_WRITE=' "$ENVF" | cut -d= -f2- | tr -d '\r')
 
-APP_UUID=feres95vsd11rnop470un6ss
-PROJECT_UUID=azrrxo4r5i0b45sfpcc9dayq
-SERVER_UUID=y711krrsfpdsjs72iyqi2xjc
-ENV_UUID=fez5k2960ups4ha5wmgyyx5i
-DOMAIN=https://edd-starter.eduardoinerarte.dk
+: "${APP_UUID:?}" "${PROJECT_UUID:?}" "${SERVER_UUID:?}" "${ENV_UUID:?}" "${DOMAIN:?}"
 
 api() { curl -sS --max-time 90 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$@"; }
 

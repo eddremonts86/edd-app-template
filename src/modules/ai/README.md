@@ -22,6 +22,11 @@ configuration UI that lets the user switch providers at runtime.
 - **Action cards** — the model can request structured actions
   (e.g. "create a user"), which are surfaced in the UI as
   `ActionConfirmationCard`s that the user must approve before they run.
+  The server checks the permission and its chat switch, ignores roles and
+  passwords, and shows the account as stored.
+- **What the chat reads** — only the sources in `server/chat-sources.ts`,
+  each guarded by a permission and its chat switch. Contact messages start
+  switched off; a conversation that asked about them offers no actions.
 - **Audit trail** — every configuration change and every chat turn is
   persisted to `src/modules/ai/data/audit-logs.json` (and an
   `app-knowledge.json` for RAG).
@@ -119,20 +124,9 @@ export * from './api/search.fn'
 export { HelpChatPage } from './components/HelpChatPage'
 export { AiSearchProvider } from './context/AiSearchContext'
 export { useAiSearch } from './context/useAiSearch'
-export type {
-  AiConfigAuditLog,
-  AiConfigFormData,
-  AiConfigStore,
-  AiProvider,
-  AiProviderId,
-} from './config'
+export type { AiConfigFormData, AiConfigStore, AiProvider, AiProviderId } from './config'
 export { buildDefaultConfig, normalizeConfig, normalizeStore } from './config'
 export type { AiProviderStatus } from './providers/types'
-export { getProviderHeaders } from './providers'
-export * as aiRuntimeConfig from './config'
-export * as aiRuntimeProviders from './providers'
-export * as aiRuntimeRag from './rag'
-export * as aiRuntimeStorage from './storage'
 ```
 
 ## Dependencies
@@ -244,14 +238,17 @@ This is a large copy. Plan for a half-day.
 6. **Register the module** in `src/modules/index.ts` and add `aiModule`
    to `core/registry.ts`. (The template already has the import.)
 7. **Bring the `settings` module** if you want the AI config form to be
-   reachable from the sidebar. The `settings` module reads from
-   `aiRuntimeConfig` and writes to `src/modules/ai/data/ai-config-store.json`.
+   reachable from the sidebar. The `settings` module goes through
+   the AI API routes and writes to `src/modules/ai/data/ai-config-store.json`.
 8. **(Optional) Ingest documents for RAG**:
    ```bash
    pnpm rag:ingest
    ```
-   This walks `src/modules/ai/data/app-knowledge.json` and pushes the
-   entries into ChromaDB.
+   This indexes `app-knowledge.json`, `README.md` and the Markdown under
+   `src/modules` into ChromaDB, or what `RAG_SOURCES` lists. It needs ChromaDB
+   and the embedding server from `.env`, and can be run again after the
+   documentation changes. The chat can quote the indexed text to any signed-in
+   user, so list only what they may read.
 9. **Install missing dependencies**:
    ```bash
    pnpm add @anthropic-ai/sdk @chroma-core/default-embed chromadb \

@@ -28,9 +28,10 @@ Always read SPEC.md and the relevant `docs/` page before changing behavior — t
 - **DB:** PostgreSQL via Drizzle ORM (`drizzle/` for migrations).
 - **Auth:** Better Auth + Clerk (dual mode). See [`docs/auth/flow-audit.md`](docs/auth/flow-audit.md).
 - **AI:** Custom multi-provider client (OpenAI, Anthropic, Ollama, LM Studio, llama.cpp) + RAG via ChromaDB. See [`docs/ai/architecture.md`](docs/ai/architecture.md).
-- **UI:** Tailwind v4 + shadcn/ui + Radix.
+- **UI:** Tailwind v4 + shadcn/ui on **Base UI** (`@base-ui/react`). No Radix; see Conventions.
 - **i18n:** i18next with EN + ES + DK.
-- **Testing:** Vitest (unit) + Playwright (E2E).
+- **Testing:** Vitest (unit, via `vp test`) + Playwright (E2E).
+- **Toolchain:** [Vite+](https://viteplus.dev) (`vp`): dev, build, test, Oxlint, Oxfmt, script runner (`vpx`) and Git hooks. Lint, format and staged rules live in `vite.config.ts`. The version is pinned in `pnpm-workspace.yaml`; newer releases bundle Vite 8.4, which grew the entry chunk from 0.5 to 2.6 MB, so measure `pnpm build` before raising it.
 - **Observability:** Sentry.
 
 ---
@@ -41,6 +42,10 @@ All feature code lives under `src/modules/<name>/`. Each module is self-containe
 
 Active modules: `ai`, `auth`, `contact-messages`, `core` (kernel), `dashboard`, `database-admin` (super_admin), `help`, `landing`, `settings`, `shared`, `updates`, `users`.
 
+**Permissions:** every manifest declares `permissions` (empty when it protects nothing). Server functions and API routes call `requirePermission`; screens use `useCurrentUser().can()` and `requiredPermission` on navigation items. `tests/unit/shared/lib/auth/permission-guard.test.ts` fails on an entry point that checks nothing. A row in `role_permissions` overrides a module's default either way.
+
+**AI chat:** an action the chat may do sets `chat` in its manifest and then has a second permission, `chat:<resource>.<action>`; the person needs both (`chatMay`). The chat reads the database only through `src/modules/ai/server/chat-sources.ts`, and changes data only through `runChatActionFn` after a confirmation.
+
 **Hard rule:** cross-module imports go through the module's `index.ts` barrel. No deep imports (`@/modules/auth/api/signIn` is forbidden — use `@/modules/auth`).
 
 Full ownership and layering rules: [`docs/architecture/module-ownership-audit.md`](docs/architecture/module-ownership-audit.md) and [`docs/architecture/modular-architecture-plan.md`](docs/architecture/modular-architecture-plan.md).
@@ -49,20 +54,20 @@ Full ownership and layering rules: [`docs/architecture/module-ownership-audit.md
 
 ## Commands you'll actually use
 
-| Want to…                    | Run                                                                      |
-| --------------------------- | ------------------------------------------------------------------------ |
-| Boot dev (full)             | `pnpm dev` — db:up + migrate + admin seed + AI check + Vite              |
-| Boot dev (fast)             | `pnpm dev:fast` — assumes DB is running                                  |
-| Type-check                  | `pnpm type-check`                                                        |
-| Lint / format               | `pnpm lint` · `pnpm format`                                              |
-| Run all unit tests          | `pnpm test`                                                              |
-| Run E2E (Playwright)        | `pnpm test:e2e`                                                          |
-| Full pre-commit gate        | `pnpm validate` — type-check + lint + prettier + i18n check + unit tests |
-| Generate / apply migrations | `pnpm db:generate` then `pnpm db:migrate`                                |
-| Verify i18n parity          | `pnpm i18n:check`                                                        |
-| Smoke-test AI stack         | `pnpm docker:ai:smoke`                                                   |
+| Want to…                    | Run                                                                |
+| --------------------------- | ------------------------------------------------------------------ |
+| Boot dev (full)             | `pnpm dev` — db:up + migrate + admin seed + AI check + Vite        |
+| Boot dev (fast)             | `pnpm dev:fast` — assumes DB is running                            |
+| Type-check                  | `pnpm type-check`                                                  |
+| Format, lint and types      | `pnpm check` · `pnpm check:fix`                                    |
+| Run all unit tests          | `pnpm test`                                                        |
+| Run E2E (Playwright)        | `pnpm test:e2e`                                                    |
+| Full pre-commit gate        | `pnpm validate` — `vp check` + env check + i18n check + unit tests |
+| Generate / apply migrations | `pnpm db:generate` then `pnpm db:migrate`                          |
+| Verify i18n parity          | `pnpm i18n:check`                                                  |
+| Smoke-test AI stack         | `pnpm docker:ai:smoke`                                             |
 
-Husky + lint-staged runs prettier + i18n check on every commit. Don't bypass with `--no-verify` unless explicitly asked.
+The Vite+ hook in `.vite-hooks/pre-commit` runs `vp staged` (`vp check --fix` on staged files) + i18n check on every commit. Don't bypass with `--no-verify` unless explicitly asked.
 
 ---
 
@@ -93,6 +98,29 @@ Husky + lint-staged runs prettier + i18n check on every commit. Don't bypass wit
 - **Env access via the typed config object** — never `process.env.X` directly in components.
 - **Third-party integrations** follow [`docs/architecture/integration-conventions.md`](docs/architecture/integration-conventions.md) — absent is a supported state, modules own their tables and translations, and no vendor type escapes the module.
 - **Server functions** go in `module/server/` or `module/api/`, never mixed with UI.
+- **UI primitives are shadcn on Base UI.** Take components from `src/components/ui/` or add them with `pnpm dlx shadcn add` (`components.json` uses a `base-*` style). Never add `radix-ui`, `@radix-ui/*` or a component built on them; `tests/unit/shared/ui-base.test.ts` fails if one appears.
+  - For a component that neither `src/components/ui/` nor the shadcn registry has, build on [ui-sdk](https://ui-sdk.dev) (`@ui-sdk/react`, `@ui-sdk/core`), styled with the project's tokens. Never hand-write keyboard, focus or ARIA behavior. It is a beta and not installed yet: add it with the first component that needs it, pinned to an exact version.
+  - Change a part's element with `render`, not `asChild`.
+  - A link that looks like a button is a link with `buttonVariants()`, not `<Button render={<a />}>`, which would announce it as a button.
+  - `Button` defaults to `type="button"`; submit buttons set `type="submit"`.
+  - `Select` needs `items` for its value to show the label, and `DropdownMenuLabel` must sit inside a `DropdownMenuGroup`.
+
+---
+
+<!-- intent-skills:start -->
+
+## Skill Loading
+
+Use the repository’s installed Intent. If it is unavailable, report the missing dependency instead of downloading a replacement.
+Before editing files for a substantial task:
+
+- Run `pnpm exec intent list` from the workspace root to see available local skills.
+- If a listed skill matches the task, run `pnpm exec intent load <package>#<skill>` before changing files.
+- Use the loaded `SKILL.md` guidance while making the change.
+- Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
+- Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
+
+<!-- intent-skills:end -->
 
 ---
 

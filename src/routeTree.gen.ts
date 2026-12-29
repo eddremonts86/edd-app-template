@@ -12,12 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as DashboardRouteRouteImport } from './routes/_dashboard/route'
 import { Route as LandingRouteRouteImport } from './routes/_landing/route'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
+import { Route as ThemePreviewRouteImport } from './routes/theme-preview'
 import { Route as DashboardDashboardRouteRouteImport } from './routes/_dashboard/dashboard/route'
 import { Route as LandingIndexRouteImport } from './routes/_landing/index'
 import { Route as LandingDocsRouteImport } from './routes/_landing/_docs'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/auth/sign-up'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth_.reset-password'
 import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard/dashboard/index'
 import { Route as DashboardDashboardContactMessagesRouteImport } from './routes/_dashboard/dashboard/contact-messages'
 import { Route as DashboardDashboardHelpRouteImport } from './routes/_dashboard/dashboard/help'
@@ -33,14 +35,18 @@ import { Route as ApiAiStatusRouteImport } from './routes/api/ai/status'
 import { Route as ApiAiTestConnectionRouteImport } from './routes/api/ai/test-connection'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
+import { Route as ApiContactMessagesExportRouteImport } from './routes/api/contact-messages/export'
+import { Route as ApiUsersExportRouteImport } from './routes/api/users/export'
 import { Route as DashboardDashboardSettingsIndexRouteImport } from './routes/_dashboard/dashboard/settings/index'
 import { Route as DashboardDashboardSettingsAi_logsRouteImport } from './routes/_dashboard/dashboard/settings/ai_logs'
 import { Route as DashboardDashboardSettingsBillingRouteImport } from './routes/_dashboard/dashboard/settings/billing'
 import { Route as DashboardDashboardSettingsDatabaseRouteImport } from './routes/_dashboard/dashboard/settings/database'
 import { Route as DashboardDashboardSettingsDev_toolsRouteImport } from './routes/_dashboard/dashboard/settings/dev_tools'
 import { Route as DashboardDashboardSettingsIa_configRouteImport } from './routes/_dashboard/dashboard/settings/ia_config'
+import { Route as DashboardDashboardSettingsPermissionsRouteImport } from './routes/_dashboard/dashboard/settings/permissions'
 import { Route as DashboardDashboardSettingsSite_settingsRouteImport } from './routes/_dashboard/dashboard/settings/site_settings'
 import { Route as DashboardDashboardSettingsSystemRouteImport } from './routes/_dashboard/dashboard/settings/system'
+import { Route as DashboardDashboardSettingsThemesRouteImport } from './routes/_dashboard/dashboard/settings/themes'
 import { Route as LandingDocsLegalCookiesRouteImport } from './routes/_landing/_docs/legal/cookies'
 import { Route as LandingDocsLegalLicensesRouteImport } from './routes/_landing/_docs/legal/licenses'
 import { Route as LandingDocsLegalPrivacyRouteImport } from './routes/_landing/_docs/legal/privacy'
@@ -72,6 +78,11 @@ const AuthRouteRoute = AuthRouteRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ThemePreviewRoute = ThemePreviewRouteImport.update({
+  id: '/theme-preview',
+  path: '/theme-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardDashboardRouteRoute = DashboardDashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -100,6 +111,11 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
   getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/auth_/reset-password',
+  path: '/auth/reset-password',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardDashboardIndexRoute = DashboardDashboardIndexRouteImport.update({
   id: '/',
@@ -178,6 +194,17 @@ const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiContactMessagesExportRoute =
+  ApiContactMessagesExportRouteImport.update({
+    id: '/api/contact-messages/export',
+    path: '/api/contact-messages/export',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiUsersExportRoute = ApiUsersExportRouteImport.update({
+  id: '/api/users/export',
+  path: '/api/users/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardDashboardSettingsIndexRoute =
   DashboardDashboardSettingsIndexRouteImport.update({
     id: '/',
@@ -214,6 +241,12 @@ const DashboardDashboardSettingsIa_configRoute =
     path: '/ia_config',
     getParentRoute: () => DashboardDashboardSettingsRouteRoute,
   } as any)
+const DashboardDashboardSettingsPermissionsRoute =
+  DashboardDashboardSettingsPermissionsRouteImport.update({
+    id: '/permissions',
+    path: '/permissions',
+    getParentRoute: () => DashboardDashboardSettingsRouteRoute,
+  } as any)
 const DashboardDashboardSettingsSite_settingsRoute =
   DashboardDashboardSettingsSite_settingsRouteImport.update({
     id: '/site_settings',
@@ -224,6 +257,12 @@ const DashboardDashboardSettingsSystemRoute =
   DashboardDashboardSettingsSystemRouteImport.update({
     id: '/system',
     path: '/system',
+    getParentRoute: () => DashboardDashboardSettingsRouteRoute,
+  } as any)
+const DashboardDashboardSettingsThemesRoute =
+  DashboardDashboardSettingsThemesRouteImport.update({
+    id: '/themes',
+    path: '/themes',
     getParentRoute: () => DashboardDashboardSettingsRouteRoute,
   } as any)
 const LandingDocsLegalCookiesRoute = LandingDocsLegalCookiesRouteImport.update({
@@ -327,10 +366,12 @@ const ApiAiChatCompletionsRoute = ApiAiChatCompletionsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof LandingIndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/theme-preview': typeof ThemePreviewRoute
   '/dashboard': typeof DashboardDashboardRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/dashboard/settings': typeof DashboardDashboardSettingsRouteRouteWithChildren
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
@@ -345,14 +386,18 @@ export interface FileRoutesByFullPath {
   '/api/ai/test-connection': typeof ApiAiTestConnectionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/contact-messages/export': typeof ApiContactMessagesExportRoute
+  '/api/users/export': typeof ApiUsersExportRoute
   '/dashboard/': typeof DashboardDashboardIndexRoute
   '/dashboard/settings/ai_logs': typeof DashboardDashboardSettingsAi_logsRoute
   '/dashboard/settings/billing': typeof DashboardDashboardSettingsBillingRoute
   '/dashboard/settings/database': typeof DashboardDashboardSettingsDatabaseRoute
   '/dashboard/settings/dev_tools': typeof DashboardDashboardSettingsDev_toolsRoute
   '/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
+  '/dashboard/settings/permissions': typeof DashboardDashboardSettingsPermissionsRoute
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
+  '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
   '/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -375,9 +420,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof LandingIndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/theme-preview': typeof ThemePreviewRoute
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
   '/dashboard/help': typeof DashboardDashboardHelpRoute
@@ -391,14 +438,18 @@ export interface FileRoutesByTo {
   '/api/ai/test-connection': typeof ApiAiTestConnectionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/contact-messages/export': typeof ApiContactMessagesExportRoute
+  '/api/users/export': typeof ApiUsersExportRoute
   '/dashboard': typeof DashboardDashboardIndexRoute
   '/dashboard/settings/ai_logs': typeof DashboardDashboardSettingsAi_logsRoute
   '/dashboard/settings/billing': typeof DashboardDashboardSettingsBillingRoute
   '/dashboard/settings/database': typeof DashboardDashboardSettingsDatabaseRoute
   '/dashboard/settings/dev_tools': typeof DashboardDashboardSettingsDev_toolsRoute
   '/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
+  '/dashboard/settings/permissions': typeof DashboardDashboardSettingsPermissionsRoute
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
+  '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
   '/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -423,11 +474,13 @@ export interface FileRoutesById {
   '/_dashboard': typeof DashboardRouteRouteWithChildren
   '/_landing': typeof LandingRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
+  '/theme-preview': typeof ThemePreviewRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRouteRouteWithChildren
   '/_landing/_docs': typeof LandingDocsRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
+  '/auth_/reset-password': typeof AuthResetPasswordRoute
   '/_landing/': typeof LandingIndexRoute
   '/_dashboard/dashboard/settings': typeof DashboardDashboardSettingsRouteRouteWithChildren
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
@@ -443,14 +496,18 @@ export interface FileRoutesById {
   '/api/ai/test-connection': typeof ApiAiTestConnectionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/contact-messages/export': typeof ApiContactMessagesExportRoute
+  '/api/users/export': typeof ApiUsersExportRoute
   '/_dashboard/dashboard/': typeof DashboardDashboardIndexRoute
   '/_dashboard/dashboard/settings/ai_logs': typeof DashboardDashboardSettingsAi_logsRoute
   '/_dashboard/dashboard/settings/billing': typeof DashboardDashboardSettingsBillingRoute
   '/_dashboard/dashboard/settings/database': typeof DashboardDashboardSettingsDatabaseRoute
   '/_dashboard/dashboard/settings/dev_tools': typeof DashboardDashboardSettingsDev_toolsRoute
   '/_dashboard/dashboard/settings/ia_config': typeof DashboardDashboardSettingsIa_configRoute
+  '/_dashboard/dashboard/settings/permissions': typeof DashboardDashboardSettingsPermissionsRoute
   '/_dashboard/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/_dashboard/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
+  '/_dashboard/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
   '/_landing/_docs/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/_landing/_docs/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/_landing/_docs/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -475,10 +532,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/theme-preview'
     | '/dashboard'
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/auth/reset-password'
     | '/dashboard/settings'
     | '/api/ai/chat'
     | '/dashboard/contact-messages'
@@ -493,14 +552,18 @@ export interface FileRouteTypes {
     | '/api/ai/test-connection'
     | '/api/auth/$'
     | '/api/billing/webhook'
+    | '/api/contact-messages/export'
+    | '/api/users/export'
     | '/dashboard/'
     | '/dashboard/settings/ai_logs'
     | '/dashboard/settings/billing'
     | '/dashboard/settings/database'
     | '/dashboard/settings/dev_tools'
     | '/dashboard/settings/ia_config'
+    | '/dashboard/settings/permissions'
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
+    | '/dashboard/settings/themes'
     | '/legal/cookies'
     | '/legal/licenses'
     | '/legal/privacy'
@@ -523,9 +586,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/theme-preview'
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/auth/reset-password'
     | '/api/ai/chat'
     | '/dashboard/contact-messages'
     | '/dashboard/help'
@@ -539,14 +604,18 @@ export interface FileRouteTypes {
     | '/api/ai/test-connection'
     | '/api/auth/$'
     | '/api/billing/webhook'
+    | '/api/contact-messages/export'
+    | '/api/users/export'
     | '/dashboard'
     | '/dashboard/settings/ai_logs'
     | '/dashboard/settings/billing'
     | '/dashboard/settings/database'
     | '/dashboard/settings/dev_tools'
     | '/dashboard/settings/ia_config'
+    | '/dashboard/settings/permissions'
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
+    | '/dashboard/settings/themes'
     | '/legal/cookies'
     | '/legal/licenses'
     | '/legal/privacy'
@@ -570,11 +639,13 @@ export interface FileRouteTypes {
     | '/_dashboard'
     | '/_landing'
     | '/auth'
+    | '/theme-preview'
     | '/_dashboard/dashboard'
     | '/_landing/_docs'
     | '/api/health'
     | '/auth/sign-in'
     | '/auth/sign-up'
+    | '/auth_/reset-password'
     | '/_landing/'
     | '/_dashboard/dashboard/settings'
     | '/api/ai/chat'
@@ -590,14 +661,18 @@ export interface FileRouteTypes {
     | '/api/ai/test-connection'
     | '/api/auth/$'
     | '/api/billing/webhook'
+    | '/api/contact-messages/export'
+    | '/api/users/export'
     | '/_dashboard/dashboard/'
     | '/_dashboard/dashboard/settings/ai_logs'
     | '/_dashboard/dashboard/settings/billing'
     | '/_dashboard/dashboard/settings/database'
     | '/_dashboard/dashboard/settings/dev_tools'
     | '/_dashboard/dashboard/settings/ia_config'
+    | '/_dashboard/dashboard/settings/permissions'
     | '/_dashboard/dashboard/settings/site_settings'
     | '/_dashboard/dashboard/settings/system'
+    | '/_dashboard/dashboard/settings/themes'
     | '/_landing/_docs/legal/cookies'
     | '/_landing/_docs/legal/licenses'
     | '/_landing/_docs/legal/privacy'
@@ -622,7 +697,9 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   LandingRouteRoute: typeof LandingRouteRouteWithChildren
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  ThemePreviewRoute: typeof ThemePreviewRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   ApiAiChatRouteRoute: typeof ApiAiChatRouteRouteWithChildren
   ApiAiAuditRoute: typeof ApiAiAuditRoute
   ApiAiConfigStoreRoute: typeof ApiAiConfigStoreRoute
@@ -632,6 +709,8 @@ export interface RootRouteChildren {
   ApiAiTestConnectionRoute: typeof ApiAiTestConnectionRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiContactMessagesExportRoute: typeof ApiContactMessagesExportRoute
+  ApiUsersExportRoute: typeof ApiUsersExportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -655,6 +734,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/theme-preview': {
+      id: '/theme-preview'
+      path: '/theme-preview'
+      fullPath: '/theme-preview'
+      preLoaderRoute: typeof ThemePreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/dashboard': {
@@ -698,6 +784,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/sign-up'
       preLoaderRoute: typeof AuthSignUpRouteImport
       parentRoute: typeof AuthRouteRoute
+    }
+    '/auth_/reset-password': {
+      id: '/auth_/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_dashboard/dashboard/': {
       id: '/_dashboard/dashboard/'
@@ -804,6 +897,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/contact-messages/export': {
+      id: '/api/contact-messages/export'
+      path: '/api/contact-messages/export'
+      fullPath: '/api/contact-messages/export'
+      preLoaderRoute: typeof ApiContactMessagesExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/users/export': {
+      id: '/api/users/export'
+      path: '/api/users/export'
+      fullPath: '/api/users/export'
+      preLoaderRoute: typeof ApiUsersExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_dashboard/dashboard/settings/': {
       id: '/_dashboard/dashboard/settings/'
       path: '/'
@@ -846,6 +953,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardSettingsIa_configRouteImport
       parentRoute: typeof DashboardDashboardSettingsRouteRoute
     }
+    '/_dashboard/dashboard/settings/permissions': {
+      id: '/_dashboard/dashboard/settings/permissions'
+      path: '/permissions'
+      fullPath: '/dashboard/settings/permissions'
+      preLoaderRoute: typeof DashboardDashboardSettingsPermissionsRouteImport
+      parentRoute: typeof DashboardDashboardSettingsRouteRoute
+    }
     '/_dashboard/dashboard/settings/site_settings': {
       id: '/_dashboard/dashboard/settings/site_settings'
       path: '/site_settings'
@@ -858,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/system'
       fullPath: '/dashboard/settings/system'
       preLoaderRoute: typeof DashboardDashboardSettingsSystemRouteImport
+      parentRoute: typeof DashboardDashboardSettingsRouteRoute
+    }
+    '/_dashboard/dashboard/settings/themes': {
+      id: '/_dashboard/dashboard/settings/themes'
+      path: '/themes'
+      fullPath: '/dashboard/settings/themes'
+      preLoaderRoute: typeof DashboardDashboardSettingsThemesRouteImport
       parentRoute: typeof DashboardDashboardSettingsRouteRoute
     }
     '/_landing/_docs/legal/cookies': {
@@ -988,8 +1109,10 @@ interface DashboardDashboardSettingsRouteRouteChildren {
   DashboardDashboardSettingsDatabaseRoute: typeof DashboardDashboardSettingsDatabaseRoute
   DashboardDashboardSettingsDev_toolsRoute: typeof DashboardDashboardSettingsDev_toolsRoute
   DashboardDashboardSettingsIa_configRoute: typeof DashboardDashboardSettingsIa_configRoute
+  DashboardDashboardSettingsPermissionsRoute: typeof DashboardDashboardSettingsPermissionsRoute
   DashboardDashboardSettingsSite_settingsRoute: typeof DashboardDashboardSettingsSite_settingsRoute
   DashboardDashboardSettingsSystemRoute: typeof DashboardDashboardSettingsSystemRoute
+  DashboardDashboardSettingsThemesRoute: typeof DashboardDashboardSettingsThemesRoute
   DashboardDashboardSettingsIndexRoute: typeof DashboardDashboardSettingsIndexRoute
 }
 
@@ -1005,10 +1128,14 @@ const DashboardDashboardSettingsRouteRouteChildren: DashboardDashboardSettingsRo
       DashboardDashboardSettingsDev_toolsRoute,
     DashboardDashboardSettingsIa_configRoute:
       DashboardDashboardSettingsIa_configRoute,
+    DashboardDashboardSettingsPermissionsRoute:
+      DashboardDashboardSettingsPermissionsRoute,
     DashboardDashboardSettingsSite_settingsRoute:
       DashboardDashboardSettingsSite_settingsRoute,
     DashboardDashboardSettingsSystemRoute:
       DashboardDashboardSettingsSystemRoute,
+    DashboardDashboardSettingsThemesRoute:
+      DashboardDashboardSettingsThemesRoute,
     DashboardDashboardSettingsIndexRoute: DashboardDashboardSettingsIndexRoute,
   }
 
@@ -1141,7 +1268,9 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   LandingRouteRoute: LandingRouteRouteWithChildren,
   AuthRouteRoute: AuthRouteRouteWithChildren,
+  ThemePreviewRoute: ThemePreviewRoute,
   ApiHealthRoute: ApiHealthRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
   ApiAiChatRouteRoute: ApiAiChatRouteRouteWithChildren,
   ApiAiAuditRoute: ApiAiAuditRoute,
   ApiAiConfigStoreRoute: ApiAiConfigStoreRoute,
@@ -1151,6 +1280,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiTestConnectionRoute: ApiAiTestConnectionRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiContactMessagesExportRoute: ApiContactMessagesExportRoute,
+  ApiUsersExportRoute: ApiUsersExportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

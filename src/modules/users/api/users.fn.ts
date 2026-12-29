@@ -1,15 +1,18 @@
 import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
-import { and, count, desc, eq, ilike, or } from 'drizzle-orm'
+import { and, eq, or } from 'drizzle-orm'
 import { z } from 'zod'
-import { requirePermission } from '@/shared/lib/auth/authorize'
+import { listPermissions, requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
-import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
+import { authAccounts, authSessions, authUsers, users } from '@/shared/lib/db/schema'
+import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
+import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
   canDeleteUser,
-  canManageUsers,
+  canEditUser,
+  canSetCredentials,
   normalizeRoleKey,
   type AppRoleKey,
 } from '../model/permissions'
@@ -20,34 +23,27 @@ type UserProvider = NonNullable<UserType['provider']>
 const toProvider = (value: string | null | undefined): UserProvider =>
   (value as UserProvider) ?? 'local'
 
-function resolveRoleKey(
-  appRole: string | null | undefined,
-  authRole: string | null | undefined,
-): AppRoleKey {
-  // 1) Explicit value in users table is the source of truth
-  if (appRole === 'super_admin') return 'super_admin'
-  if (appRole === 'admin') return 'admin'
-  if (appRole === 'user') return 'user'
-  // 2) Fall back to auth_users.role if app table not set
-  if (authRole === 'super_admin') return 'super_admin'
-  if (authRole === 'admin') return 'admin'
-  if (authRole === 'user') return 'user'
-  return 'user'
-}
-
-/** Resolve current actor's role (used for authorization in mutations). */
+/** The acting role, from the profile: a session can carry a stale or foreign one. */
 async function getActorRole(): Promise<AppRoleKey> {
   const actor = await requireAuthUser()
   if (actor.provider === 'bypass') return 'super_admin'
-  // Prefer the source-of-truth role from the app users table over the
-  // (possibly stale) session token role.
-  const appUser = await getCurrentAppUser()
-  if (appUser) return appUser.roleKey
-  return normalizeRoleKey(actor.role)
+  return (await getCurrentAppUser())?.roleKey ?? 'user'
 }
 
 function forbidden(message = 'Forbidden'): never {
   throw new Error(message)
+}
+
+/** Someone has to be left who can change permissions. */
+async function refuseToRemoveLastSuperAdmin() {
+  const db = await loadDb()
+  // ponytail: two demotions at the same instant could both pass; lock the rows if that matters.
+  const found = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.role, 'super_admin'))
+    .limit(2)
+  if (found.length < 2) forbidden('The last super admin cannot be removed')
 }
 
 // ---------------------------------------------------------------------------
@@ -92,69 +88,93 @@ async function setUserRole(
 }
 
 export interface UserListResponse {
-  data: UserType[]
+  data: Array<UserType & { _sort: Record<string, string> }>
+  /** Only with `withTotal`, and never above `COUNT_CAP + 1`. */
   totalCount: number
-  nextPage: number | null
 }
+
+export const userListSchema = tableQuerySchema.extend({
+  sort: z.enum(['name', 'roleKey', 'provider', 'createdAt']).default('createdAt'),
+  filters: z
+    .object({
+      roleKey: z.enum(['super_admin', 'admin', 'user']).optional(),
+      provider: z.enum(['local', 'clerk', 'better-auth']).optional(),
+    })
+    .default({}),
+  // Higher than a table page: `useUsers` loads the directory for lookups.
+  limit: z.number().int().min(0).max(1000).default(30),
+})
+
+export type UserListInput = z.input<typeof userListSchema>
 
 // ---------------------------------------------------------------------------
 // Get Users (paginated)
 // ---------------------------------------------------------------------------
 
+export type UserListQuery = z.output<typeof userListSchema>
+
+/** One page of the directory. Permission is the caller's business. */
+export async function listUsers(query: UserListQuery): Promise<UserListResponse> {
+  const db = await loadDb()
+  const { limit, after, search, filters, sort, direction, withTotal } = query
+
+  const keys = {
+    name: keyset(users.name, users.id),
+    roleKey: keyset(users.role, users.id),
+    provider: keyset(users.provider, users.id),
+    createdAt: keyset(users.createdAt, users.id, 'time'),
+  }
+
+  const conditions = []
+  if (search?.trim()) {
+    conditions.push(searchCondition([users.name, users.email], search.trim(), query.match))
+  }
+  if (filters.roleKey) conditions.push(eq(users.role, filters.roleKey))
+  if (filters.provider) conditions.push(eq(users.provider, filters.provider))
+
+  const [rows, totalCount] = await Promise.all([
+    limit
+      ? db
+          .select({
+            user: users,
+            _sort: {
+              name: keys.name.key,
+              roleKey: keys.roleKey.key,
+              provider: keys.provider.key,
+              createdAt: keys.createdAt.key,
+            },
+          })
+          .from(users)
+          .where(and(...conditions, keys[sort].after(after, direction)))
+          .orderBy(
+            ...keys[sort].orderBy(direction, query.match === 'exact' && Boolean(search?.trim())),
+          )
+          .limit(limit)
+      : [],
+    withTotal ? cappedCount(db, users, and(...conditions)) : 0,
+  ]).catch(rethrowTimeout)
+
+  const mapped = rows.map(({ user, _sort }) => ({
+    _sort,
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar,
+    authUserId: user.authUserId,
+    provider: toProvider(user.provider),
+    roleKey: normalizeRoleKey(user.role),
+    createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+  }))
+
+  return { data: mapped, totalCount }
+}
+
 export const getUsersFn = createServerFn({ method: 'GET' })
-  .validator(
-    z.object({
-      limit: z.number().default(10),
-      search: z.string().optional(),
-      pageParam: z.number().optional(),
-    }),
-  )
+  .validator(userListSchema)
   .handler(async ({ data, context }): Promise<UserListResponse> => {
     await requirePermission(context, 'users.read')
-    const db = await loadDb()
-    const { limit, search, pageParam = 1 } = data
-    const offset = (pageParam - 1) * limit
-
-    const conditions = []
-    if (search?.trim()) {
-      conditions.push(
-        or(ilike(users.name, `%${search.trim()}%`), ilike(users.email, `%${search.trim()}%`)),
-      )
-    }
-
-    const where = conditions.length > 0 ? conditions[0] : undefined
-
-    const [rows, [{ total }]] = await Promise.all([
-      db
-        .select({
-          user: users,
-          authRole: authUsers.role,
-        })
-        .from(users)
-        .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-        .where(where)
-        .orderBy(desc(users.createdAt))
-        .limit(limit)
-        .offset(offset),
-      db.select({ total: count() }).from(users).where(where),
-    ])
-
-    const totalCount = Number(total) || 0
-    const nextPage = offset + rows.length < totalCount ? pageParam + 1 : null
-
-    const mapped: UserType[] = rows.map(({ user, authRole }) => ({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      avatar: user.avatar,
-      authUserId: user.authUserId,
-      provider: toProvider(user.provider),
-      roleKey: resolveRoleKey(user.role, authRole),
-      createdAt: user.createdAt.toISOString(),
-      updatedAt: user.updatedAt.toISOString(),
-    }))
-
-    return { data: mapped, totalCount, nextPage }
+    return listUsers(data)
   })
 
 // ---------------------------------------------------------------------------
@@ -166,15 +186,7 @@ export const getUserByIdFn = createServerFn({ method: 'GET' })
   .handler(async ({ data: id, context }): Promise<UserType | null> => {
     await requirePermission(context, 'users.read')
     const db = await loadDb()
-    const [result] = await db
-      .select({
-        user: users,
-        authRole: authUsers.role,
-      })
-      .from(users)
-      .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-      .where(eq(users.id, id))
-      .limit(1)
+    const [result] = await db.select({ user: users }).from(users).where(eq(users.id, id)).limit(1)
     if (!result) return null
     return {
       id: result.user.id,
@@ -183,7 +195,7 @@ export const getUserByIdFn = createServerFn({ method: 'GET' })
       avatar: result.user.avatar,
       authUserId: result.user.authUserId,
       provider: toProvider(result.user.provider),
-      roleKey: resolveRoleKey(result.user.role, result.authRole),
+      roleKey: normalizeRoleKey(result.user.role),
       createdAt: result.user.createdAt.toISOString(),
       updatedAt: result.user.updatedAt.toISOString(),
     }
@@ -198,19 +210,29 @@ export const createUserFn = createServerFn({ method: 'POST' })
   .handler(async ({ data: input, context }): Promise<UserType> => {
     await requirePermission(context, 'users.create')
     const actorRole = await getActorRole()
-    if (!canManageUsers(actorRole)) forbidden('Only admins can create users')
-    if (input.roleKey && !canAssignRole(actorRole, 'user', input.roleKey)) {
-      forbidden('Insufficient privileges to assign this role')
+    if (input.roleKey && input.roleKey !== 'user') {
+      await requirePermission(context, 'users.assign_role')
+      if (!canAssignRole(actorRole, 'user', input.roleKey)) {
+        forbidden('Insufficient privileges to assign this role')
+      }
     }
 
     const db = await loadDb()
     const now = new Date()
     const role = input.roleKey ?? 'user'
 
+    const [existingProfile] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, input.email))
+      .limit(1)
+    if (existingProfile) throw new Error('An account with this email already exists')
+
     // Provision a Better Auth identity when a password is supplied so the
     // user can actually log in. Otherwise create a profile-only ("local") row.
     let authUserId: string | null = null
     let provider: UserProvider = 'local'
+    let hashed: string | null = null
 
     if (input.password) {
       // Ensure no Better Auth account already exists with this email.
@@ -225,42 +247,50 @@ export const createUserFn = createServerFn({ method: 'POST' })
 
       authUserId = crypto.randomUUID()
       provider = 'better-auth'
-      const hashed = await hashPassword(input.password)
-
-      await db.insert(authUsers).values({
-        id: authUserId,
-        name: input.name,
-        email: input.email,
-        emailVerified: true,
-        image: input.avatar ?? null,
-        role,
-        createdAt: now,
-        updatedAt: now,
-      })
-
-      await db.insert(authAccounts).values({
-        id: crypto.randomUUID(),
-        userId: authUserId,
-        accountId: input.email,
-        providerId: 'credential',
-        password: hashed,
-        createdAt: now,
-        updatedAt: now,
-      })
+      hashed = await hashPassword(input.password)
     }
 
-    const [u] = await db
-      .insert(users)
-      .values({
-        id: crypto.randomUUID(),
-        name: input.name,
-        email: input.email,
-        avatar: input.avatar ?? null,
-        role,
-        provider,
-        authUserId,
-      })
-      .returning()
+    // All or nothing: a login left behind without its profile could claim another one later.
+    const u = await db.transaction(async (tx) => {
+      if (authUserId && hashed) {
+        await tx.insert(authUsers).values({
+          id: authUserId,
+          name: input.name,
+          email: input.email,
+          emailVerified: true,
+          image: input.avatar ?? null,
+          role,
+          createdAt: now,
+          updatedAt: now,
+        })
+
+        await tx.insert(authAccounts).values({
+          id: crypto.randomUUID(),
+          userId: authUserId,
+          // Better Auth finds a password by the user id.
+          accountId: authUserId,
+          providerId: 'credential',
+          password: hashed,
+          createdAt: now,
+          updatedAt: now,
+        })
+      }
+
+      const [created] = await tx
+        .insert(users)
+        .values({
+          id: crypto.randomUUID(),
+          name: input.name,
+          email: input.email,
+          avatar: input.avatar ?? null,
+          role,
+          provider,
+          authUserId,
+        })
+        .returning()
+
+      return created
+    })
 
     return {
       id: u.id,
@@ -269,7 +299,7 @@ export const createUserFn = createServerFn({ method: 'POST' })
       avatar: u.avatar,
       authUserId: u.authUserId,
       provider: toProvider(u.provider),
-      roleKey: resolveRoleKey(u.role, null),
+      roleKey: normalizeRoleKey(u.role),
       createdAt: u.createdAt.toISOString(),
       updatedAt: u.updatedAt.toISOString(),
     }
@@ -284,23 +314,38 @@ export const updateUserFn = createServerFn({ method: 'POST' })
   .handler(async ({ data: { id, data: updates }, context }): Promise<UserType> => {
     await requirePermission(context, 'users.update')
     const actorRole = await getActorRole()
-    if (!canManageUsers(actorRole)) forbidden('Only admins can update users')
 
     const db = await loadDb()
 
-    // If a role change is requested, validate it against the target's current role
-    if (updates.roleKey !== undefined) {
-      const [targetRow] = await db
-        .select({ user: users, authRole: authUsers.role })
-        .from(users)
-        .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
-        .where(eq(users.id, id))
-        .limit(1)
-      if (!targetRow) forbidden('Target user not found')
-      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole)
+    // Every change is checked against the target: a password or email is enough to take it over.
+    const [targetRow] = await db
+      .select({ role: users.role, email: users.email, authUserId: users.authUserId })
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1)
+    if (!targetRow) forbidden('Target user not found')
+    const targetRole = normalizeRoleKey(targetRow.role)
+    if (!canEditUser(actorRole, targetRole)) {
+      forbidden('Insufficient privileges to change this user')
+    }
+    if (updates.roleKey !== undefined && updates.roleKey !== targetRole) {
+      await requirePermission(context, 'users.assign_role')
       if (!canAssignRole(actorRole, targetRole, updates.roleKey)) {
         forbidden('Insufficient privileges to change this role')
       }
+    }
+
+    // A password or an address is enough to take an account over.
+    const emailChanges = updates.email !== undefined && updates.email !== targetRow.email
+    const isSelf = targetRow.authUserId === (await requireAuthUser()).userId
+    if (updates.password || emailChanges) {
+      await requirePermission(context, 'users.set_credentials')
+      if (!isSelf && !canSetCredentials(actorRole, targetRole)) {
+        forbidden('Insufficient privileges to change how this user signs in')
+      }
+    }
+    if (targetRole === 'super_admin' && updates.roleKey && updates.roleKey !== 'super_admin') {
+      await refuseToRemoveLastSuperAdmin()
     }
 
     const patch: Record<string, unknown> = {}
@@ -324,26 +369,21 @@ export const updateUserFn = createServerFn({ method: 'POST' })
         await db.update(authUsers).set(authPatch).where(eq(authUsers.id, u.authUserId))
       }
 
-      // Rotate the credential account id when email changes (Better Auth uses
-      // `account_id = email` for the 'credential' provider).
-      if (updates.email !== undefined) {
-        await db
-          .update(authAccounts)
-          .set({ accountId: updates.email, updatedAt: new Date() })
-          .where(
-            and(eq(authAccounts.userId, u.authUserId), eq(authAccounts.providerId, 'credential')),
-          )
-      }
-
       // Update password if requested.
       if (updates.password) {
         const hashed = await hashPassword(updates.password)
         await db
           .update(authAccounts)
-          .set({ password: hashed, updatedAt: new Date() })
+          // Also repairs accounts that were stored under the address.
+          .set({ accountId: u.authUserId, password: hashed, updatedAt: new Date() })
           .where(
             and(eq(authAccounts.userId, u.authUserId), eq(authAccounts.providerId, 'credential')),
           )
+      }
+
+      // Whoever was signed in with the old password or address has to sign in again.
+      if (!isSelf && (updates.password || emailChanges)) {
+        await db.delete(authSessions).where(eq(authSessions.userId, u.authUserId))
       }
     } else if (updates.password) {
       // Editing a local/Clerk user but a password was supplied — surface clearly.
@@ -357,7 +397,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
       avatar: u.avatar,
       authUserId: u.authUserId,
       provider: toProvider(u.provider),
-      roleKey: resolveRoleKey(u.role, null),
+      roleKey: normalizeRoleKey(u.role),
       createdAt: u.createdAt.toISOString(),
       updatedAt: u.updatedAt.toISOString(),
     }
@@ -372,24 +412,34 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
   .handler(async ({ data: id, context }): Promise<{ success: true }> => {
     await requirePermission(context, 'users.delete')
     const actorRole = await getActorRole()
-    if (!canManageUsers(actorRole)) forbidden('Only admins can delete users')
 
     const db = await loadDb()
 
     const [targetRow] = await db
-      .select({ user: users, authRole: authUsers.role })
+      .select({ role: users.role, email: users.email, authUserId: users.authUserId })
       .from(users)
-      .leftJoin(authUsers, eq(users.authUserId, authUsers.id))
       .where(eq(users.id, id))
       .limit(1)
     if (targetRow) {
-      const targetRole = resolveRoleKey(targetRow.user.role, targetRow.authRole)
+      const targetRole = normalizeRoleKey(targetRow.role)
       if (!canDeleteUser(actorRole, targetRole)) {
         forbidden('Insufficient privileges to delete this user')
       }
+      if (targetRole === 'super_admin') await refuseToRemoveLastSuperAdmin()
     }
 
-    await db.delete(users).where(eq(users.id, id))
+    await db.transaction(async (tx) => {
+      if (targetRow) {
+        // Sessions and passwords go with the login (cascade), so access ends here.
+        const byEmail = eq(authUsers.email, targetRow.email)
+        await tx
+          .delete(authUsers)
+          .where(
+            targetRow.authUserId ? or(eq(authUsers.id, targetRow.authUserId), byEmail) : byEmail,
+          )
+      }
+      await tx.delete(users).where(eq(users.id, id))
+    })
     return { success: true }
   })
 
@@ -397,82 +447,101 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
 // Sync Authenticated User (find-or-create on login)
 // ---------------------------------------------------------------------------
 
-export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ name: z.string(), avatar: z.string().nullable().optional() }))
-  .handler(async ({ data: profile }): Promise<UserType> => {
-    const data = { ...profile, ...(await getSessionIdentity()) }
-    const db = await loadDb()
+async function findOrCreateProfile(data: {
+  name: string
+  avatar?: string | null
+  email: string
+  emailVerified: boolean
+  provider: UserProvider
+  providerUserId: string
+}): Promise<UserType> {
+  const db = await loadDb()
 
-    // Try to find existing user by authUserId
-    const [byAuth] = await db
-      .select()
-      .from(users)
-      .where(eq(users.authUserId, data.providerUserId))
-      .limit(1)
+  // Try to find existing user by authUserId
+  const [byAuth] = await db
+    .select()
+    .from(users)
+    .where(eq(users.authUserId, data.providerUserId))
+    .limit(1)
 
-    if (byAuth) {
-      // Ensure provider is in sync (e.g. existing seed row)
-      if (byAuth.provider !== data.provider) {
-        await db.update(users).set({ provider: data.provider }).where(eq(users.id, byAuth.id))
+  if (byAuth) {
+    // Ensure provider is in sync (e.g. existing seed row)
+    if (byAuth.provider !== data.provider) {
+      await db.update(users).set({ provider: data.provider }).where(eq(users.id, byAuth.id))
+    }
+    return {
+      id: byAuth.id,
+      name: byAuth.name,
+      email: byAuth.email,
+      avatar: byAuth.avatar,
+      authUserId: byAuth.authUserId,
+      provider: toProvider(byAuth.provider),
+      roleKey: normalizeRoleKey(byAuth.role),
+      createdAt: byAuth.createdAt.toISOString(),
+      updatedAt: byAuth.updatedAt.toISOString(),
+    }
+  }
+
+  if (data.email) {
+    const [byEmail] = await db.select().from(users).where(eq(users.email, data.email)).limit(1)
+
+    if (byEmail) {
+      // Without proof that the address is yours, only a plain profile nobody has signed in
+      // to can be taken: it holds nothing a new sign-up would not get anyway.
+      const unused = byEmail.authUserId === null && normalizeRoleKey(byEmail.role) === 'user'
+      if (!data.emailVerified && !unused) {
+        forbidden('Confirm your email address to use this account')
       }
+
+      // Link this auth identity (provider + providerUserId) to the existing profile.
+      await db
+        .update(users)
+        .set({ authUserId: data.providerUserId, provider: data.provider })
+        .where(eq(users.id, byEmail.id))
       return {
-        id: byAuth.id,
-        name: byAuth.name,
-        email: byAuth.email,
-        avatar: byAuth.avatar,
-        authUserId: byAuth.authUserId,
-        provider: toProvider(byAuth.provider),
-        roleKey: resolveRoleKey(byAuth.role, null),
-        createdAt: byAuth.createdAt.toISOString(),
-        updatedAt: byAuth.updatedAt.toISOString(),
-      }
-    }
-
-    if (data.email) {
-      const [byEmail] = await db.select().from(users).where(eq(users.email, data.email)).limit(1)
-
-      if (byEmail) {
-        // Link this auth identity (provider + providerUserId) to the existing profile.
-        await db
-          .update(users)
-          .set({ authUserId: data.providerUserId, provider: data.provider })
-          .where(eq(users.id, byEmail.id))
-        return {
-          id: byEmail.id,
-          name: byEmail.name,
-          email: byEmail.email,
-          avatar: byEmail.avatar,
-          authUserId: data.providerUserId,
-          provider: data.provider,
-          roleKey: resolveRoleKey(byEmail.role, null),
-          createdAt: byEmail.createdAt.toISOString(),
-          updatedAt: byEmail.updatedAt.toISOString(),
-        }
-      }
-    }
-
-    // Create new user profile
-    const [u] = await db
-      .insert(users)
-      .values({
-        id: crypto.randomUUID(),
-        name: data.name,
-        email: data.email,
-        avatar: data.avatar ?? null,
+        id: byEmail.id,
+        name: byEmail.name,
+        email: byEmail.email,
+        avatar: byEmail.avatar,
         authUserId: data.providerUserId,
         provider: data.provider,
-      })
-      .returning()
-
-    return {
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      avatar: u.avatar,
-      authUserId: u.authUserId,
-      provider: toProvider(u.provider),
-      roleKey: resolveRoleKey(u.role, null),
-      createdAt: u.createdAt.toISOString(),
-      updatedAt: u.updatedAt.toISOString(),
+        roleKey: normalizeRoleKey(byEmail.role),
+        createdAt: byEmail.createdAt.toISOString(),
+        updatedAt: byEmail.updatedAt.toISOString(),
+      }
     }
+  }
+
+  // Create new user profile
+  const [u] = await db
+    .insert(users)
+    .values({
+      id: crypto.randomUUID(),
+      name: data.name,
+      email: data.email,
+      avatar: data.avatar ?? null,
+      authUserId: data.providerUserId,
+      provider: data.provider,
+    })
+    .returning()
+
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    avatar: u.avatar,
+    authUserId: u.authUserId,
+    provider: toProvider(u.provider),
+    roleKey: normalizeRoleKey(u.role),
+    createdAt: u.createdAt.toISOString(),
+    updatedAt: u.updatedAt.toISOString(),
+  }
+}
+
+/** The signed-in profile, with what its role may do. */
+export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
+  .validator(z.object({ name: z.string(), avatar: z.string().nullable().optional() }))
+  .handler(async ({ data }): Promise<UserType> => {
+    const user = await findOrCreateProfile({ ...data, ...(await getSessionIdentity()) })
+    return { ...user, permissions: await listPermissions(user.roleKey ?? 'user') }
   })

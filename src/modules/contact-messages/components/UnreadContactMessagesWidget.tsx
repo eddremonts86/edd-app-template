@@ -10,10 +10,11 @@ import {
   Skeleton,
 } from '@/components/ui'
 import { WidgetRefreshButton, WidgetRefreshingIndicator } from '@/modules/core/widget'
+import { formatCount } from '@/shared/lib/table/query'
 import { useInboxNotifications } from '../api/contact-messages.queries'
 
 export function UnreadContactMessagesWidget() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data, isLoading, isFetching, refetch } = useInboxNotifications(6)
 
   const unreadCount = data?.unreadCount ?? 0
@@ -66,9 +67,13 @@ export function UnreadContactMessagesWidget() {
               <IconMail className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-3xl font-bold leading-none">{unreadCount}</p>
+              <p className="text-3xl font-bold leading-none">
+                {formatCount(unreadCount, i18n.language)}
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t('contactMessages.unreadBadge', { count: unreadCount })}
+                {t('contactMessages.unreadBadge', {
+                  count: formatCount(unreadCount, i18n.language),
+                })}
               </p>
             </div>
           </div>

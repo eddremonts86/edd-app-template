@@ -131,7 +131,6 @@ Create forms using TanStack Form with Zod validation.
 Required imports:
 
 - import { useForm } from '@tanstack/react-form'
-- import { zodValidator } from '@tanstack/zod-form-adapter'
 - import { z } from 'zod'
 - import { cn } from '@/shared/lib/utils'
 - import { useTranslation } from 'react-i18next'
@@ -139,7 +138,7 @@ Required imports:
 Pattern:
 
 1. Define Zod schema for validation
-2. Create form with useForm + zodValidator
+2. Create form with useForm and pass the schema to validators (no adapter)
 3. Use form.Field for each input
 4. Handle submit with mutation
 5. Show validation errors with i18n

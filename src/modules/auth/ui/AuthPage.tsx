@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   Sparkles,
   UserPlus,
-  MailCheck,
 } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +25,9 @@ import {
   AUTH_SIGN_UP_MIN_PASSWORD_LENGTH,
   type SignUpValidationErrorCode,
 } from '@/shared/lib/auth/sign-up-validation'
+import { ForgotPasswordView } from './components/ForgotPasswordView'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 type AuthTab = 'sign-in' | 'sign-up' | 'forgot-password'
 
@@ -36,7 +38,11 @@ function readSearchParams(searchStr: string) {
 
 function getRequestedAuthTab(searchStr: string): AuthTab {
   const requestedTab = readSearchParams(searchStr).get('tab')
-  if (requestedTab === 'sign-in' || requestedTab === 'sign-up') {
+  if (
+    requestedTab === 'sign-in' ||
+    requestedTab === 'sign-up' ||
+    (requestedTab === 'forgot-password' && isBetterAuthEnabled())
+  ) {
     return requestedTab
   }
   return 'sign-in'
@@ -84,10 +90,6 @@ export function AuthPage(): React.JSX.Element {
   // Set active tab in component state initialized from search parameters
   const [activeTab, setActiveTab] = React.useState<AuthTab>(() => getRequestedAuthTab(searchStr))
 
-  // Track recovery email submissions
-  const [resetEmail, setResetEmail] = React.useState('')
-  const [resetSubmitted, setResetSubmitted] = React.useState(false)
-
   const requestedFormError = getRequestedAuthError(searchStr, t)
   const [signInValues, setSignInValues] = React.useState({
     email: '',
@@ -123,13 +125,6 @@ export function AuthPage(): React.JSX.Element {
     backgroundSize: '32px 32px',
   }
 
-  const handleResetSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (resetEmail.trim()) {
-      setResetSubmitted(true)
-    }
-  }
-
   return (
     <LazyMotion features={domAnimation}>
       <main className="relative min-h-screen overflow-hidden bg-background text-foreground flex flex-col justify-between">
@@ -142,25 +137,28 @@ export function AuthPage(): React.JSX.Element {
         <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-center px-4 py-8 md:py-12 flex-grow">
           {/* Header Action Menu */}
           <div className="mb-6 flex items-center justify-between gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="border border-border/40 hover:bg-secondary/40"
+            <Link
+              to="/"
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'sm' }),
+                'border border-border/40 hover:bg-secondary/40',
+              )}
             >
-              <Link to="/">
-                <ArrowLeft className="h-4 w-4" />
-                {t('auth.backHome', 'Back to home')}
-              </Link>
-            </Button>
+              <ArrowLeft className="h-4 w-4" />
+              {t('auth.backHome', 'Back to home')}
+            </Link>
 
             {auth.isAuthenticated && (
-              <Button size="sm" asChild className="hover:-translate-y-0.5 transition-all">
-                <Link to="/dashboard">
-                  <LayoutDashboard className="h-4 w-4" />
-                  {t('auth.goDashboard', 'Go to dashboard')}
-                </Link>
-              </Button>
+              <Link
+                to="/dashboard"
+                className={cn(
+                  buttonVariants({ size: 'sm' }),
+                  'hover:-translate-y-0.5 transition-all',
+                )}
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                {t('auth.goDashboard', 'Go to dashboard')}
+              </Link>
             )}
           </div>
 
@@ -251,52 +249,48 @@ export function AuthPage(): React.JSX.Element {
                       aria-label={t('auth.tablist.label', 'Access modes selector')}
                       className="grid w-full grid-cols-2 rounded-2xl border border-border/40 bg-muted/40 p-1"
                     >
-                      <Button
-                        asChild
-                        variant="ghost"
+                      <a
+                        href="/auth"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          setActiveTab('sign-in')
+                        }}
                         role="tab"
                         data-testid="auth-tab-sign-in"
                         aria-selected={activeTab === 'sign-in'}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
-                          activeTab === 'sign-in'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
+                        className={cn(
+                          buttonVariants({ variant: 'ghost' }),
+                          `inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
+                            activeTab === 'sign-in'
+                              ? 'bg-background text-foreground shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`,
+                        )}
                       >
-                        <a
-                          href="/auth"
-                          onClick={(e) => {
-                            e.preventDefault()
-                            setActiveTab('sign-in')
-                          }}
-                        >
-                          <LogIn className="h-3.5 w-3.5" />
-                          {t('auth.actions.signIn', 'Sign in')}
-                        </a>
-                      </Button>
-                      <Button
-                        asChild
-                        variant="ghost"
+                        <LogIn className="h-3.5 w-3.5" />
+                        {t('auth.actions.signIn', 'Sign in')}
+                      </a>
+                      <a
+                        href="/auth?tab=sign-up"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          setActiveTab('sign-up')
+                        }}
                         role="tab"
                         data-testid="auth-tab-sign-up"
                         aria-selected={activeTab === 'sign-up'}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
-                          activeTab === 'sign-up'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
+                        className={cn(
+                          buttonVariants({ variant: 'ghost' }),
+                          `inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
+                            activeTab === 'sign-up'
+                              ? 'bg-background text-foreground shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`,
+                        )}
                       >
-                        <a
-                          href="/auth?tab=sign-up"
-                          onClick={(e) => {
-                            e.preventDefault()
-                            setActiveTab('sign-up')
-                          }}
-                        >
-                          <UserPlus className="h-3.5 w-3.5" />
-                          {t('auth.actions.signUp', 'Create account')}
-                        </a>
-                      </Button>
+                        <UserPlus className="h-3.5 w-3.5" />
+                        {t('auth.actions.signUp', 'Create account')}
+                      </a>
                     </div>
                   )}
                   {/* Header labels */}
@@ -308,10 +302,7 @@ export function AuthPage(): React.JSX.Element {
                     </h3>
                     <p className="text-xs text-muted-foreground mt-1">
                       {activeTab === 'forgot-password'
-                        ? t(
-                            'auth.descriptions.resetPassword',
-                            "Enter your email address and we'll send you a recovery link.",
-                          )
+                        ? t('auth.descriptions.resetPassword', 'Recover access to your account.')
                         : t(
                             'auth.descriptions.signIn',
                             'Sign in with the account you use every day.',
@@ -328,7 +319,7 @@ export function AuthPage(): React.JSX.Element {
                     </div>
                   )}
                   {!localAuthEnabled && (
-                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-xs text-muted-foreground">
+                    <div className="rounded-xl border border-warning/25 bg-warning/5 p-4 text-xs text-muted-foreground">
                       <p className="font-semibold text-foreground">
                         {t('auth.localAuthDisabled.title', 'Local Auth Disabled')}
                       </p>
@@ -370,10 +361,7 @@ export function AuthPage(): React.JSX.Element {
                           </Label>
                           <button
                             type="button"
-                            onClick={() => {
-                              setResetSubmitted(false)
-                              setActiveTab('forgot-password')
-                            }}
+                            onClick={() => setActiveTab('forgot-password')}
                             className="text-xs font-semibold text-primary hover:underline bg-transparent border-0 cursor-pointer"
                           >
                             {t('auth.actions.forgotPassword', 'Forgot password?')}
@@ -490,74 +478,9 @@ export function AuthPage(): React.JSX.Element {
                       </Button>
                     </form>
                   )}
-                  {/* Forgot Password Recovery View */}{' '}
+                  {/* Forgot Password Recovery View */}
                   {localAuthEnabled && activeTab === 'forgot-password' && (
-                    <div className="space-y-4">
-                      {resetSubmitted ? (
-                        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center space-y-4 my-2">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary mx-auto">
-                            <MailCheck className="h-6 w-6" />
-                          </div>
-                          <div className="space-y-1">
-                            <p className="font-bold text-sm text-foreground">
-                              {t('auth.forgotPassword.checkEmail', 'Check your email')}
-                            </p>
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                              We have sent a password reset link to{' '}
-                              <strong className="text-foreground">{resetEmail}</strong>.
-                            </p>
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={() => {
-                              setResetSubmitted(false)
-                              setResetEmail('')
-                              setActiveTab('sign-in')
-                            }}
-                            className="h-9 rounded-xl w-full text-xs font-semibold"
-                          >
-                            {t('auth.actions.backToSignIn', 'Back to Sign in')}
-                          </Button>
-                        </div>
-                      ) : (
-                        <form className="space-y-4" onSubmit={handleResetSubmit}>
-                          <div className="space-y-1.5">
-                            <Label htmlFor="reset-email">
-                              {t('auth.labels.email', 'Email address')}
-                            </Label>
-                            <Input
-                              id="reset-email"
-                              type="email"
-                              placeholder={t('auth.placeholders.email', 'you@company.com')}
-                              className="h-11 rounded-xl"
-                              required
-                              value={resetEmail}
-                              onChange={(e) => setResetEmail(e.target.value)}
-                            />
-                          </div>
-
-                          <Button
-                            type="submit"
-                            className="h-11 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/95 transition-all flex items-center justify-center gap-2 mt-2 font-semibold"
-                          >
-                            {t('auth.actions.sendResetLink', 'Send reset link')}
-                          </Button>
-
-                          <div className="text-center pt-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setResetEmail('')
-                                setActiveTab('sign-in')
-                              }}
-                              className="text-xs font-semibold text-muted-foreground hover:text-foreground bg-transparent border-0 cursor-pointer"
-                            >
-                              {t('auth.actions.backToSignIn', 'Back to Sign in')}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </div>
+                    <ForgotPasswordView onBack={() => setActiveTab('sign-in')} />
                   )}
                 </div>
 

@@ -3,10 +3,11 @@
 import { ListTodo } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { createUserFn, deleteUserFn, updateUserFn, type UserInput } from '@/modules/users'
 import { useCurrentUser } from '@/modules/users'
+import { useTQuery } from '@/shared/lib/query'
 import { toast } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
+import { previewChatActionFn, runChatActionFn } from '../api/chat-actions.fn'
 import { ActionCardContent } from './action-card/ActionCardContent'
 import { ActionCardFooter } from './action-card/ActionCardFooter'
 import { ActionCardHeader } from './action-card/ActionCardHeader'
@@ -18,8 +19,6 @@ import {
   getActionVerb,
   getEntityKey,
   hashAction,
-  humanizeField,
-  humanizeValue,
   parseActionPayload,
 } from './ActionConfirmationCard.utils'
 import { useActionStates } from './useActionStates'
@@ -30,16 +29,20 @@ import { useActionStates } from './useActionStates'
 
 interface ActionConfirmationCardProps {
   actionJson: string
+  /** The conversation asked about contact messages, which strangers write. */
+  askedAboutMessages?: boolean
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardProps) {
-  const { i18n } = useTranslation()
-  const { syncedUserId } = useCurrentUser()
-  void syncedUserId
+export function ActionConfirmationCard({
+  actionJson,
+  askedAboutMessages,
+}: ActionConfirmationCardProps) {
+  const { t } = useTranslation()
+  const { can } = useCurrentUser()
   const { states: actionStates, saveState: saveActionState } = useActionStates()
 
   const actionKey = React.useMemo(() => hashAction(actionJson), [actionJson])
@@ -51,16 +54,35 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
   const [resultMessage, setResultMessage] = React.useState(persisted?.message ?? '')
 
   const payload = React.useMemo(() => parseActionPayload(actionJson), [actionJson])
+  // Text from strangers was in the conversation, so it offers nothing to click.
+  const steerable =
+    askedAboutMessages && can('contact_messages.read') && can('chat:contact_messages.read')
+  const preview = useTQuery(
+    ['chat-action', actionKey],
+    () => previewChatActionFn({ data: payload as never }),
+    { enabled: Boolean(payload) && !steerable && !persisted },
+  )
 
   if (!payload) return null
+
+  if (!persisted && (steerable || preview.error || preview.data?.allowed === false)) {
+    return (
+      <p className="text-muted-foreground my-3 rounded-xl border p-3 text-xs">
+        {t(steerable ? 'ai.actionCard.afterMessages' : 'ai.actionCard.notAllowed')}
+      </p>
+    )
+  }
+  // Nothing to confirm until the server has said what would change.
+  if (!persisted && !preview.data) return null
 
   const verb = getActionVerb(payload.type)
   const entity = getEntityKey(payload.type)
   const entityConfig = ENTITY_CONFIGS[entity]
   if (!entityConfig) return null
 
-  const isSpanish = i18n.language?.startsWith('es')
-  const label = isSpanish ? entityConfig.labels[verb].es : entityConfig.labels[verb].en
+  const label = t(`ai.actionCard.titles.${verb}`)
+  const target = preview.data?.allowed ? preview.data.target : null
+  const account = target ? `${target.name} (${target.email})` : ''
 
   // Use verb-specific colors for update/delete
   const visualConfig =
@@ -70,6 +92,7 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
         ? UPDATE_VISUAL
         : {
             color: entityConfig.color,
+            hover: entityConfig.hover,
             bgColor: entityConfig.bgColor,
             borderColor: entityConfig.borderColor,
           }
@@ -82,124 +105,68 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
       const actionResult = await performAction()
       if (actionResult.success) {
         setStatus('success')
-        setResultMessage(
-          actionResult.message || (isSpanish ? 'Acción completada' : 'Action completed'),
-        )
+        setResultMessage(actionResult.message || t('ai.actionCard.completed'))
         saveActionState(actionKey, {
           status: 'success',
-          message: actionResult.message || (isSpanish ? 'Acción completada' : 'Action completed'),
+          message: actionResult.message || t('ai.actionCard.completed'),
         })
-        toast.success(isSpanish ? 'Éxito' : 'Success', {
-          description:
-            actionResult.message || (isSpanish ? 'Acción completada' : 'Action completed'),
+        toast.success(t('ai.actionCard.success'), {
+          description: actionResult.message || t('ai.actionCard.completed'),
         })
       } else {
         setStatus('error')
-        setResultMessage(
-          actionResult.message || (isSpanish ? 'Error al ejecutar' : 'Error executing action'),
-        )
+        setResultMessage(actionResult.message || t('ai.actionCard.failed'))
         saveActionState(actionKey, {
           status: 'error',
-          message:
-            actionResult.message || (isSpanish ? 'Error al ejecutar' : 'Error executing action'),
+          message: actionResult.message || t('ai.actionCard.failed'),
         })
-        toast.error('Error', {
-          description:
-            actionResult.message || (isSpanish ? 'Error al ejecutar' : 'Error executing action'),
+        toast.error(t('ai.actionCard.error'), {
+          description: actionResult.message || t('ai.actionCard.failed'),
         })
       }
     } catch {
       setStatus('error')
-      setResultMessage(isSpanish ? 'Error inesperado' : 'Unexpected error')
+      setResultMessage(t('ai.actionCard.unexpected'))
       saveActionState(actionKey, {
         status: 'error',
-        message: isSpanish ? 'Error inesperado' : 'Unexpected error',
+        message: t('ai.actionCard.unexpected'),
       })
-      toast.error('Error', {
-        description: isSpanish ? 'Error inesperado' : 'Unexpected error',
+      toast.error(t('ai.actionCard.error'), {
+        description: t('ai.actionCard.unexpected'),
       })
     }
   }
 
   const performAction = async (): Promise<{ success: boolean; message?: string }> => {
-    // CREATE
-    if (verb === 'create' && 'data' in payload) {
-      const { data } = payload as { data: unknown }
-      switch (entity) {
-        case 'user': {
-          const userData = data as UserInput
-          const newUser = await createUserFn({ data: userData })
-          return { success: true, message: `User created: ${newUser.name}` }
-        }
-      }
-    }
-
-    // UPDATE
-    if (verb === 'update' && 'id' in payload && 'data' in payload) {
-      const { id, data } = payload as { id: string; data: unknown }
-      switch (entity) {
-        case 'user': {
-          await updateUserFn({ data: { id, data: data as Partial<UserInput> } })
-          return { success: true, message: `User updated (ID: ${id})` }
-        }
-      }
-    }
-
-    // DELETE
-    if (verb === 'delete' && 'id' in payload) {
-      const { id } = payload as { id: string }
-      switch (entity) {
-        case 'user': {
-          await deleteUserFn({ data: id })
-          return { success: true, message: `User deleted (ID: ${id})` }
-        }
-      }
-    }
-
-    return { success: false, message: 'Unknown action type' }
+    const { name } = await runChatActionFn({ data: payload as never })
+    const done = {
+      create: 'ai.actionCard.userCreated',
+      update: 'ai.actionCard.userUpdated',
+      delete: 'ai.actionCard.userDeleted',
+    }[verb]
+    return { success: true, message: t(done, { name: name ?? account }) }
   }
 
-  // Build data entries for preview (human-readable)
-  const lang = i18n.language || 'en'
+  // The account as stored, then only what the server kept of the proposal.
   const dataEntries: [string, string][] = []
-  if ('data' in payload) {
-    const data = (payload as { data: Record<string, unknown> }).data
-    for (const [key, value] of Object.entries(data)) {
-      if (key === 'avatar' || key === 'createdAt' || key === 'assignedTo' || key === 'createdBy')
-        continue
-      dataEntries.push([humanizeField(key, lang), humanizeValue(key, value, lang)])
+  if (account) dataEntries.push([t('ai.actionCard.fields.account'), account])
+  const parsed = preview.data?.allowed ? preview.data.action : null
+  if (parsed && 'data' in parsed) {
+    for (const [key, value] of Object.entries(parsed.data)) {
+      dataEntries.push([t(`ai.actionCard.fields.${key}`, key), String(value)])
     }
   }
 
-  // Confirm button text
-  const confirmText =
-    verb === 'delete'
-      ? isSpanish
-        ? 'Eliminar'
-        : 'Delete'
-      : verb === 'update'
-        ? isSpanish
-          ? 'Actualizar'
-          : 'Update'
-        : isSpanish
-          ? 'Confirmar'
-          : 'Confirm'
-
-  // Warning text for delete
-  const warningText =
-    verb === 'delete'
-      ? isSpanish
-        ? '⚠️ Esta acción no se puede deshacer'
-        : '⚠️ This action cannot be undone'
-      : null
+  const confirmText = t(`ai.actionCard.confirm.${verb}`)
+  const warningText = verb === 'delete' ? t('ai.actionCard.irreversible') : null
 
   return (
     <div
       className={cn(
         'my-3 rounded-xl border-2 overflow-hidden transition-all duration-300',
         visualConfig.borderColor,
-        status === 'success' && 'border-green-300 dark:border-green-700',
-        status === 'error' && 'border-red-300 dark:border-red-700',
+        status === 'success' && 'border-success/30',
+        status === 'error' && 'border-destructive/30',
       )}
     >
       {/* Header */}
@@ -224,11 +191,14 @@ export function ActionConfirmationCard({ actionJson }: ActionConfirmationCardPro
         verb={verb}
         visualConfig={visualConfig}
         onConfirm={handleConfirm}
-        onCancel={() => setStatus('denied')}
+        onCancel={() => {
+          setStatus('denied')
+          setResultMessage(t('ai.actionCard.cancelled'))
+        }}
         resultMessage={resultMessage}
         confirmText={confirmText}
-        cancelText={isSpanish ? 'Cancelar' : 'Cancel'}
-        isSpanish={isSpanish}
+        cancelText={t('ai.actionCard.cancel')}
+        processingText={t('ai.actionCard.processing')}
       />
     </div>
   )

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { AiChatSurface, createChatConfig } from '../chat'
+import { AiChatSurface, createChatConfig, welcomeTexts } from '../chat'
 
 /**
  * The help surface is `@edd_remonts/ai-schadcn-chat`. It replaced ~1.3k lines
@@ -16,6 +16,7 @@ export function HelpChatPage() {
       createChatConfig({
         persistKey: 'edd-app:help-chat',
         ui: {
+          ...welcomeTexts(t),
           title: t('ai.chat.title'),
           subtitle: t('ai.chat.supportAssistant'),
           placeholder: t('ai.chat.placeholder'),

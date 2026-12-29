@@ -32,7 +32,7 @@ export const log = createIsomorphicFn()
 
     if (process.env.NODE_ENV === 'production') {
       // Structured JSON for log aggregators.
-      // eslint-disable-next-line no-console
+      // oxlint-disable-next-line no-console
       console.log(
         JSON.stringify({
           ts: nowIso(),
@@ -48,13 +48,13 @@ export const log = createIsomorphicFn()
 
     // Dev: pretty.
     const method = level === 'debug' ? 'log' : level
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console[method](`[${nowIso()}] [SERVER:${level.toUpperCase()}] ${message}`, data ?? '')
   })
   .client((level: LogLevel, message: string, data?: unknown) => {
     if (!shouldEmit(level)) return
     const method = level === 'debug' ? 'log' : level
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console[method](`[CLIENT:${level.toUpperCase()}] ${message}`, data ?? '')
   })
 

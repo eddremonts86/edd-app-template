@@ -1,9 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { Home, AlertCircle } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { useTranslation } from 'react-i18next'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 export function NotFoundPage() {
+  const { t } = useTranslation()
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center  p-4 text-center">
       <motion.div
@@ -44,7 +48,7 @@ export function NotFoundPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
           >
-            Page not found
+            {t('notFound.title')}
           </motion.h2>
           <motion.p
             className="mx-auto max-w-[500px] text-muted-foreground"
@@ -52,8 +56,7 @@ export function NotFoundPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
           >
-            Sorry, we couldn't find the page you're looking for. It might have been removed,
-            renamed, or doesn't exist.
+            {t('notFound.description')}
           </motion.p>
         </div>
 
@@ -62,12 +65,10 @@ export function NotFoundPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
         >
-          <Button asChild size="lg" className="group">
-            <Link to="/">
-              <Home className="mr-2 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              Back to Home
-            </Link>
-          </Button>
+          <Link to="/" className={cn(buttonVariants({ size: 'lg' }), 'group')}>
+            <Home className="mr-2 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            {t('notFound.backHome')}
+          </Link>
         </motion.div>
       </motion.div>
     </div>

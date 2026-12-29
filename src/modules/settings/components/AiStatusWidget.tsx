@@ -14,12 +14,10 @@ import { useAiProviderStatuses } from '@/modules/settings'
 import { cn } from '@/shared/lib/utils'
 
 function StatusIcon({ status }: { status: AiProviderStatus['status'] }) {
-  if (status === 'available')
-    return <IconCircleCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-  if (status === 'auth_required')
-    return <IconKey className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+  if (status === 'available') return <IconCircleCheck className="h-4 w-4 text-success" />
+  if (status === 'auth_required') return <IconKey className="h-4 w-4 text-warning" />
   if (status === 'unreachable' || status === 'error')
-    return <IconCircleX className="h-4 w-4 text-red-700 dark:text-red-400" />
+    return <IconCircleX className="h-4 w-4 text-destructive" />
   return <IconLoader2 className="h-4 w-4 animate-spin text-muted-foreground" />
 }
 
@@ -64,9 +62,7 @@ export function AiStatusWidget() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <div className="text-right">
-            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-              {available}
-            </div>
+            <div className="text-2xl font-bold text-success">{available}</div>
             <div className="text-xs text-muted-foreground">
               {t('dashboard.widgets.aiOnline', 'online')}
             </div>
@@ -93,7 +89,7 @@ export function AiStatusWidget() {
                 className={cn(
                   'flex items-center justify-between gap-2 rounded-md border px-3 py-2',
                   provider.status === 'available'
-                    ? 'border-green-200 bg-green-50/50 dark:bg-green-950/20 dark:border-green-900'
+                    ? 'border-success/30 bg-success/10'
                     : 'border-border bg-muted/20',
                 )}
               >

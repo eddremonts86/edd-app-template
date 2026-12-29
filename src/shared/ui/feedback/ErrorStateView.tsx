@@ -3,6 +3,8 @@ import { AlertCircle, ChevronDown, Home, RefreshCcw, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/shared/lib/utils'
 
 export interface ErrorStateViewProps {
   /** The error title to display */
@@ -47,13 +49,13 @@ export function ErrorStateView({
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center text-foreground">
       <div className="w-full max-w-2xl space-y-8">
         {/* Icon section */}
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-destructive/10">
           <div className="relative z-10">
             {icon ||
               (isAuthenticated ? (
-                <AlertCircle className="h-12 w-12 text-red-600 dark:text-red-400" />
+                <AlertCircle className="h-12 w-12 text-destructive" />
               ) : (
-                <Lock className="h-12 w-12 text-red-600 dark:text-red-400" />
+                <Lock className="h-12 w-12 text-destructive" />
               ))}
           </div>
           <motion.div
@@ -64,7 +66,7 @@ export function ErrorStateView({
               repeat: Infinity,
               repeatType: 'reverse',
             }}
-            className="absolute inset-0 rounded-full bg-red-500/10"
+            className="absolute inset-0 rounded-full bg-destructive/10"
           />
         </div>
 
@@ -90,17 +92,16 @@ export function ErrorStateView({
         {/* Recovery buttons */}
         {showRecoveryActions && (
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Button
-              asChild
-              variant="default"
-              size="lg"
-              className="gap-2 shadow-lg shadow-primary/20 transition-transform hover:scale-105 active:scale-95"
+            <a
+              href="/"
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'gap-2 shadow-lg shadow-primary/20 transition-transform hover:scale-105 active:scale-95',
+              )}
             >
-              <a href="/">
-                <Home className="h-4 w-4" />
-                {t('boundary.goHome', 'Ir al inicio')}
-              </a>
-            </Button>
+              <Home className="h-4 w-4" />
+              {t('boundary.goHome', 'Ir al inicio')}
+            </a>
             <Button
               variant="outline"
               size="lg"

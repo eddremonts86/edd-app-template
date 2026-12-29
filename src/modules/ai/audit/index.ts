@@ -5,6 +5,10 @@ export interface AuditEntry {
   providerId: string
   model: string
   contextLength: number
+  /** Who asked. */
+  user?: string
+  /** The permissions whose data went into the prompt. */
+  sources?: string[]
 }
 
 export async function logAudit(entry: AuditEntry) {

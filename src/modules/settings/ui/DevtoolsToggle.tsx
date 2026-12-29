@@ -37,7 +37,7 @@ export function DevtoolsToggle({ value, onChange }: DevtoolsToggleProps) {
           </Label>
           <Badge
             variant="outline"
-            className="gap-1 border-amber-500/30 bg-amber-500/10 px-1.5 py-0 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+            className="gap-1 border-warning/30 bg-warning/10 px-1.5 py-0 text-[10px] font-medium text-warning"
           >
             <IconBug className="size-2.5" />
             Advanced

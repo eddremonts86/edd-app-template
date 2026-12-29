@@ -1,15 +1,16 @@
 /**
  * seed-admin.ts
  *
- * Creates (or updates) the default local admin user so you can always log in
- * at /auth without registering manually.
+ * Creates the default admin user so you can always log in at /auth without
+ * registering manually. An account that already exists keeps its password and role.
  *
  * Reads credentials from environment variables — set them in .env:
- *   DEFAULT_ADMIN_EMAIL=edd_admin@local.com
+ *   DEFAULT_ADMIN_EMAIL=admin@example.com
  *   DEFAULT_ADMIN_PASSWORD=Passw0rd!234
  *
  * Usage: pnpm db:seed:admin
- * Safe to run multiple times (ON CONFLICT DO UPDATE).
+ * Safe to run on every deploy. To recover a locked-out admin, run it once with
+ * SEED_ADMIN_RESET=true: it puts the password and the super_admin role back.
  */
 
 import { hashPassword } from 'better-auth/crypto'
@@ -31,9 +32,10 @@ if (__NODE_ENV === 'production' && (!__adminEmailEnv || !__adminPasswordEnv)) {
 }
 
 const DATABASE_URL = process.env.DATABASE_URL
-const email = process.env.DEFAULT_ADMIN_EMAIL ?? 'edd_admin@local.com'
+const email = process.env.DEFAULT_ADMIN_EMAIL ?? 'admin@example.com'
 const password = process.env.DEFAULT_ADMIN_PASSWORD ?? 'Passw0rd!234'
 const name = 'Admin'
+const reset = process.env.SEED_ADMIN_RESET === 'true'
 
 if (!DATABASE_URL) {
   console.error('❌  DATABASE_URL is not set. Check your .env file.')
@@ -45,59 +47,72 @@ async function main() {
 
   try {
     const hashedPassword = await hashPassword(password)
-    const userId = crypto.randomUUID()
-    const accountId = crypto.randomUUID()
     const now = new Date()
 
-    // Upsert the auth user row (with super_admin role for the bootstrap account)
-    const [user] = await sql`
-      INSERT INTO auth_users (id, name, email, email_verified, role, created_at, updated_at)
-      VALUES (${userId}, ${name}, ${email}, true, 'super_admin', ${now}, ${now})
-      ON CONFLICT (email) DO UPDATE
-        SET name = EXCLUDED.name,
-            role = 'super_admin',
-            updated_at = now()
-      RETURNING id
-    `
+    const [existing] = await sql`SELECT id FROM auth_users WHERE email = ${email}`
 
-    // Better Auth >= 1.7 looks the credential account up by account_id === the
-    // user id. Rows seeded by older versions of this script stored the email
-    // there, which still upserts cleanly but fails every sign-in with
-    // INVALID_EMAIL_OR_PASSWORD. Repoint them before the upsert below, so the
-    // ON CONFLICT target matches instead of inserting a second credential row.
-    await sql`
-      UPDATE auth_accounts
-      SET account_id = user_id, updated_at = now()
-      WHERE user_id = ${user.id}
-        AND provider_id = 'credential'
-        AND account_id <> user_id
-    `
+    if (existing) {
+      // Better Auth >= 1.7 looks the credential account up by account_id === the
+      // user id. Rows seeded by older versions of this script stored the email
+      // there, which fails every sign-in with INVALID_EMAIL_OR_PASSWORD.
+      await sql`
+        UPDATE auth_accounts
+        SET account_id = user_id, updated_at = now()
+        WHERE user_id = ${existing.id}
+          AND provider_id = 'credential'
+          AND account_id <> user_id
+      `
+      if (!reset) {
+        console.log(`✅  ${email} already exists: password and role left as they are`)
+        return
+      }
+    }
 
-    // Upsert the credential account row linked to the user
-    await sql`
-      INSERT INTO auth_accounts (
-        id, user_id, account_id, provider_id, password, created_at, updated_at
-      )
-      VALUES (
-        ${accountId},
-        ${user.id},
-        ${user.id},
-        'credential',
-        ${hashedPassword},
-        ${now},
-        ${now}
-      )
-      ON CONFLICT (account_id, provider_id) DO UPDATE
-        SET password = EXCLUDED.password,
-            updated_at = now()
-    `
+    // One transaction: half an account would be skipped by the next run.
+    await sql.begin(async (tx) => {
+      const userId = existing?.id ?? crypto.randomUUID()
 
-    // Keep the app users row (if already linked) in sync with super_admin role.
-    await sql`
-      UPDATE users
-      SET role = 'super_admin', updated_at = now()
-      WHERE auth_user_id = ${user.id} OR email = ${email}
-    `
+      if (existing) {
+        await tx`
+          UPDATE auth_users
+          SET role = 'super_admin', email_verified = true, updated_at = now()
+          WHERE id = ${userId}
+        `
+      } else {
+        await tx`
+          INSERT INTO auth_users (id, name, email, email_verified, role, created_at, updated_at)
+          VALUES (${userId}, ${name}, ${email}, true, 'super_admin', ${now}, ${now})
+        `
+      }
+
+      await tx`
+        INSERT INTO auth_accounts (
+          id, user_id, account_id, provider_id, password, created_at, updated_at
+        )
+        VALUES (
+          ${crypto.randomUUID()}, ${userId}, ${userId}, 'credential',
+          ${hashedPassword}, ${now}, ${now}
+        )
+        ON CONFLICT (account_id, provider_id) DO UPDATE
+          SET password = EXCLUDED.password,
+              updated_at = now()
+      `
+
+      // The app reads permissions from its own users row. Without one here, the first
+      // sign-in would create it with the default role, `user`.
+      const profiles = await tx`
+        UPDATE users
+        SET role = 'super_admin', auth_user_id = ${userId}, updated_at = now()
+        WHERE auth_user_id = ${userId} OR email = ${email}
+        RETURNING id
+      `
+      if (profiles.length === 0) {
+        await tx`
+          INSERT INTO users (id, name, email, role, provider, auth_user_id)
+          VALUES (${crypto.randomUUID()}, ${name}, ${email}, 'super_admin', 'better-auth', ${userId})
+        `
+      }
+    })
 
     console.log(`✅  Super admin user ready: ${email}`)
   } finally {

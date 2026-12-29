@@ -94,15 +94,9 @@ Cuando una card es un `<Link>` de TanStack Router y tiene un dropdown de accione
           }}
         >
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-6 opacity-0 group-hover:opacity-100 transition-opacity"
-              >
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-6 opacity-0 group-hover:opacity-100 transition-opacity" />}>
                 <IconDotsVertical className="size-3.5" />
                 <span className="sr-only">{t('common.actions')}</span>
-              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => setEditingItem(item)}>

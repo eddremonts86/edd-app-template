@@ -12,6 +12,9 @@
  * copied into another app and migrated there without colliding with a core
  * migration that happens to share a number.
  *
+ * A file whose first line is `-- migrate: no-transaction` runs statement by statement outside a
+ * transaction, which `CREATE INDEX CONCURRENTLY` requires. Such a file must be safe to run again.
+ *
  * Usage: pnpm db:migrate — idempotent, applied migrations are skipped.
  */
 import { readFile, readdir } from 'node:fs/promises'
@@ -99,12 +102,17 @@ async function main() {
         .map((s) => s.trim())
         .filter(Boolean)
 
-      await sql.begin(async (tx) => {
-        for (const stmt of statements) {
-          await tx.unsafe(stmt)
-        }
-        await tx`INSERT INTO __migrations (name) VALUES (${migration.name})`
-      })
+      if (content.startsWith('-- migrate: no-transaction')) {
+        for (const stmt of statements) await sql.unsafe(stmt)
+        await sql`INSERT INTO __migrations (name) VALUES (${migration.name})`
+      } else {
+        await sql.begin(async (tx) => {
+          for (const stmt of statements) {
+            await tx.unsafe(stmt)
+          }
+          await tx`INSERT INTO __migrations (name) VALUES (${migration.name})`
+        })
+      }
       console.log(`  ↳ applied ${migration.name}`)
       appliedCount += 1
     }

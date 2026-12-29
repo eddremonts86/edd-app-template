@@ -54,8 +54,23 @@ export function getBetterAuthUrl() {
   )
 }
 
+// The values a copied example file or an unset variable would leave: all of them are public.
+const isPublicSecret = (secret: string) =>
+  secret === DEFAULT_DEV_BETTER_AUTH_SECRET || /^change[-_]me/i.test(secret)
+
 export function getBetterAuthSecret() {
-  return readEnvValue('BETTER_AUTH_SECRET') ?? DEFAULT_DEV_BETTER_AUTH_SECRET
+  const secret = readEnvValue('BETTER_AUTH_SECRET') ?? DEFAULT_DEV_BETTER_AUTH_SECRET
+
+  // Anyone who knows the secret can sign their own links, so production does not start on it.
+  if (
+    readServerEnv().NODE_ENV === 'production' &&
+    isBetterAuthEnabled() &&
+    isPublicSecret(secret)
+  ) {
+    throw new Error('BETTER_AUTH_SECRET must be set to a private random value in production')
+  }
+
+  return secret
 }
 
 export function getClerkPublishableKey() {

@@ -5,6 +5,7 @@ export const helpModule: AppModuleManifest = {
   id: 'help',
   title: 'Help',
   description: 'Support, documentation, and assistance surfaces inside the workspace.',
+  permissions: [],
   routes: [{ path: '/dashboard/help', kind: 'page' }],
   navigation: [
     {
@@ -18,6 +19,7 @@ export const helpModule: AppModuleManifest = {
           titleKey: 'sidebar.secondary.help',
           fallbackTitle: 'Help',
           to: '/dashboard/help',
+          requiredPermission: 'ai_chat.use',
           icon: IconHelp,
           order: 10,
         },

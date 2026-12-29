@@ -9,7 +9,7 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 minimumReleaseAgeExclude:
-  - '@edd_remonts/ai-schadcn-chat@0.2.2 || 0.2.3 || 0.2.4 || 0.3.0 || 0.3.1'
+  - '@edd_remonts/ai-schadcn-chat@2.0.0'
 onlyBuiltDependencies:
   - '@clerk/shared'
   - '@parcel/watcher'
@@ -20,13 +20,23 @@ onlyBuiltDependencies:
   - sharp
   - unrs-resolver
 overrides:
-  # Same release as better-auth itself (pinned 1.7.25 for GHSA-965c-763c-88jm); without this the core
+  # Same release as better-auth itself (GHSA-965c-763c-88jm needs >= 1.7.25); without this the core
   # floats to the newest 1.7.x, which can be younger than the minimum release age.
-  '@better-auth/core': 1.7.25
+  '@better-auth/core': 1.7.31
   # Patched releases for advisories reached only transitively (fast-uri via @chroma-core/default-embed,
   # seroval via @clerk/tanstack-react-start's older TanStack Start); same major as before.
   fast-uri@3: ^3.1.9
   seroval: ^1.8.2
-# Chat messages render as Markdown only. Drop this once the package ships the same change.
-patchedDependencies:
-  '@edd_remonts/ai-schadcn-chat@0.3.1': patches/@edd_remonts__ai-schadcn-chat@0.3.1.patch
+  sharp: ^0.35.5
+  tar: ^8.1.10
+  minimatch@10: ^11.0.19
+  glob@13: ^14.0.6
+  postcss-selector-parser@6.0: ^6.1.6
+  '@esbuild-kit/core-utils>esbuild': ^0.28.2
+  # 3.7.2 again drops an earlier leading-* when a font size follows, which Tailwind v4 does not do;
+  # it changes line heights here (form labels grew from 14 to 20 px).
+  tailwind-merge: 3.7.1
+  vite@*: 'catalog:'
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0

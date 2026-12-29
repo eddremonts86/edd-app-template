@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import * as React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 // ---------------------------------------------------------------------------
 // Heavy module mocks (keep UI tests fast + client-only)
 // ---------------------------------------------------------------------------
 
+vi.mock('@/shared/hooks/use-route-search', () => ({
+  useRouteSearch: () => [{}, vi.fn()],
+}))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (_k: string, fallback?: string) => fallback ?? _k }),
 }))
@@ -55,10 +58,7 @@ vi.mock('@/modules/database-admin/api/db-admin.queries', async (importOriginal) 
     ...actual,
     useDbAdminStatus: vi.fn(),
     useDbProfiles: vi.fn(() => ({ data: [], isLoading: false, error: null })),
-    useDbAuditLog: vi.fn(() => ({ data: [], isLoading: false })),
-    useDbMigrations: vi.fn(() => ({ data: [], isLoading: false })),
     useSaveDbProfile: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
-    useDeleteDbProfile: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useActivateDbProfile: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useTestDbConnection: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useDryRunDbMigrations: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
@@ -84,7 +84,7 @@ vi.mock('@/modules/database-admin/ui/AuditTab', () => ({
 // Subject under test (loaded after mocks)
 // ---------------------------------------------------------------------------
 
-import type { Mock } from 'vitest'
+import type { Mock } from 'vite-plus/test'
 import { useDbAdminStatus } from '@/modules/database-admin/api/db-admin.queries'
 import { DatabaseAdminPage } from '@/modules/database-admin/ui/DatabaseAdminPage'
 
@@ -93,10 +93,12 @@ import { DatabaseAdminPage } from '@/modules/database-admin/ui/DatabaseAdminPage
 // ---------------------------------------------------------------------------
 
 describe('DatabaseAdminPage', () => {
-  it('renders title', () => {
+  // Each tab is a whole screen with its own title, so the page has no heading of its own.
+  it('shows the screens while the status loads, without a second heading', () => {
     ;(useDbAdminStatus as Mock).mockReturnValue({ data: null, isLoading: true })
     render(<DatabaseAdminPage />)
-    expect(screen.getByText('Database administration')).toBeTruthy()
+    expect(screen.getByTestId('profiles-tab')).toBeTruthy()
+    expect(screen.queryByRole('heading')).toBeNull()
   })
 
   it('shows "Using .env DATABASE_URL" badge when no active profile', () => {

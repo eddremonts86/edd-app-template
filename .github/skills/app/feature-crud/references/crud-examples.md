@@ -7,7 +7,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useForm } from '@tanstack/react-form'
-import { zodValidator } from '@tanstack/zod-form-adapter'
 import { Sheet, SheetTrigger } from '@/components/ui/sheet'
 import {
   CrudSheetContent,
@@ -30,7 +29,6 @@ export function CreateCategorySheet() {
 
   const form = useForm({
     defaultValues: { name: '', color: '#6366f1' },
-    validatorAdapter: zodValidator(),
     validators: { onChange: createCategorySchema },
     onSubmit: async ({ value }) => {
       await createCategory.mutateAsync(value)
@@ -41,11 +39,9 @@ export function CreateCategorySheet() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button size="sm">
-          <IconPlus className="size-4 mr-2" />
-          {t('category.actions.create')}
-        </Button>
+      <SheetTrigger render={<Button size="sm" />}>
+        <IconPlus className="size-4 mr-2" />
+        {t('category.actions.create')}
       </SheetTrigger>
       <CrudSheetContent>
         <CrudSheetHeader
@@ -139,7 +135,6 @@ export function EditCategorySheet({
       name: category.name,
       color: category.color ?? '#6366f1',
     },
-    validatorAdapter: zodValidator(),
     validators: { onChange: updateCategorySchema },
     onSubmit: async ({ value }) => {
       await updateCategory.mutateAsync(value)

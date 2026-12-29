@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm'
 import { pgTable, text, timestamp, boolean, unique, index, jsonb } from 'drizzle-orm/pg-core'
+import { idOrder, textOrder } from './table-query'
 
 // ---------------------------------------------------------------------------
 // Authentication Tables (Better Auth)
@@ -75,21 +77,37 @@ export const authVerifications = pgTable('auth_verifications', {
 // Extend this table with app-specific fields in your derived app.
 // ---------------------------------------------------------------------------
 
-export const users = pgTable('users', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  avatar: text('avatar'),
-  role: text('role').default('user').notNull(),
-  // Auth provider this user authenticates with: 'better-auth' | 'clerk' | 'local'
-  // 'local' means the user was created from the admin UI without an auth identity yet.
-  provider: text('provider').default('local').notNull(),
-  // External auth identity id (Better Auth user id OR Clerk user id, etc.).
-  // No FK so users from any provider can be linked. Uniqueness still enforced.
-  authUserId: text('auth_user_id').unique(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-})
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    avatar: text('avatar'),
+    role: text('role').default('user').notNull(),
+    // Auth provider this user authenticates with: 'better-auth' | 'clerk' | 'local'
+    // 'local' means the user was created from the admin UI without an auth identity yet.
+    provider: text('provider').default('local').notNull(),
+    // External auth identity id (Better Auth user id OR Clerk user id, etc.).
+    // No FK so users from any provider can be linked. Uniqueness still enforced.
+    authUserId: text('auth_user_id').unique(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  // Built by drizzle/0011: one per sortable column, the filters in date order, and trigram search.
+  (t) => [
+    index('users_name_sort_idx').on(textOrder(t.name), idOrder(t.id)),
+    index('users_role_sort_idx').on(textOrder(t.role), idOrder(t.id)),
+    index('users_provider_sort_idx').on(textOrder(t.provider), idOrder(t.id)),
+    index('users_created_sort_idx').on(t.createdAt, idOrder(t.id)),
+    index('users_role_created_idx').on(t.role, t.createdAt, idOrder(t.id)),
+    index('users_provider_created_idx').on(t.provider, t.createdAt, idOrder(t.id)),
+    index('users_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
+    index('users_email_trgm_idx').using('gin', sql`${t.email} gin_trgm_ops`),
+    index('users_name_lower_idx').using('hash', sql`lower(${t.name})`),
+    index('users_email_lower_idx').using('hash', sql`lower(${t.email})`),
+  ],
+)
 
 // ---------------------------------------------------------------------------
 // Contact Messages
@@ -112,8 +130,20 @@ export const contactMessages = pgTable(
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (t) => [
-    index('contact_messages_created_at_idx').on(t.createdAt),
-    index('contact_messages_status_idx').on(t.status),
+    index('contact_messages_email_sort_idx').on(textOrder(t.email), idOrder(t.id)),
+    index('contact_messages_project_type_sort_idx').on(textOrder(t.projectType), idOrder(t.id)),
+    index('contact_messages_status_sort_idx').on(textOrder(t.status), idOrder(t.id)),
+    index('contact_messages_created_sort_idx').on(t.createdAt, idOrder(t.id)),
+    index('contact_messages_status_created_idx').on(t.status, t.createdAt, idOrder(t.id)),
+    index('contact_messages_project_type_created_idx').on(
+      t.projectType,
+      t.createdAt,
+      idOrder(t.id),
+    ),
+    index('contact_messages_email_trgm_idx').using('gin', sql`${t.email} gin_trgm_ops`),
+    index('contact_messages_message_trgm_idx').using('gin', sql`${t.message} gin_trgm_ops`),
+    index('contact_messages_email_lower_idx').using('hash', sql`lower(${t.email})`),
+    index('contact_messages_message_lower_idx').using('hash', sql`lower(${t.message})`),
   ],
 )
 
@@ -148,6 +178,7 @@ export const notifications = pgTable(
     index('notifications_owner_idx').on(t.ownerUserId),
     index('notifications_recipient_read_idx').on(t.recipientUserId, t.isRead),
     index('notifications_created_at_idx').on(t.createdAt),
+    index('notifications_recipient_created_idx').on(t.recipientUserId, t.createdAt),
   ],
 )
 
@@ -169,6 +200,8 @@ export const rolePermissions = pgTable(
     permissionId: text('permission_id')
       .notNull()
       .references(() => permissions.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    /** A row overrides the module's default either way. */
+    allowed: boolean('allowed').notNull().default(true),
   },
   (t) => [unique('role_permissions_role_permission_id_unique').on(t.role, t.permissionId)],
 )
@@ -203,3 +236,17 @@ export const siteSettings = pgTable('site_settings', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
   updatedBy: text('updated_by'),
 })
+
+/** Who switched a permission, and when. Kept when the account that did it is gone. */
+export const permissionChanges = pgTable(
+  'permission_changes',
+  {
+    id: text('id').primaryKey(),
+    role: text('role').notNull(),
+    permissionId: text('permission_id').notNull(),
+    allowed: boolean('allowed').notNull(),
+    changedBy: text('changed_by').notNull(),
+    changedAt: timestamp('changed_at').defaultNow().notNull(),
+  },
+  (t) => [index('permission_changes_changed_at_idx').on(t.changedAt)],
+)

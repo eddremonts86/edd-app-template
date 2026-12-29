@@ -33,11 +33,14 @@
     },
     "anotherWay": "Otra forma de iniciar sesión",
     "descriptions": {
-      "resetPassword": "Introduce tu correo y te enviaremos un enlace de recuperación.",
+      "resetPassword": "Recupera el acceso a tu cuenta.",
       "signIn": "Inicia sesión con la cuenta que usas cada día."
     },
     "forgotPassword": {
-      "checkEmail": "Revisa tu correo"
+      "checkEmail": "Revisa tu correo",
+      "sent": "Si existe una cuenta para {{email}}, va en camino un enlace para elegir una contraseña nueva. Vale durante una hora.",
+      "unavailable": "Este servidor no tiene servicio de correo configurado, así que no se puede enviar ningún mensaje. Pide a un administrador que te ponga una contraseña nueva.",
+      "failed": "La solicitud no se ha completado. Espera un minuto y vuelve a intentarlo."
     },
     "headings": {
       "emailPassword": "Correo y contraseña",
@@ -68,10 +71,21 @@
     },
     "tablist": {
       "label": "Selector de modos de acceso"
+    },
+    "resetPassword": {
+      "title": "Elige una contraseña nueva",
+      "password": "Contraseña nueva",
+      "confirm": "Repite la contraseña nueva",
+      "mismatch": "Las contraseñas no coinciden.",
+      "submit": "Guardar la contraseña",
+      "done": "Tu contraseña ha cambiado. Entra con la nueva.",
+      "invalid": "Este enlace no es válido o ha caducado.",
+      "requestNew": "Pedir un enlace nuevo",
+      "failed": "No se ha podido cambiar la contraseña. Vuelve a intentarlo."
     }
   },
   "common": {
-    "loading": "Loading...",
+    "loading": "Cargando...",
     "loadingMore": "Cargando más...",
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -89,7 +103,7 @@
     "openMenu": "Abrir menú",
     "optional": "opcional",
     "pin": "Anclar",
-    "unpin": "Unpin",
+    "unpin": "Desfijar",
     "pinVisible": "Mantener visible",
     "stop": "Detener",
     "noResults": "No se encontraron resultados.",
@@ -105,17 +119,17 @@
     },
     "none": "Ninguno",
     "saving": "Guardando...",
-    "close": "Close",
+    "close": "Cerrar",
     "ping": "Ping",
     "ms": "ms",
-    "pinOpen": "Pin open",
-    "more": "More",
+    "pinOpen": "Fijar abierto",
+    "more": "Más",
     "datePicker": {
-      "placeholder": "Pick a date"
+      "placeholder": "Elige una fecha"
     },
     "auto": "Auto",
     "empty": {
-      "noResults": "No results found"
+      "noResults": "No se encontraron resultados"
     },
     "placeholders": {
       "url": "https://"
@@ -145,7 +159,8 @@
     "clear": "Limpiar",
     "clearFilters": "Limpiar filtros",
     "selected": "seleccionado(s)",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "noAccess": "Tu rol no tiene acceso a esta página."
   },
   "theme": {
     "light": "Claro",
@@ -272,7 +287,7 @@
       "emailLabel": "Correo electrónico",
       "roleLabel": "Rol",
       "roleHelp": "El rol define los permisos del usuario.",
-      "roleLocked": "Solo los administradores pueden cambiar roles.",
+      "roleLocked": "Tu rol no puede cambiar este rol.",
       "passwordLabel": "Contraseña",
       "passwordPlaceholderCreate": "Déjalo vacío para crear solo un perfil",
       "passwordPlaceholderEdit": "Déjalo vacío para conservar la actual",
@@ -307,13 +322,13 @@
       },
       "rolePlaceholder": "Seleccionar rol",
       "avatarRandom": "Aleatorio",
-      "avatarPreview": "Avatar Preview",
-      "profileInfo": "Profile Information",
-      "profileInfoDesc": "Basic information about the user",
-      "accessPermissions": "Access Permissions",
-      "accessPermissionsDesc": "Role and access level settings",
-      "visualsCredentials": "Visuals & Credentials",
-      "visualsCredentialsDesc": "Avatar and login credentials",
+      "avatarPreview": "Vista previa del avatar",
+      "profileInfo": "Información del perfil",
+      "profileInfoDesc": "Datos básicos del usuario",
+      "accessPermissions": "Permisos de acceso",
+      "accessPermissionsDesc": "Rol y nivel de acceso",
+      "visualsCredentials": "Imagen y credenciales",
+      "visualsCredentialsDesc": "Avatar y credenciales de acceso",
       "avatarUrlPlaceholder": "https://example.com/avatar.jpg"
     },
     "table": {
@@ -404,7 +419,7 @@
       "empty": "No hay briefs sin leer por ahora.",
       "viewAll": "Abrir bandeja de contacto"
     },
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Volver al panel"
   },
   "sidebar": {
     "main": {
@@ -424,9 +439,13 @@
       "help": "Ayuda",
       "search": "Buscar"
     },
-    "title": "Sidebar",
-    "mobileDescription": "Displays the mobile sidebar.",
-    "toggle": "Toggle Sidebar"
+    "title": "Barra lateral",
+    "mobileDescription": "Muestra la barra lateral en el móvil.",
+    "toggle": "Mostrar u ocultar la barra lateral",
+    "sections": {
+      "core": "General",
+      "administration": "Administración"
+    }
   },
   "ai": {
     "search": {
@@ -476,24 +495,63 @@
       "previousDays": "Últimos 7 días",
       "older": "Más antiguos",
       "untitledConversation": "Nueva conversación",
-      "you": "You",
-      "aiAssistant": "AI Assistant",
-      "clickToPreviewImage": "Click to preview image",
-      "uploadedContent": "Uploaded content",
-      "user": "User",
-      "clearChat": "Clear Chat",
-      "settings": "Settings",
-      "fileDropZone": "File drop zone",
-      "uploadFiles": "Upload files",
-      "attachFile": "Attach file",
-      "closePreview": "Close preview",
-      "preview": "Preview",
-      "disclaimer": "AI can make mistakes. Verify important information.",
+      "you": "Tú",
+      "aiAssistant": "Asistente de IA",
+      "clickToPreviewImage": "Haz clic para ver la imagen",
+      "uploadedContent": "Contenido subido",
+      "user": "Usuario",
+      "clearChat": "Vaciar chat",
+      "settings": "Ajustes",
+      "fileDropZone": "Zona para soltar archivos",
+      "uploadFiles": "Subir archivos",
+      "attachFile": "Adjuntar archivo",
+      "closePreview": "Cerrar vista previa",
+      "preview": "Vista previa",
+      "disclaimer": "La IA puede equivocarse. Verifica la información importante.",
       "allChats": "Todos los chats",
       "data": "Datos:",
       "flow": "Flujo:",
       "myChats": "Mis chats",
-      "searchPlaceholder": "Buscar chats..."
+      "searchPlaceholder": "Buscar chats...",
+      "suggestions": {
+        "explain": "Explícame algo difícil de forma sencilla",
+        "code": "Escribe y revisa un fragmento de código",
+        "ideas": "Ayúdame a generar ideas",
+        "summarize": "Resume un documento largo"
+      }
+    },
+    "actionCard": {
+      "titles": {
+        "create": "Crear usuario",
+        "update": "Actualizar usuario",
+        "delete": "Eliminar usuario"
+      },
+      "confirm": {
+        "create": "Confirmar",
+        "update": "Actualizar",
+        "delete": "Eliminar"
+      },
+      "cancel": "Cancelar",
+      "processing": "Procesando...",
+      "completed": "Acción completada",
+      "success": "Listo",
+      "failed": "Error al ejecutar la acción",
+      "unexpected": "Error inesperado",
+      "error": "Error",
+      "unknownType": "Tipo de acción desconocido",
+      "userCreated": "Usuario creado: {{name}}",
+      "userUpdated": "Usuario actualizado: {{name}}",
+      "userDeleted": "Usuario eliminado: {{name}}",
+      "irreversible": "⚠️ Esta acción no se puede deshacer",
+      "fields": {
+        "name": "Nombre",
+        "email": "Correo",
+        "role": "Rol",
+        "account": "Cuenta"
+      },
+      "cancelled": "Cancelado. No se ha cambiado nada.",
+      "notAllowed": "Esto no se puede hacer desde el chat.",
+      "afterMessages": "En esta conversación se preguntó por mensajes de contacto, así que no ofrece acciones. Empieza una nueva."
     }
   },
   "validation": {
@@ -505,7 +563,11 @@
     "minAmount": "Debe ser mayor que 0",
     "minLength": "Debe tener al menos {{count}} caracteres",
     "maxLength": "Debe tener como máximo {{count}} caracteres",
-    "invalidUrl": "URL inválida"
+    "invalidUrl": "URL inválida",
+    "numberRange": "Introduce un número entre {{min}} y {{max}}",
+    "wholeNumberRange": "Introduce un número entero entre {{min}} y {{max}}",
+    "wholeNumberMin": "Introduce un número entero de al menos {{min}}",
+    "invalidJson": "Introduce un objeto JSON o déjalo vacío"
   },
   "todos": {
     "form": {
@@ -670,9 +732,8 @@
       "date": "Fecha",
       "amount": "Importe"
     },
-    "acmeInc": "Acme Inc.",
-    "unpin": "Unpin",
-    "pinToRight": "Pin to right",
+    "unpin": "Desfijar",
+    "pinToRight": "Fijar a la derecha",
     "notifications": {
       "pending": "pendientes",
       "title": "Notificaciones",
@@ -698,9 +759,7 @@
       },
       "messages": {
         "subscribedTitle": "Ya estás en la lista",
-        "subscribedDescription": "Solo enviamos release notes y guías prácticas una vez al mes.",
-        "alreadyTitle": "Ya estabas suscrito",
-        "alreadyDescription": "Este correo ya recibe las novedades del starter."
+        "subscribedDescription": "Solo enviamos release notes y guías prácticas una vez al mes."
       }
     }
   },
@@ -1050,7 +1109,10 @@
       "aiLogs": "Registros IA",
       "branding": "Marca",
       "brandingDesc": "Redes, identidad",
-      "socialLinks": "Redes Sociales"
+      "socialLinks": "Redes Sociales",
+      "access": "Acceso",
+      "permissions": "Permisos",
+      "themes": "Temas"
     },
     "socialLinks": {
       "title": "Redes Sociales",
@@ -1067,7 +1129,7 @@
       "description": "Selecciona tu idioma de visualización preferido. Los cambios se aplican inmediatamente."
     },
     "theme": {
-      "title": "Theme",
+      "title": "Tema",
       "description": "Elige tu esquema de color preferido para la interfaz.",
       "label": "Tema"
     },
@@ -1152,6 +1214,196 @@
         "noModels": "No se encontraron modelos",
         "modelsCount": "{{count}} modelos",
         "updateError": "No se pudo actualizar el proveedor."
+      },
+      "connectionLocked": "Solo un super admin puede cambiar la dirección y las claves.",
+      "statusTab": {
+        "title": "Estado del sistema y prioridad",
+        "summary": "Estado actual del sistema y orden de los proveedores de respaldo.",
+        "active": "ACTIVO",
+        "testNow": "Probar ahora",
+        "showDetails": "Mostrar detalles",
+        "hideDetails": "Ocultar detalles",
+        "showEndpoints": "Mostrar endpoints avanzados",
+        "hideEndpoints": "Ocultar endpoints avanzados",
+        "connectionHint": "Configura los endpoints, puertos, tiempo límite y claves de acceso.",
+        "parametersHint": "Ajusta la temperatura, los tokens y las propiedades de las respuestas del modelo.",
+        "providers": {
+          "llamaCpp": "Motor de inferencia de alto rendimiento para ejecutar modelos en local con hardware corriente.",
+          "ollama": "Ejecutor local de modelos compatible con Llama 3, Mistral y otros modelos abiertos.",
+          "lmStudio": "Aplicación de escritorio para descubrir, descargar y ejecutar modelos en local.",
+          "openai": "Modelos GPT-4 con razonamiento y generación de primer nivel.",
+          "anthropic": "Modelos Claude para empresa, centrados en seguridad, fiabilidad y contextos largos.",
+          "minimax": "Modelos multimodales alojados por MiniMax, con API compatible con OpenAI y contextos largos."
+        }
+      },
+      "modelCount": "{{count}} modelos",
+      "modelCount_one": "{{count}} modelo",
+      "modelCount_other": "{{count}} modelos",
+      "modelCount_zero": "Sin modelos"
+    },
+    "interface": {
+      "description": "Ajusta la visualización, el idioma de la aplicación y el tema de la interfaz."
+    },
+    "devTools": {
+      "description": "Controla las herramientas de desarrollo y depuración del entorno."
+    },
+    "permissions": {
+      "title": "Permisos",
+      "subtitle": "Lo que puede hacer cada rol, y lo que el chat de IA puede hacer por él: el chat necesita además que el rol tenga el permiso. Toda cuenta que se registra es Usuario. El super admin siempre lo tiene todo.",
+      "permission": "Permiso",
+      "saved": "Permisos guardados.",
+      "history": "Cambios recientes",
+      "historyDesc": "Los últimos 20 cambios, el más nuevo primero.",
+      "noChanges": "Todavía no se ha cambiado nada.",
+      "on": "activado",
+      "off": "desactivado",
+      "resources": {
+        "users": "Usuarios",
+        "contact_messages": "Mensajes de contacto",
+        "site_settings": "Marca y redes sociales",
+        "ai_settings": "Configuración de IA",
+        "ai_log": "Registro de actividad de IA",
+        "ai_chat": "Asistente de IA"
+      },
+      "actions": {
+        "read": "Ver",
+        "create": "Crear",
+        "update": "Editar",
+        "delete": "Eliminar",
+        "set_credentials": "Poner contraseñas y correos",
+        "assign_role": "Cambiar roles",
+        "export": "Exportar",
+        "use": "Usar",
+        "choose_model": "Elegir el modelo",
+        "read_all": "Ver el de todos"
+      },
+      "chat": "chat",
+      "chatFor": "{{role}} en el chat"
+    },
+    "themes": {
+      "title": "Temas",
+      "subtitle": "Crea aspectos para la app y elige cuál ven todos en modo claro y en modo oscuro.",
+      "default": "Predeterminado",
+      "defaultDesc": "El aspecto que trae la app. No se puede editar ni borrar.",
+      "name": "Nombre",
+      "modes": "Modos",
+      "startFrom": "Partir de",
+      "create": "Crear tema",
+      "edit": "Editar",
+      "copy": "Copiar",
+      "copyOf": "{{name}} (copia)",
+      "delete": "Borrar",
+      "deleteTitle": "¿Borrar «{{name}}»?",
+      "deleteBody": "El tema y su historial se eliminan para siempre.",
+      "cancel": "Cancelar",
+      "activeIn": "En uso en modo {{mode}}",
+      "useIn": "Usar en modo {{mode}}",
+      "back": "Volver",
+      "discard": "Descartar cambios",
+      "saveDraft": "Guardar borrador",
+      "apply": "Aplicar",
+      "applyTitle": "¿Aplicar «{{name}}»?",
+      "applyLive": "Modo {{mode}}: todos ven el cambio ahora.",
+      "applyIdle": "Modo {{mode}}: se guarda, aún sin usar.",
+      "unsaved": "Hay cambios sin guardar.",
+      "pending": "El borrador guardado no se ha aplicado.",
+      "readability": "Legibilidad",
+      "allReadable": "Todas las comprobaciones pasan.",
+      "blocking": "Bloquea",
+      "warning": "Aviso",
+      "ratio": "{{front}} sobre {{back}}: {{ratio}}, necesita {{min}}",
+      "fix": "Arreglar contraste",
+      "linkBrand": "Usar el mismo color de marca en todas partes",
+      "radius": "Radio de las esquinas (rem)",
+      "lightness": "Luminosidad",
+      "chroma": "Croma",
+      "hue": "Tono",
+      "hex": "Hex",
+      "reset": "Restablecer",
+      "outOfSrgb": "Este color queda fuera de lo que hex puede mostrar. El valor hex es el más cercano.",
+      "changed": "Cambiado",
+      "preview": "Vista previa",
+      "previewOf": "Vista previa en modo {{mode}}",
+      "history": "Historial",
+      "historyEmpty": "Todavía no hay versiones anteriores.",
+      "replaced": "Sustituida el {{date}} por {{by}}",
+      "restore": "Recuperar como borrador",
+      "loadError": "No se pudieron cargar los temas.",
+      "sample": {
+        "dashboard": "Panel",
+        "users": "Usuarios",
+        "settings": "Configuración",
+        "title": "Resumen mensual",
+        "muted": "Texto secundario, como una ayuda.",
+        "body": "Texto sobre una tarjeta, con un",
+        "link": "enlace",
+        "field": "Correo electrónico",
+        "save": "Guardar",
+        "secondary": "Secundario",
+        "outline": "Contorno",
+        "delete": "Borrar",
+        "badge": "Nuevo",
+        "popover": "Un menú o una ventana emergente",
+        "selected": "Opción elegida",
+        "focused": "Botón con foco",
+        "success": "Hecho",
+        "warning": "Requiere atención",
+        "info": "Para que lo sepas"
+      },
+      "errors": {
+        "stale": "Otra persona cambió este tema. Pulsa «Descartar cambios» para cargar su versión.",
+        "contrast": "Algunos colores cuesta leerlos. Arregla las comprobaciones que bloquean.",
+        "active": "Este tema está en uso. Desactívalo antes.",
+        "missing": "Este tema ya no existe.",
+        "mode": "Este tema no cubre ese modo.",
+        "unknown": "No funcionó. Inténtalo de nuevo."
+      },
+      "mode": {
+        "light": "Claro",
+        "dark": "Oscuro",
+        "both": "Claro y oscuro"
+      },
+      "group": {
+        "brand": "Marca",
+        "surfaces": "Superficies",
+        "soft": "Tonos suaves y alertas",
+        "sidebar": "Barra lateral",
+        "lines": "Líneas y foco",
+        "charts": "Gráficas",
+        "status": "Estados"
+      },
+      "softer": "Sombras más suaves",
+      "stronger": "Sombras más fuertes",
+      "resetShadows": "Restablecer sombras",
+      "shadows": "Sombras",
+      "offsetX": "Horizontal",
+      "offsetY": "Vertical",
+      "blur": "Desenfoque",
+      "spread": "Extensión",
+      "opacity": "Opacidad",
+      "css": "Importar y exportar",
+      "importLabel": "Pega un tema de shadcn (:root y .dark)",
+      "import": "Importar al borrador",
+      "imported": "Valores leídos: {{count}}.",
+      "skipped": "No entendidos: {{names}}.",
+      "exportLabel": "Este tema como CSS",
+      "copyCss": "Copiar CSS",
+      "addStarters": "Añadir temas de inicio: {{names}}",
+      "font": {
+        "sans": "Fuente del texto",
+        "serif": "Fuente serif",
+        "mono": "Fuente de código"
+      },
+      "fontName": {
+        "geist": "Geist",
+        "geist-mono": "Geist Mono",
+        "system": "La del dispositivo",
+        "urbanist": "Urbanist"
+      },
+      "preset": {
+        "summer": "Verano",
+        "valentine": "San Valentín",
+        "christmas": "Navidad"
       }
     }
   },
@@ -1358,24 +1610,404 @@
     "cta": {
       "startLearning": "Comenzar a Aprender",
       "viewRoadmap": "Ver Hoja de Ruta"
-    }
+    },
+    "pages": {
+      "cookies": {
+        "t1": "Uso de cookies",
+        "t2": "Gestión de cookies",
+        "t3": "Política de privacidad",
+        "t4": "Términos de uso",
+        "t5": "Política de cookies",
+        "t6": "Cómo se usan las cookies en este proyecto.",
+        "t7": "Esta política de cookies explica cómo nuestra aplicación usa cookies y tecnologías de seguimiento similares para mejorar tu navegación.",
+        "t8": "Usamos cookies para lo siguiente:",
+        "t9": "<c0>Cookies esenciales:</c0> necesarias para mantener tu sesión iniciada, protegerla y guardar las preferencias básicas del sitio.",
+        "t10": "<c0>Cookies de analítica:</c0> nos ayudan a entender cómo se usa el sitio recopilando estadísticas anónimas.",
+        "t11": "Puedes controlar y gestionar las cookies desde la configuración de tu navegador. Si bloqueas todas, algunas funciones de la aplicación (como la autenticación) pueden no funcionar correctamente.",
+        "t12": "Para actualizar tus preferencias, consulta en la ayuda de tu navegador cómo gestionar las cookies."
+      },
+      "licenses": {
+        "t1": "Licencia del proyecto",
+        "t2": "Resumen de dependencias",
+        "t3": "Términos de uso",
+        "t4": "Política de privacidad",
+        "t5": "Licencias",
+        "t6": "Resumen de las licencias de código abierto y las dependencias.",
+        "t7": "edd Starter está construido con software de código abierto. Esta página detalla las licencias de la plantilla y de sus principales dependencias.",
+        "t8": "La plantilla edd Starter se publica bajo la licencia MIT:",
+        "t9": "Nuestras dependencias principales tienen licencias de código abierto:",
+        "t10": "<c0>React y React DOM:</c0> licencia MIT",
+        "t11": "<c0>TanStack Router, Start, Form y Query:</c0> licencia MIT",
+        "t12": "<c0>Tailwind CSS:</c0> licencia MIT",
+        "t13": "<c0>Lucide Icons:</c0> licencia ISC",
+        "t14": "<c0>Drizzle ORM:</c0> licencia Apache 2.0",
+        "t15": "Antes de distribuir tu aplicación, revisa las licencias de los paquetes adicionales que instales."
+      },
+      "privacy": {
+        "t1": "Datos que recopilamos",
+        "t2": "Cómo usamos los datos",
+        "t3": "Aviso sobre código abierto",
+        "t4": "Términos de uso",
+        "t5": "Declaración de cookies",
+        "t6": "Política de privacidad",
+        "t7": "Cómo se tratan los datos en este proyecto.",
+        "t8": "Esta política de privacidad describe cómo recopilamos, usamos y protegemos tu información cuando usas nuestra aplicación.",
+        "t9": "Según cómo uses la aplicación, podemos recopilar la siguiente información:",
+        "t10": "<c0>Información de la cuenta:</c0> si te registras, recopilamos tu correo, tu nombre y los datos de tu perfil.",
+        "t11": "<c0>Estadísticas de uso:</c0> recopilamos datos de uso anonimizados (páginas vistas, clics y tipos de dispositivo) para mejorar la aplicación.",
+        "t12": "Usamos la información recopilada para:",
+        "t13": "Ofrecer, mantener y dar soporte a la aplicación.",
+        "t14": "Avisarte de actualizaciones, versiones y avisos de seguridad.",
+        "t15": "Analizar y optimizar el rendimiento y la experiencia de uso.",
+        "t16": "Esta plantilla es de código abierto. Cuando despliegas tu propia instancia, eres responsable de configurar su base de datos, sus proveedores de autenticación y sus controles de privacidad para cumplir la normativa local (como el RGPD o la CCPA)."
+      },
+      "terms": {
+        "t1": "Uso de código abierto",
+        "t2": "Limitación de responsabilidad",
+        "t3": "Política de privacidad",
+        "t4": "Licencias de paquetes",
+        "t5": "Términos de uso",
+        "t6": "Condiciones de uso y limitaciones.",
+        "t7": "Lee estos términos con atención antes de usar esta plantilla de aplicación.",
+        "t8": "Esta plantilla se ofrece como software de código abierto bajo la licencia MIT. Puedes copiar, modificar, distribuir y usar el código con fines comerciales y no comerciales, según las condiciones de la licencia.",
+        "t9": "El software se entrega «tal cual», sin garantía de ningún tipo, expresa o implícita, incluidas entre otras las de comerciabilidad, idoneidad para un fin concreto y no infracción.",
+        "t10": "En ningún caso los autores o titulares de los derechos serán responsables de reclamaciones, daños u otras responsabilidades, ya sea por contrato, agravio u otra causa, que surjan del software o de su uso o en relación con ellos."
+      },
+      "changelog": {
+        "t1": "v0.1.1: documentación y accesibilidad",
+        "t2": "v0.1.0: lanzamiento del núcleo",
+        "t3": "Normas de formato",
+        "t4": "Notas de versión en detalle",
+        "t5": "Hoja de ruta del producto",
+        "t6": "Registro de cambios",
+        "t7": "Actualizaciones por versión, centradas en qué cambió y por qué.",
+        "t8": "Sigue las funciones nuevas, las correcciones, las mejoras de rendimiento y las actualizaciones de seguridad de la plantilla edd Starter.",
+        "t9": "v0.1.1 (junio de 2026)",
+        "t10": "Esta versión incorpora el diseño de las páginas de documentación, los paneles laterales y correcciones de accesibilidad:",
+        "t11": "Añadido",
+        "t12": "<c0>Diseño de documentación:</c0> nuevo diseño adaptable con barra lateral (<c1>_docs.tsx</c1>) que fija la navegación en escritorio y la recoge en un menú en el móvil.",
+        "t13": "<c0>Diseño de página estándar (<c1>_DocPage.tsx</c1>):</c0> nuevo componente de documentación con índice de anclas, encabezados y enlaces relacionados al pie.",
+        "t14": "Mejorado",
+        "t15": "<c0>Enlaces accesibles:</c0> los botones del pie ahora son etiquetas <c1><Link></c1> nativas que los buscadores pueden rastrear.",
+        "t16": "<c0>Calidad del código:</c0> resueltos los avisos de ESLint (tipos, orden de importaciones y tipos any explícitos) en los diseños y las rutas.",
+        "t17": "v0.1.0 (junio de 2026)",
+        "t18": "Primera versión de la plantilla.",
+        "t19": "<c0>Motor modular:</c0> nuevo registro de módulos (<c1>src/modules/core/</c1>) que carga rutas y menús de forma dinámica.",
+        "t20": "<c0>Espacio de IA unificado:</c0> adaptadores para alternar entre modelos locales (Ollama, LM Studio) y API en la nube (OpenAI, Anthropic).",
+        "t21": "<c0>Cliente de base de datos:</c0> configuración de conexión preparada para PostgreSQL con Drizzle ORM.",
+        "t22": "Al añadir entradas al registro de cambios, sigue estas normas:",
+        "t23": "Agrupa las entradas en categorías claras: <c0>Añadido</c0> (funciones nuevas), <c1>Mejorado</c1> (optimizaciones o refactorización) o <c2>Corregido</c2> (errores).",
+        "t24": "Enumera todos los archivos y carpetas modificados para mantener el historial claro.",
+        "t25": "Explica el motivo de los cambios para que quien contribuya los entienda."
+      },
+      "integrations": {
+        "t1": "Principios de integración",
+        "t2": "Categorías habituales",
+        "t3": "Notas de implementación",
+        "t4": "Capas de la arquitectura",
+        "t5": "Hoja de ruta y módulos futuros",
+        "t6": "Integraciones",
+        "t7": "Patrones para reducir riesgos pronto y mantener la coherencia entre productos.",
+        "t8": "Las herramientas y API de terceros aceleran el desarrollo, pero demasiadas dependencias externas crean riesgos de seguridad, engordan el paquete y complican el mantenimiento. Seguimos patrones estrictos para integrarlas con limpieza.",
+        "t9": "Al añadir integraciones de terceros, ten presentes estas reglas:",
+        "t10": "<c0>Configuración por entorno:</c0> todas las credenciales, claves y direcciones de API se validan al arrancar con el esquema central de entorno. Nunca escribas valores fijos en los componentes.",
+        "t11": "<c0>Envoltorios modulares:</c0> encapsula los clientes externos en un módulo o utilidad local (p. ej. <c1>src/shared/lib/analytics</c1>) para aislar las API del proveedor. Si cambias de proveedor, solo tendrás que actualizar ese envoltorio.",
+        "t12": "<c0>Código a prueba de fallos:</c0> protege las integraciones con bloques try/catch para que la caída de un servicio externo no rompa tu aplicación.",
+        "t13": "edd Starter viene preparado para los servicios más usados:",
+        "t14": "<c0>Autenticación:</c0> Clerk y Better-Auth listos para usar, con middleware de páginas y direcciones de retorno preconfiguradas.",
+        "t15": "<c0>Base de datos y almacenamiento:</c0> PostgreSQL integrado con Drizzle ORM. El almacenamiento local se puede cambiar por AWS S3, Cloudflare R2 o Supabase Storage.",
+        "t16": "<c0>Modelos de IA:</c0> esquemas unificados para alternar entre modelos en la nube (OpenAI, Anthropic) y locales (Ollama, LM Studio).",
+        "t17": "<c0>Pagos (próximamente):</c0> gestores de facturación pensados para suscripciones con Stripe y LemonSqueezy.",
+        "t18": "Para añadir una integración nueva (p. ej. PostHog para analítica):",
+        "t19": "Instala la librería cliente: <c0>pnpm add posthog-js</c0>.",
+        "t20": "Define las variables de entorno en <c0>.env</c0> y añade su validación al esquema de entorno.",
+        "t21": "Crea un archivo para el cliente: <c0>src/shared/lib/analytics.ts</c0>.",
+        "t22": "Envuelve el componente raíz con el proveedor (en <c0>src/routes/-root-components.tsx</c0>) para iniciar el cliente."
+      },
+      "releaseNotes": {
+        "t1": "Versión de junio de 2026",
+        "t2": "Próximas versiones",
+        "t3": "Registro de versiones",
+        "t4": "Hoja de ruta del producto",
+        "t5": "Notas de versión",
+        "t6": "Las novedades contadas: qué es nuevo, qué ha mejorado y cómo usarlo.",
+        "t7": "Resúmenes detallados de los cambios importantes, el porqué de cada uno e instrucciones para usar las funciones nuevas.",
+        "t8": "Versión de junio de 2026 (v0.1.0 y v0.1.1)",
+        "t9": "Presentamos las primeras versiones de edd Starter. Esta entrega ofrece un diseño limpio y modular para aplicaciones SaaS, con rutas tipadas, integración de base de datos e IA local.",
+        "t10": "Lo más destacado",
+        "t11": "<c0>Arquitectura modular:</c0> separa el código en módulos de dominio y utilidades compartidas para evitar importaciones circulares y aislar las funciones.",
+        "t12": "<c0>Documentación integrada:</c0> barras laterales adaptables y tipografía estándar para alojar tus guías, avisos de privacidad y notas de versión.",
+        "t13": "<c0>Mejoras de SEO y accesibilidad:</c0> los botones del pie son ahora enlaces nativos rastreables y los selectores de la barra lateral son accesibles en el móvil.",
+        "t14": "Primeros pasos",
+        "t15": "Para empezar, clona el repositorio, arranca el contenedor de la base de datos, valida las variables de entorno e inicia el servidor de desarrollo. Las instrucciones detalladas están en las <c0>guías paso a paso</c0>.",
+        "t16": "Un adelanto de lo que preparamos para la próxima versión:",
+        "t17": "<c0>Módulo de pagos con Stripe y LemonSqueezy:</c0> hooks listos para usar, webhooks seguros, tablas de planes y acciones del portal de facturación.",
+        "t18": "<c0>Espacios de trabajo multiempresa:</c0> espacios compartidos, invitaciones de equipo y permisos por rol."
+      },
+      "roadmap": {
+        "t1": "Corto plazo: T2 2026",
+        "t2": "Medio plazo: T3 2026",
+        "t3": "Largo plazo: T4 2026",
+        "t4": "Cómo contribuir",
+        "t5": "Historial de cambios",
+        "t6": "Matriz de integraciones",
+        "t7": "Hoja de ruta",
+        "t8": "Un plan vivo centrado en entregar rápido y con cimientos sostenibles.",
+        "t9": "La hoja de ruta de edd Starter se centra en la velocidad de desarrollo, la respuesta visual y unos cimientos fiables para producción. En lugar de perseguir cada librería de moda, ofrecemos una base estable para lanzar productos SaaS mínimos viables.",
+        "t10": "Foco: telemetría visual, extensiones de IA y optimización de la hidratación de rutas",
+        "t11": "<c0>Adaptador de proveedores de IA:</c0> completar los adaptadores para OpenAI, Anthropic y modelos locales (Ollama, LM Studio).",
+        "t12": "<c0>Registro con Sentry:</c0> configurar el seguimiento automático de errores en diseños, cargadores y acciones de servidor.",
+        "t13": "<c0>Bloques para la portada:</c0> añadir tablas comparativas y listas de comprobación al diseño principal de la portada.",
+        "t14": "Foco: módulo de pagos, portal de facturación y gestión de espacios de trabajo",
+        "t15": "<c0>Adaptador de facturación:</c0> configuraciones listas para Stripe y LemonSqueezy, con redirección al pago y validación segura de webhooks.",
+        "t16": "<c0>Organizaciones:</c0> cambio de espacio de trabajo, invitaciones por rol (administrador, miembro) y configuración por inquilino.",
+        "t17": "<c0>Generador por línea de comandos:</c0> una herramienta (p. ej. <c1>npx create-edd-app</c1>) para crear módulos y configurar rutas automáticamente.",
+        "t18": "Foco: auditorías de rendimiento, renderizado en el borde y contenedores nativos",
+        "t19": "<c0>Adaptadores de base de datos para el borde:</c0> cambiar las conexiones a grupos preparados para el borde (como los de Neon o Supabase).",
+        "t20": "<c0>Diagnóstico por telemetría:</c0> paneles estándar para medir la latencia y vigilar el uso de la API.",
+        "t21": "edd Starter es de código abierto. Si quieres contribuir:",
+        "t22": "Revisa las incidencias abiertas en GitHub o propón una mejora de arquitectura.",
+        "t23": "Antes de empezar un pull request, crea una incidencia en GitHub para acordar el enfoque con los responsables.",
+        "t24": "Comprueba que tus cambios pasan el control de tipos, el linter y las pruebas de Vitest y Playwright antes de enviarlos."
+      },
+      "architecture": {
+        "t1": "Capas del sistema",
+        "t2": "Rutas y SSR",
+        "t3": "Reglas de aislamiento de módulos",
+        "t4": "Flujo de sincronización de datos",
+        "t5": "Mapa de capas de la arquitectura",
+        "t6": "Detalle del mapa de módulos",
+        "t7": "Convenciones del código",
+        "t8": "Arquitectura",
+        "t9": "Una base modular, pensada para producción, con límites claros y valores seguros.",
+        "t10": "La plantilla edd Starter usa una arquitectura estructurada y modular. En vez de carpetas genéricas y desordenadas, agrupa los archivos por capacidades del producto. Así las funciones quedan separadas, se evitan las importaciones circulares y el código crece con facilidad.",
+        "t11": "La aplicación se divide en tres capas para separar la infraestructura técnica de la lógica de negocio:",
+        "t12": "<c0>Estructura y rutas:</c0> gestiona las rutas principales, los diseños globales, la protección de rutas por autenticación y el tema.",
+        "t13": "<c0>Módulos de dominio (<c1>src/modules/*</c1>):</c0> carpetas independientes para cada capacidad de negocio (p. ej. <c2>modules/ai</c2> para el asistente, <c3>modules/auth</c3> para las credenciales). Cada módulo contiene sus vistas, acciones de servidor, configuración y esquemas de estado.",
+        "t14": "<c0>Capa compartida (<c1>src/shared/*</c1>):</c0> servicios y utilidades transversales sin lógica de negocio, como el cliente de base de datos, la validación, la configuración de Sentry y los componentes genéricos.",
+        "t15": "Usamos <c0>TanStack Start y TanStack Router</c0> para tener rutas basadas en archivos y totalmente tipadas. Esto incluye el renderizado en servidor (SSR), la hidratación y la validación de los parámetros de búsqueda:",
+        "t16": "<c0>Rutas sin segmento:</c0> las carpetas con guion bajo (como <c1>_landing</c1> o <c2>_docs</c2>) agrupan páginas con el mismo diseño sin cambiar la dirección.",
+        "t17": "<c0>Acciones de servidor e hidratación:</c0> los datos se piden en los cargadores de ruta, así que llegan desde el servidor y se hidratan en el cliente con tipos completos.",
+        "t18": "Para que el código siga siendo fácil de mantener, los módulos respetan límites estrictos:",
+        "t19": "⚠️ Convención clave: cero importaciones entre módulos",
+        "t20": "Los archivos de <c0>src/modules/ai/</c0> nunca deben importar de <c1>src/modules/auth/</c1>. Si dos módulos necesitan compartir algo, se traslada a un módulo compartido en <c2>src/modules/shared/</c2> o a la capa <c3>src/shared/</c3>.",
+        "t21": "La aplicación coordina el estado del cliente con los modelos del servidor mediante un flujo de datos claro:",
+        "t22": "<c0>Los cargadores de ruta</c0> obtienen los datos iniciales en el servidor durante la petición.",
+        "t23": "<c0>React Hook Form</c0> valida la entrada del usuario con esquemas definidos en <c1>Zod</c1>.",
+        "t24": "<c0>TanStack Query</c0> lanza las mutaciones, valida datos, actualiza la caché y gestiona los estados optimistas en el cliente.",
+        "t25": "El diagrama muestra cómo pasan las peticiones por la aplicación, desde las vistas del cliente hasta los módulos de dominio y las utilidades compartidas:",
+        "t26": "Diagrama de capas de la arquitectura modular",
+        "t27": "Mapa de capas de la arquitectura modular"
+      },
+      "conventions": {
+        "t1": "Límites verticales de los módulos",
+        "t2": "Configuración de entorno y seguridad",
+        "t3": "Reglas de colocación de rutas",
+        "t4": "Convenciones de pruebas",
+        "t5": "Visión de la arquitectura",
+        "t6": "Detalle del mapa de módulos",
+        "t7": "Convenciones",
+        "t8": "Mantén los equipos alineados y las aplicaciones mantenibles en todo el ecosistema.",
+        "t9": "La coherencia permite entregar antes y abarata el mantenimiento. Con convenciones estrictas, el código se mantiene simple y la incorporación de nuevas personas es fácil.",
+        "t10": "La regla más importante de la plantilla es la separación de los módulos de negocio:",
+        "t11": "<c0>Todo junto en su dominio:</c0> guarda componentes, acciones de servidor, configuración y lógica dentro de la carpeta del módulo (p. ej. <c1>src/modules/ai/</c1>).",
+        "t12": "<c0>Sin importaciones entre módulos:</c0> el código de <c1>src/modules/ai/</c1> no debe importar directamente de <c2>src/modules/auth/</c2>.",
+        "t13": "<c0>Promoción a compartido:</c0> si varios módulos necesitan un código, muévelo a <c1>src/modules/shared/</c1> o conviértelo en una utilidad genérica en la capa <c2>src/shared/</c2>.",
+        "t14": "Para evitar errores en ejecución, nunca llames a <c0>process.env</c0> o <c1>import.meta.env</c1> directamente en los componentes. Valida toda la configuración de entorno al arrancar:",
+        "t15": "Usamos TanStack Router con rutas basadas en archivos. Mantén los archivos de ruta ligeros y delega el diseño en los componentes de cada módulo:",
+        "t16": "Define las rutas en <c0>src/routes/</c0>.",
+        "t17": "Importa la vista o el diseño desde la carpeta de tu módulo.",
+        "t18": "Evita escribir interfaz compleja directamente en los archivos de ruta.",
+        "t19": "Ejecutamos pruebas automáticas para conservar la seguridad de tipos y la fiabilidad:",
+        "t20": "<c0>Pruebas unitarias y de componentes:</c0> se ejecutan con <c1>Vitest</c1> (<c2>pnpm test:unit</c2>). Coloca cada prueba junto a su componente con el sufijo <c3>.spec.ts</c3>.",
+        "t21": "<c0>Pruebas E2E en navegador:</c0> se ejecutan con <c1>Playwright</c1> (<c2>pnpm test:e2e</c2>). Guárdalas en <c3>tests/e2e/</c3> para probar la autenticación y la generación con IA."
+      },
+      "designTokens": {
+        "t1": "Variables de color OKLCH",
+        "t2": "Tipografías",
+        "t3": "Radios y sombras",
+        "t4": "Cambio de tema",
+        "t5": "Detalle del mapa de módulos",
+        "t6": "Convenciones del código",
+        "t7": "Tokens de diseño",
+        "t8": "Cambia la marca rápido y mantén la interfaz coherente entre productos.",
+        "t9": "Los tokens de diseño son los valores visuales básicos de nuestro sistema de diseño. Se definen como variables CSS en <c0>src/shared/styles/globals.css</c0>, así que puedes cambiar colores, tipografías, márgenes y bordes desde un solo archivo.",
+        "t10": "La plantilla usa el modelo de color <c0>OKLCH</c0>, un espacio de color moderno con un brillo percibido uniforme entre tonos. Facilita mantener la accesibilidad y el contraste al alternar entre modo claro y oscuro.",
+        "t11": "Variable",
+        "t12": "Valor en tema claro",
+        "t13": "Valor en tema oscuro",
+        "t14": "Uso",
+        "t15": "Fondo base de la aplicación",
+        "t16": "Texto principal",
+        "t17": "Botones, etiquetas activas, resaltados",
+        "t18": "Widgets y tarjetas del panel",
+        "t19": "Bordes divisorios",
+        "t20": "Usamos tipografías del sistema para cargar rápido y dar un aspecto nativo en cada sistema operativo:",
+        "t21": "<c0>Sans (texto de la interfaz):</c0> asignada a <c1>Geist</c1>, con las fuentes del sistema de Apple y Segoe UI como respaldo.",
+        "t22": "<c0>Mono (datos y código):</c0> <c1>Geist Mono</c1> para bloques de código, registros y tablas financieras.",
+        "t23": "El radio de los bordes escala de forma dinámica para que todo sea coherente:",
+        "t24": "<c0>Radio de borde (<c1>--radius</c1>):</c0> por defecto <c2>0.625rem</c2> (10px). Los elementos internos se ajustan solos (p. ej. <c3>--radius-sm</c3> equivale a <c4>var(--radius) - 4px</c4>).",
+        "t25": "<c0>Sombras:</c0> escalas de elevación preconfiguradas desde <c1>shadow-xs</c1> (1px) hasta <c2>shadow-2xl</c2> (para diálogos).",
+        "t26": "Se detecta la preferencia del sistema y se puede forzar el tema con <c0>next-themes</c0>. Para personalizar tu marca:",
+        "t27": "Actualiza las coordenadas de color en <c0>src/shared/styles/globals.css</c0>.",
+        "t28": "Evita valores hexadecimales fijos en los componentes. Usa las clases de Tailwind que consumen estos tokens (p. ej. <c0>bg-primary</c0> o <c1>border-border</c1>)."
+      },
+      "moduleMap": {
+        "t1": "Mecanismo de registro",
+        "t2": "Catálogo de módulos",
+        "t3": "Sintaxis del manifiesto",
+        "t4": "Flujo de resolución de módulos",
+        "t5": "Visión de la arquitectura",
+        "t6": "Convenciones de desarrollo",
+        "t7": "Mapa de módulos",
+        "t8": "Los bloques incluidos y su lugar en la arquitectura base.",
+        "t9": "El código se organiza en módulos autocontenidos en <c0>src/modules/*</c0>. Así es fácil añadir funciones o quitar módulos que no uses.",
+        "t10": "Cada módulo se registra exponiendo un objeto <c0>AppModuleManifest</c0> que define sus rutas, menús, dependencias y widgets. El núcleo (<c1>src/modules/core</c1>) lee estos manifiestos para configurar diseños, barras laterales y widgets.",
+        "t11": "La plantilla trae estos módulos:",
+        "t12": "ID del módulo",
+        "t13": "Propósito",
+        "t14": "Funciones incluidas",
+        "t15": "Marketing y conversión",
+        "t16": "Portada con ondas, tablas comparativas, listas interactivas de despliegue",
+        "t17": "Control de acceso",
+        "t18": "Validación de sesiones, inicio de sesión con Clerk, middleware de rutas",
+        "t19": "Núcleo del producto",
+        "t20": "Gráficas de telemetría, consultas a la base de datos, resumen de transacciones",
+        "t21": "Operaciones cognitivas",
+        "t22": "Modelos locales (Ollama, LM Studio), en la nube (OpenAI, Anthropic), registros de auditoría",
+        "t23": "Directorio y perfiles",
+        "t24": "Gestión de roles (administrador, miembro), formularios de edición, registros de actividad",
+        "t25": "Configuración del sistema",
+        "t26": "Controles visuales y visibilidad de las herramientas de desarrollo",
+        "t27": "Interfaz de soporte",
+        "t28": "Registros de diagnóstico interactivos, pruebas de conexión",
+        "t29": "Cada módulo declara su configuración en un archivo <c0>manifest.ts</c0>. Por ejemplo:",
+        "t30": "El diagrama muestra cómo la aplicación resuelve dependencias y carga módulos dinámicamente:"
+      },
+      "documentation": {
+        "t1": "Recorrido recomendado",
+        "t2": "Modelo de soporte",
+        "t3": "Contactar con soporte",
+        "t4": "Guías paso a paso",
+        "t5": "Preguntas frecuentes",
+        "t6": "Guía de documentación",
+        "t7": "Tu mapa desde el clon hasta un producto listo para producción.",
+        "t8": "Esta es la documentación de soporte. Te ayuda a instalar, personalizar, probar y desplegar tu aplicación SaaS con la plantilla edd Starter.",
+        "t9": "Para sacarle el máximo partido, recomendamos estos pasos:",
+        "t10": "<c0>Entiende la base:</c0> lee las páginas de <c1>Arquitectura</c1> y <c2>Mapa de módulos</c2> para saber cómo está organizado el código.",
+        "t11": "<c0>Pon tu marca:</c0> sigue la guía de <c1>Tokens de diseño</c1> para cambiar colores, tipografía y logotipos.",
+        "t12": "<c0>Despliega en producción:</c0> repasa la lista de las <c1>guías paso a paso</c1> para desplegar en tu plataforma de alojamiento.",
+        "t13": "Ofrecemos canales de soporte asíncronos para resolver problemas:",
+        "t14": "<c0>Foro e incidencias de GitHub:</c0> lo mejor para dudas generales, errores y peticiones. El equipo y la comunidad los revisan a diario.",
+        "t15": "<c0>Canales de Slack o Discord:</c0> contacto directo con los responsables durante tu incorporación.",
+        "t16": "<c0>Plazos de respuesta:</c0> procuramos contestar en 24 a 48 horas en días laborables.",
+        "t17": "Si necesitas ayuda directa con la puesta en marcha, integraciones a medida o arquitectura, escríbenos a:",
+        "t18": "Incluye el nombre de tu proyecto, una descripción breve del problema y los registros o errores relevantes."
+      },
+      "examples": {
+        "t1": "Esqueleto SaaS",
+        "t2": "Interfaz de panel",
+        "t3": "Diseños de portada",
+        "t4": "Herramientas internas",
+        "t5": "Guías paso a paso",
+        "t6": "Preguntas frecuentes",
+        "t7": "Ejemplos",
+        "t8": "Implementaciones de referencia para inspirar tu producto.",
+        "t9": "Estas implementaciones muestran cómo usar la plantilla edd Starter para construir distintos tipos de aplicaciones web.",
+        "t10": "Un diseño completo para aplicaciones SaaS por suscripción:",
+        "t11": "<c0>Autenticación:</c0> carpetas protegidas en <c1>src/routes/_dashboard/</c1> que verifican la sesión antes de cargar.",
+        "t12": "<c0>Tablas de datos:</c0> tablas prediseñadas en facturación con facturas, estado de las suscripciones y actividad.",
+        "t13": "<c0>Integración con Stripe:</c0> rutas de ejemplo para redirigir al pago y registrar eventos de facturación.",
+        "t14": "Vista previa de un panel construido con la plantilla:",
+        "t15": "Maqueta de la interfaz de un panel de telemetría SaaS",
+        "t16": "Colección de portadas optimizadas para convertir y cargar rápido:",
+        "t17": "<c0>Cabeceras:</c0> titulares llamativos con llamadas a la acción y bloques de línea de comandos.",
+        "t18": "<c0>Tablas de precios:</c0> tarjetas adaptables con selector de facturación mensual o anual.",
+        "t19": "<c0>Opiniones:</c0> listas dinámicas de reseñas, testimonios y logotipos.",
+        "t20": "Estructura para herramientas de administración, paneles de soporte y visores de base de datos:",
+        "t21": "<c0>Datos y búsqueda:</c0> búsquedas con validación, filtros y listas paginadas.",
+        "t22": "<c0>Control de roles:</c0> protecciones que reservan los ajustes de administración a los roles autorizados."
+      },
+      "faq": {
+        "t1": "¿Para qué sirve edd Starter?",
+        "t2": "¿Puedo quedarme solo con algunos módulos?",
+        "t3": "¿Cuánto se tarda en instalarlo?",
+        "t4": "¿Qué soporte incluye?",
+        "t5": "¿Es de código abierto?",
+        "t6": "Visión de la arquitectura",
+        "t7": "Guías paso a paso",
+        "t8": "Preguntas frecuentes",
+        "t9": "Respuestas rápidas a las dudas habituales.",
+        "t10": "Estas son las respuestas a las preguntas más comunes sobre la plantilla edd Starter. Si la tuya no está, busca en las incidencias de GitHub o escríbenos por los canales de soporte.",
+        "t11": "edd Starter es una base para construir y desplegar rápido aplicaciones SaaS, portadas y herramientas internas. Trae valores fiables, carpetas modulares y rutas tipadas desde el primer momento.",
+        "t12": "Sí. La plantilla es modular y las funciones están aisladas. Si tu producto mínimo no necesita algún módulo (como la IA o las gráficas avanzadas), puedes borrar sus carpetas y rutas sin romper el resto.",
+        "t13": "Menos de 10 minutos. Clona el repositorio, instala las dependencias, arranca el contenedor de la base de datos y tendrás la aplicación funcionando en local, lista para personalizar.",
+        "t14": "Ofrecemos soporte asíncrono mediante incidencias de GitHub y correo. Procuramos responder en 24 a 48 horas en días laborables.",
+        "t15": "Sí, edd Starter es software de código abierto con licencia MIT. Puedes usarlo en proyectos personales y comerciales."
+      },
+      "guides": {
+        "t1": "Clonar e instalar",
+        "t2": "Personalización visual",
+        "t3": "Gestión de módulos",
+        "t4": "Despliegue",
+        "t5": "Índice de documentación",
+        "t6": "Preguntas frecuentes",
+        "t7": "Guías",
+        "t8": "Seguir los pasos en orden siempre gana a instalar al azar.",
+        "t9": "Sigue estas guías para tener la aplicación funcionando en local y desplegada en producción.",
+        "t10": "1. Clonar e instalar",
+        "t11": "Pon el proyecto en marcha en tu máquina de desarrollo:",
+        "t12": "Clona el repositorio:",
+        "t13": "<c0>Instala las dependencias:</c0> comprueba que tienes <c1>pnpm</c1>.<c2><c3>pnpm install</c3></c2>",
+        "t14": "<c0>Arranca la base de datos local:</c0> levanta el contenedor de PostgreSQL.<c1><c2>pnpm db:up</c2></c1>",
+        "t15": "<c0>Aplica las migraciones:</c0> crea las tablas y los datos iniciales.<c1><c2>pnpm db:migrate && pnpm db:seed:admin</c2></c1>",
+        "t16": "<c0>Arranca el servidor de desarrollo:</c0><c1><c2>pnpm dev</c2></c1>Abre <c3>http://localhost:3000</c3> en el navegador para comprobar la instalación.",
+        "t17": "2. Personalización visual",
+        "t18": "Adapta la marca a tu empresa o producto:",
+        "t19": "<c0>Colores del tema:</c0> abre <c1>src/shared/styles/globals.css</c1> y cambia <c2>--primary</c2>, <c3>--radius</c3> y <c4>--background</c4> en los bloques <c5>:root</c5> (claro) y <c6>.dark</c6> (oscuro).",
+        "t20": "<c0>Logotipos y textos:</c0> edita las portadas y los textos de <c1>src/modules/landing/components/</c1>.",
+        "t21": "3. Gestión de módulos",
+        "t22": "Mantén el código ligero desactivando lo que no necesites:",
+        "t23": "Para quitar la IA local, elimina las importaciones de los módulos de IA en tus diseños y borra sus rutas.",
+        "t24": "Respeta los <c0>límites entre módulos</c0> para que un cambio en una zona no rompa otras.",
+        "t25": "4. Despliegue",
+        "t26": "Cuando vayas a publicar en producción:",
+        "t27": "Configura en tu plataforma las variables de entorno (base de datos, claves de Clerk, direcciones de Sentry).",
+        "t28": "Haz que las migraciones se apliquen solas al desplegar añadiendo el paso a la construcción o a la publicación:<c0><c1>pnpm db:migrate</c1></c0>",
+        "t29": "Construye la aplicación y arranca el servidor:<c0><c1>pnpm build && pnpm preview</c1></c0>"
+      },
+      "shell": {
+        "t1": "En esta página",
+        "t2": "Siguientes pasos y enlaces"
+      }
+    },
+    "index": "Índice de documentación",
+    "toggleNav": "Mostrar u ocultar la lista de enlaces"
   },
   "dataTable": {
     "selected": "seleccionados",
-    "searchByColumn": "Buscar por {{column}}...",
-    "searchAll": "Buscar en todas las columnas...",
-    "advancedFilters": "Filtros avanzados",
-    "groupBy": "Agrupar",
     "export": "Exportar",
     "selectAllRows": "Seleccionar todas las filas",
     "selectRow": "Seleccionar fila",
     "all": "Todos",
-    "filterBy": "Filtrar por ",
-    "columns": "Columnas"
+    "columns": "Columnas",
+    "capped": "Mostrando las primeras {{count}} filas. Busca o filtra para llegar al resto.",
+    "search": {
+      "mode": "Modo de búsqueda",
+      "auto": "Automático",
+      "autoHint": "Contiene; con 1-2 letras, inicio de palabra",
+      "wordStart": "Inicio de palabra",
+      "wordStartHint": "Solo donde empieza una palabra, también tras @ . -",
+      "contains": "Contiene",
+      "containsHint": "Lenta con 1-2 letras en tablas grandes",
+      "exact": "Exacto",
+      "exactHint": "El campo completo, sin distinguir mayúsculas",
+      "slow": "Esta búsqueda recorre toda la tabla y puede tardar varios segundos. Escribe al menos 3 letras o cambia el modo de búsqueda.",
+      "timeout": "La búsqueda tardó demasiado y se detuvo. Escribe más letras o usa «Inicio de palabra».",
+      "running": "Sigue buscando…"
+    }
   },
   "databaseAdmin": {
-    "title": "Administración de base de datos",
-    "subtitle": "Gestiona perfiles de conexión, prueba conectividad y ejecuta migraciones. Solo super_admin tiene acceso.",
     "envProfile": ".env DATABASE_URL",
     "nav": {
       "title": "Base de datos"
@@ -1397,7 +2029,8 @@
     "profiles": {
       "title": "Perfiles de conexión",
       "subtitle": "Define bases de datos alternativas. Activa una para hacer hot-swap sin reiniciar.",
-      "empty": "Sin perfiles aún"
+      "empty": "Sin perfiles aún",
+      "deleted": "Perfil eliminado"
     },
     "fields": {
       "label": "Etiqueta",
@@ -1483,8 +2116,12 @@
       "locale": "Idioma",
       "provider": "Proveedor",
       "querySnippet": "Fragmento de consulta",
-      "timestamp": "Fecha y hora"
-    }
+      "timestamp": "Fecha y hora",
+      "user": "Usuario"
+    },
+    "title": "Auditoría de idioma",
+    "description": "Supervisa y controla en tiempo real el idioma de las respuestas de IA.",
+    "forceLanguage": "Forzar idioma:"
   },
   "widgets": {
     "configure": "Widgets",
@@ -1492,5 +2129,13 @@
       "reset": "Restablecer",
       "title": "Gestionar widgets"
     }
+  },
+  "notifications": {
+    "empty": "No hay notificaciones"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "No encontramos la página que buscas. Puede que se haya eliminado, cambiado de nombre o que no exista.",
+    "backHome": "Volver al inicio"
   }
 }

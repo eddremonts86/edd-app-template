@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, ExternalLink } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export interface RelatedLink {
   label: string
@@ -22,6 +23,8 @@ interface DocPageProps {
 }
 
 export function DocPage({ title, summary, children, relatedLinks, sections }: DocPageProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="doc-page space-y-8">
       {/* Header section */}
@@ -40,7 +43,7 @@ export function DocPage({ title, summary, children, relatedLinks, sections }: Do
       {sections && sections.length > 0 && (
         <nav className="p-4 rounded-xl border border-border/30 bg-secondary/15 max-w-fit">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
-            On this page
+            {t('docs.pages.shell.t1')}
           </p>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {sections.map((section) => (
@@ -67,7 +70,7 @@ export function DocPage({ title, summary, children, relatedLinks, sections }: Do
       {relatedLinks && relatedLinks.length > 0 && (
         <footer className="mt-12 pt-6 border-t border-border/40">
           <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">
-            Next steps & related links
+            {t('docs.pages.shell.t2')}
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {relatedLinks.map((link) => {
@@ -88,7 +91,7 @@ export function DocPage({ title, summary, children, relatedLinks, sections }: Do
               ) : (
                 <Link
                   key={link.to}
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
                   to={link.to as any}
                   className="flex items-center justify-between p-3.5 rounded-xl border border-border/40 bg-secondary/10 hover:bg-secondary/20 hover:border-border transition-all group"
                 >

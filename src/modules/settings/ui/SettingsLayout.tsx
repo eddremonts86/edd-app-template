@@ -7,6 +7,7 @@ import {
   IconTool,
   IconPalette,
   IconShare,
+  IconColorSwatch,
 } from '@tabler/icons-react'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
@@ -15,8 +16,8 @@ import { useTranslation } from 'react-i18next'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { getSettingsNavigation } from '@/modules'
 import { useCurrentUser } from '@/modules/users'
-import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
 import { cn } from '@/shared/lib/utils'
+import { NoAccess } from '@/shared/ui/NoAccess'
 
 interface NavItem {
   label: string
@@ -39,10 +40,11 @@ interface NavSection {
 export function SettingsLayout() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const { roleKey } = useCurrentUser()
+  const { roleKey, can } = useCurrentUser()
 
-  const canAccessDeveloper = hasPermissionForRole(roleKey, 'site_settings.update')
-  const canAccessSystem = hasPermissionForRole(roleKey, 'users.delete')
+  const canAccessDeveloper = can('ai_settings.update')
+  const canAccessBranding = can('site_settings.update')
+  const canAccessSystem = can('ai_log.read')
 
   const sections: NavSection[] = [
     {
@@ -104,13 +106,18 @@ export function SettingsLayout() {
       label: t('settings.nav.branding'),
       description: t('settings.nav.brandingDesc'),
       icon: IconPalette,
-      visible: canAccessDeveloper,
-      defaultOpen: pathname.includes('/site_settings'),
+      visible: canAccessBranding,
+      defaultOpen: pathname.includes('/site_settings') || pathname.includes('/themes'),
       items: [
         {
           label: t('settings.nav.socialLinks'),
           to: '/dashboard/settings/site_settings',
           icon: IconShare,
+        },
+        {
+          label: t('settings.nav.themes'),
+          to: '/dashboard/settings/themes',
+          icon: IconColorSwatch,
         },
       ],
     },
@@ -126,7 +133,7 @@ export function SettingsLayout() {
    * item's icon. Nothing about a module is named here, so a clone that disables
    * one simply has one group fewer.
    */
-  const moduleSections = getSettingsNavigation({ t, roleKey })
+  const moduleSections = getSettingsNavigation({ t, roleKey, can })
 
   for (const moduleSection of moduleSections) {
     const items: NavItem[] = moduleSection.items
@@ -158,26 +165,32 @@ export function SettingsLayout() {
     .filter((section) => section.visible && section.items.length > 0)
     .sort((left, right) => left.order - right.order)
 
+  // A section's address typed by hand is as closed as its missing link.
+  const closed = sections.some(
+    (section) => !section.visible && section.items.some((item) => pathname.startsWith(item.to)),
+  )
+
   return (
-    <div className="w-full pb-6">
-      <div className="flex flex-col gap-1 mb-8">
+    // A screen with a table brings its own heading and takes the height of the window.
+    <div className="group/settings flex w-full flex-col pb-6 md:has-[[data-table-page]]:h-full md:has-[[data-table-page]]:min-h-0 md:has-[[data-table-page]]:pb-0">
+      <div className="mb-8 flex flex-col gap-1 group-has-[[data-table-page]]/settings:hidden">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('settings.title')}</h1>
         <p className="text-muted-foreground max-w-2xl">{t('settings.description')}</p>
       </div>
 
       {/* Single column on phones: a 208px shrink-0 rail beside the content left
           it 103px wide at 375px, which clipped every settings card. */}
-      <div className="flex flex-col gap-6 md:flex-row md:gap-8 md:items-start">
+      <div className="flex flex-col gap-6 md:flex-row md:gap-8 md:items-start md:group-has-[[data-table-page]]/settings:min-h-0 md:group-has-[[data-table-page]]/settings:flex-1 md:group-has-[[data-table-page]]/settings:items-stretch">
         {/* Left nav */}
-        <nav className="flex flex-col gap-1 md:w-52 md:shrink-0">
+        <nav className="flex flex-col gap-1 md:w-52 md:shrink-0 md:overflow-y-auto">
           {visibleSections.map((section) => (
             <SettingsNavSection key={section.id} section={section} currentPath={pathname} />
           ))}
         </nav>
 
         {/* Content */}
-        <div className="min-w-0 flex-1">
-          <Outlet />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {closed ? <NoAccess /> : <Outlet />}
         </div>
       </div>
     </div>

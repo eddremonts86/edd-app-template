@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { getDashboardStatsFn } from '@/modules/dashboard/api/dashboard.fn'
 import { syncAuthenticatedUserFn } from '@/modules/users/api/users.fn'
 
@@ -32,7 +32,9 @@ vi.mock('@/shared/lib/env', () => ({ isE2E: false }))
 
 /** A database with no profiles yet. */
 const emptyDb = {
-  select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }),
+  select: () => ({
+    from: () => ({ where: () => Object.assign(Promise.resolve([]), { limit: async () => [] }) }),
+  }),
   insert: () => ({
     values: (row: Record<string, unknown>) => {
       mocks.inserted(row)
@@ -70,6 +72,35 @@ describe('server functions use the signed-in session', () => {
         provider: 'better-auth',
       }),
     )
+  })
+
+  it('tells a Clerk session what its profile role may do', async () => {
+    const profile = {
+      id: '1',
+      role: 'admin',
+      provider: 'clerk',
+      authUserId: 'clerk-sam',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    mocks.requireAuthUser.mockResolvedValue({
+      provider: 'clerk',
+      userId: 'clerk-sam',
+      email: 'sam@example.com',
+    })
+    mocks.loadDb.mockResolvedValue({
+      select: () => ({
+        from: () => ({
+          // The profile is found; nothing is stored in role_permissions.
+          where: () => Object.assign(Promise.resolve([]), { limit: async () => [profile] }),
+        }),
+      }),
+    })
+
+    await expect(syncAuthenticatedUserFn({ data: extra })).resolves.toMatchObject({
+      roleKey: 'admin',
+      permissions: expect.arrayContaining(['users.read']),
+    })
   })
 
   it.each([

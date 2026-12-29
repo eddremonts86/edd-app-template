@@ -58,8 +58,7 @@ export function SystemSettings() {
                   {t('settings.sections.interface')}
                 </CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
-                  Adjust global display properties, application language, and user interfaces
-                  themes.
+                  {t('settings.interface.description')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -73,10 +72,8 @@ export function SystemSettings() {
 
       <div className="sticky bottom-6 z-10 flex items-center justify-end gap-3 rounded-xl border bg-background/80 p-4 shadow-lg backdrop-blur-md md:static md:shadow-none md:backdrop-blur-none">
         <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" disabled={isSaving}>
-              {t('settings.actions.reset')}
-            </Button>
+          <AlertDialogTrigger render={<Button variant="outline" disabled={isSaving} />}>
+            {t('settings.actions.reset')}
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>

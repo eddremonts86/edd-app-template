@@ -100,7 +100,7 @@ function DocsLayout() {
           variant="outline"
           onClick={toggleMobileMenu}
           className="h-8 w-8 p-0 flex items-center justify-center border-border/50"
-          aria-label="Toggle navigation links list"
+          aria-label={t('docs.toggleNav')}
         >
           {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </Button>
@@ -123,7 +123,7 @@ function DocsLayout() {
                 activeProps={{ className: 'bg-primary/10 text-primary hover:bg-primary/15' }}
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                Documentation Index
+                {t('docs.index')}
               </Link>
             </div>
 
@@ -137,7 +137,7 @@ function DocsLayout() {
                   {group.items.map((item) => (
                     <Link
                       key={item.to}
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      // oxlint-disable-next-line @typescript-eslint/no-explicit-any
                       to={item.to as any}
                       onClick={handleLinkClick}
                       className="group flex items-center justify-between px-3 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/35 transition-colors"

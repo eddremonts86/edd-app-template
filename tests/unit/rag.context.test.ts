@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test'
 import {
   injectDynamicContext,
   detectIntent,
@@ -40,6 +40,9 @@ vi.mock('@/shared/lib/db/schema', () => ({
 vi.mock('drizzle-orm', () => ({
   desc: vi.fn(),
 }))
+
+const { isAllowed } = vi.hoisted(() => ({ isAllowed: vi.fn() }))
+vi.mock('@/shared/lib/auth/authorize', () => ({ isAllowed }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -89,6 +92,28 @@ describe('Intent Detection', () => {
   it('matches keywords as words, not substrings', () => {
     // "Copenhagen" contains "open"; it is not a navigation question.
     expect(detectIntent('what is the weather in Copenhagen?')).toEqual([])
+  })
+})
+
+describe('user data in the context', () => {
+  it('reads no accounts for a caller without users.read', async () => {
+    isAllowed.mockResolvedValue(false)
+    const { getDb } = await import('@/shared/lib/db')
+
+    const context = await injectDynamicContext('how many users are there?', 'en')
+
+    expect(isAllowed).toHaveBeenCalledWith('users.read')
+    expect(context).not.toContain('Total Users')
+    expect(context).toContain('does not have permission')
+    expect(getDb().select).not.toHaveBeenCalled()
+  })
+
+  it('gives the directory to a caller with users.read', async () => {
+    isAllowed.mockResolvedValue(true)
+
+    const context = await injectDynamicContext('how many users are there?', 'en')
+
+    expect(context).toContain('Total Users: 0')
   })
 })
 

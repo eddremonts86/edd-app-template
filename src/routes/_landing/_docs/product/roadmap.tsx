@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/product/roadmap')({
@@ -6,96 +7,80 @@ export const Route = createFileRoute('/_landing/_docs/product/roadmap')({
 })
 
 function RoadmapPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'near-term', title: 'Near-Term: Q2 2026' },
-    { id: 'mid-term', title: 'Mid-Term: Q3 2026' },
-    { id: 'long-term', title: 'Long-Term: Q4 2026' },
-    { id: 'contributing', title: 'Contributing' },
+    { id: 'near-term', title: t('docs.pages.roadmap.t1') },
+    { id: 'mid-term', title: t('docs.pages.roadmap.t2') },
+    { id: 'long-term', title: t('docs.pages.roadmap.t3') },
+    { id: 'contributing', title: t('docs.pages.roadmap.t4') },
   ]
 
   const relatedLinks = [
-    { label: 'Changelog History', to: '/product/changelog' },
-    { label: 'Integration Matrix', to: '/product/integrations' },
+    { label: t('docs.pages.roadmap.t5'), to: '/product/changelog' },
+    { label: t('docs.pages.roadmap.t6'), to: '/product/integrations' },
   ]
 
   return (
     <DocPage
-      title="Roadmap"
-      summary="A living plan focused on shipping speed and sustainable foundations."
+      title={t('docs.pages.roadmap.t7')}
+      summary={t('docs.pages.roadmap.t8')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        The edd Starter roadmap focuses on developer velocity, visual feedback, and reliable
-        production foundations. Rather than chasing every trending library, we focus on providing a
-        stable platform for launching SaaS MVPs.
-      </p>
+      <p>{t('docs.pages.roadmap.t9')}</p>
 
-      <h2 id="near-term">Near-Term: Q2 2026</h2>
+      <h2 id="near-term">{t('docs.pages.roadmap.t1')}</h2>
       <p>
-        <strong>Focus: Visual Telemetry, AI Extensions, and Route Hydration Optimization</strong>
+        <strong>{t('docs.pages.roadmap.t10')}</strong>
       </p>
       <ul>
         <li>
-          <strong>AI Providers Adapter:</strong> Complete the provider adapters to support OpenAI,
-          Anthropic, and local models (Ollama, LM Studio) out-of-the-box.
+          <Trans i18nKey="docs.pages.roadmap.t11" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Sentry Logging Integrations:</strong> Configure automated error tracking across
-          layouts, loaders, and server actions.
+          <Trans i18nKey="docs.pages.roadmap.t12" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Landing Page Blocks:</strong> Add comparison tables and checklist widgets directly
-          into the core landing layout.
+          <Trans i18nKey="docs.pages.roadmap.t13" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="mid-term">Mid-Term: Q3 2026</h2>
+      <h2 id="mid-term">{t('docs.pages.roadmap.t2')}</h2>
       <p>
-        <strong>Focus: Payments Module, Billing Portal, and Workspace Management</strong>
+        <strong>{t('docs.pages.roadmap.t14')}</strong>
       </p>
       <ul>
         <li>
-          <strong>Billing Adapter:</strong> Implement ready-to-use billing configurations for Stripe
-          and LemonSqueezy, including checkout redirect flows and secure webhook validators.
+          <Trans i18nKey="docs.pages.roadmap.t15" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Workspace Organizations:</strong> Support workspace switching, role-based invites
-          (admin, member), and tenant-level configurations.
+          <Trans i18nKey="docs.pages.roadmap.t16" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>CLI Bootstrapper:</strong> Build a CLI tool (e.g. <code>npx create-edd-app</code>)
-          to scaffold new modules and configure routes automatically.
+          <Trans i18nKey="docs.pages.roadmap.t17" components={{ c0: <strong />, c1: <code /> }} />
         </li>
       </ul>
 
-      <h2 id="long-term">Long-Term: Q4 2026</h2>
+      <h2 id="long-term">{t('docs.pages.roadmap.t3')}</h2>
       <p>
-        <strong>Focus: Performance Audits, Edge Rendering, and Native App Shells</strong>
+        <strong>{t('docs.pages.roadmap.t18')}</strong>
       </p>
       <ul>
         <li>
-          <strong>Edge-Ready Database Adapters:</strong> Swap database connections to edge-ready
-          pools (like Neon or Supabase connection pooling).
+          <Trans i18nKey="docs.pages.roadmap.t19" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Telemetry Diagnostics:</strong> Include standard dashboards for measuring response
-          latency and monitoring API usage metrics.
+          <Trans i18nKey="docs.pages.roadmap.t20" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="contributing">Contributing</h2>
-      <p>edd Starter is open source. If you want to contribute:</p>
+      <h2 id="contributing">{t('docs.pages.roadmap.t4')}</h2>
+      <p>{t('docs.pages.roadmap.t21')}</p>
       <ol>
-        <li>Browse our active issues on GitHub or suggest an architecture improvement.</li>
-        <li>
-          Before starting work on a pull request, create a GitHub issue to align with the core
-          maintainers on the implementation path.
-        </li>
-        <li>
-          Ensure your changes pass type-checks, linter checks, and automated Vitest/Playwright tests
-          before submitting.
-        </li>
+        <li>{t('docs.pages.roadmap.t22')}</li>
+        <li>{t('docs.pages.roadmap.t23')}</li>
+        <li>{t('docs.pages.roadmap.t24')}</li>
       </ol>
     </DocPage>
   )

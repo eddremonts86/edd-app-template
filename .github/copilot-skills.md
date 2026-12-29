@@ -47,21 +47,21 @@ If a needed Shadcn component doesn't exist:
 
 ## Code Quality Enforcement
 
-**ALWAYS run ESLint + Prettier after code modifications:**
+**ALWAYS run `pnpm check:fix` after code modifications:**
 
 ### VS Code Setup
 
-The project uses ESLint for linting and Prettier for formatting:
+The project uses Vite+ (Oxlint for linting, Oxfmt for formatting):
 
-- Install: `esbenp.prettier-vscode` + `dbaeumer.vscode-eslint`
+- Install: `VoidZero.vite-plus-extension-pack`
 - Auto-format on save is enabled in `.vscode/settings.json`
-- ESLint auto-fix runs on save via code actions
+- Oxlint auto-fix runs on save via code actions
 
 ### Automatic Linting Workflow
 
 After ANY code change (create, edit, refactor):
 
-1. Save the file (Prettier formats + ESLint fixes apply automatically)
+1. Save the file (Oxfmt formats + Oxlint fixes apply automatically)
 2. If errors remain after save, run `pnpm lint:fix` manually
 3. For final validation, run `pnpm type-check`
 
@@ -77,12 +77,12 @@ After ANY code change (create, edit, refactor):
 ```bash
 pnpm lint          # Check for lint issues (no fixes)
 pnpm lint:fix      # Auto-fix lint issues
-pnpm format        # Format all files with Prettier
+pnpm format        # Format all files with Oxfmt
 pnpm format:check  # Check formatting without writing
 pnpm type-check    # TypeScript validation
 ```
 
-### Common ESLint Fixes
+### Common Lint Fixes
 
 - Unused variables/imports removal
 - Consistent type imports (`import type { ... }`)
@@ -92,12 +92,12 @@ pnpm type-check    # TypeScript validation
 
 ### Error Handling
 
-If ESLint reports unfixable errors:
+If Oxlint reports unfixable errors:
 
 1. Read the error message carefully
 2. Apply manual fixes
 3. Re-run `pnpm lint:fix` or save in VS Code
-4. Update `eslint.config.js` if rule needs adjustment (rare)
+4. Update the `lint` block in `vite.config.ts` if rule needs adjustment (rare)
 
 ---
 
@@ -106,8 +106,8 @@ If ESLint reports unfixable errors:
 ### For Every Code Change:
 
 - [ ] Use Shadcn UI components (not raw HTML)
-- [ ] Save file in VS Code (Prettier formats + ESLint fixes)
-- [ ] Fix any remaining ESLint errors manually if needed
+- [ ] Save file in VS Code (Oxfmt formats + Oxlint fixes)
+- [ ] Fix any remaining lint errors manually if needed
 - [ ] Run `pnpm type-check` for TS validation
 - [ ] Verify no compilation errors
 
@@ -116,7 +116,7 @@ If ESLint reports unfixable errors:
 - [ ] Check for existing Shadcn components
 - [ ] Create missing components in `src/shared/ui/`
 - [ ] Export from barrel files (`index.ts`)
-- [ ] Save files (Prettier + ESLint auto-apply)
+- [ ] Save files (Oxfmt + Oxlint auto-apply)
 - [ ] Test TypeScript compilation
 
 ---
@@ -125,19 +125,19 @@ If ESLint reports unfixable errors:
 
 ### VS Code Settings
 
-`.vscode/settings.json` - Prettier format on save + ESLint auto-fix on save
+`.vscode/settings.json` - Oxfmt format on save + Oxlint auto-fix on save
 
 ### Lint Config Location
 
-`eslint.config.js` - project linting rules (ESLint 9 flat config)
+`vite.config.ts` (`lint` block) - project linting rules (Oxlint)
 
 ### Format Config Location
 
-`.prettierrc` - Prettier formatting rules
+`vite.config.ts` (`fmt` block) - formatting rules (Oxfmt)
 
 ### Required Extensions
 
-`.vscode/extensions.json` - Recommended extensions (Prettier + ESLint)
+`.vscode/extensions.json` - Recommended extensions (Vite+)
 
 ### Shadcn UI Standards
 

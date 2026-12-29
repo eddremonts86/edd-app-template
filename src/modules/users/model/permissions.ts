@@ -40,18 +40,12 @@ export function getAppRoleKey(roleLike?: unknown): AppRoleKey {
   return obj.isAdmin ? 'admin' : 'user'
 }
 
-export function isAdminRole(roleKey: AppRoleKey): boolean {
-  return roleKey === 'admin' || roleKey === 'super_admin'
-}
-
 export function isSuperAdminRole(roleKey: AppRoleKey): boolean {
   return roleKey === 'super_admin'
 }
 
-/** Can the actor manage (create/edit/delete) other users? */
-export function canManageUsers(actor: AppRoleKey): boolean {
-  return isAdminRole(actor)
-}
+// Whether a role may manage users at all is a permission. These say whom: nobody above yourself.
+const outranks = (target: AppRoleKey, actor: AppRoleKey) => ROLE_RANK[target] > ROLE_RANK[actor]
 
 /** Can the actor change `target`'s role to `nextRole`? */
 export function canAssignRole(
@@ -59,19 +53,22 @@ export function canAssignRole(
   target: AppRoleKey,
   nextRole: AppRoleKey,
 ): boolean {
-  if (!isAdminRole(actor)) return false
-  // Only super_admin can grant/revoke super_admin (on self or others)
-  if (nextRole === 'super_admin' || target === 'super_admin') {
-    return actor === 'super_admin'
-  }
-  return true
+  return !outranks(target, actor) && !outranks(nextRole, actor)
 }
 
 /** Can the actor delete this target user? */
 export function canDeleteUser(actor: AppRoleKey, target: AppRoleKey): boolean {
-  if (!isAdminRole(actor)) return false
-  if (target === 'super_admin') return actor === 'super_admin'
-  return true
+  return !outranks(target, actor)
+}
+
+/** Can the actor change `target`'s account at all: name, email, password or role? */
+export function canEditUser(actor: AppRoleKey, target: AppRoleKey): boolean {
+  return !outranks(target, actor)
+}
+
+/** Can the actor set somebody else's password or address? Only from above; super admins too. */
+export function canSetCredentials(actor: AppRoleKey, target: AppRoleKey): boolean {
+  return actor === 'super_admin' || outranks(actor, target)
 }
 
 export function roleRank(roleKey: AppRoleKey): number {

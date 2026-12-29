@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react'
 import * as React from 'react'
+import { permissionCatalogue } from '@/modules/core/permissions'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
 import { getClientTestUserId, isClientAuthBypassEnabled } from '@/shared/lib/auth/bypass'
 import { syncAuthenticatedUserFn } from '../api/users.fn'
@@ -54,6 +55,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           name: 'Local Test User',
           email: 'local-test@example.com',
           avatar: null,
+          // The server treats the bypass identity as a super admin.
+          roleKey: 'super_admin',
+          permissions: [...permissionCatalogue.keys()],
           createdAt: new Date().toISOString(),
         },
       })
@@ -114,6 +118,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       roleKey,
       userRole: roleKey,
       user: state.syncedUser,
+      can: (permission: string) => state.syncedUser?.permissions?.includes(permission) ?? false,
       isLoading: !isReady || state.isLoading,
       isReady,
     }

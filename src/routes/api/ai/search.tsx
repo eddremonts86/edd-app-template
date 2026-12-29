@@ -7,7 +7,8 @@ import {
   createJsonResponse,
   getErrorMessage,
   dispatchProviderChat,
-  refuseAccess,
+  modelChoice,
+  refuseAiUse,
   resolveProviderRuntime,
 } from '@/modules/ai/server'
 import type { ChatMessages } from '@/modules/ai/server'
@@ -15,8 +16,8 @@ import { isE2E } from '@/shared/lib/env'
 
 const DEFAULT_OLLAMA_SEARCH_MODEL = process.env.AI_OLLAMA_MODEL || 'qwen3.5:0.8b'
 
-export const handleSearchPost = async ({ request }: { request: Request }) => {
-  const refusal = await refuseAccess()
+const handleSearchPost = async ({ request }: { request: Request }) => {
+  const refusal = await refuseAiUse()
   if (refusal) return refusal
 
   try {
@@ -35,9 +36,11 @@ export const handleSearchPost = async ({ request }: { request: Request }) => {
       })
     }
 
+    const choice: Partial<SearchRequestBody> = await modelChoice(body)
+
     const providerRuntime = await resolveProviderRuntime({
-      requestedProviderId: body.providerId,
-      requestedModel: body.model,
+      requestedProviderId: choice.providerId,
+      requestedModel: choice.model,
       autoModelFallback: DEFAULT_OLLAMA_SEARCH_MODEL,
     })
     if (!providerRuntime.ok) {
@@ -64,10 +67,12 @@ export const handleSearchPost = async ({ request }: { request: Request }) => {
       config: finalConfig,
       resolvedModel,
       messages: messages as unknown as ChatMessages,
-      params: body.params,
+      params: choice.params,
     })
   } catch (error) {
-    return createJsonErrorResponse(getErrorMessage(error), 500)
+    // eslint-disable-next-line no-console
+    console.error('[ai] search failed:', getErrorMessage(error))
+    return createJsonErrorResponse('SEARCH_FAILED', 500)
   }
 }
 

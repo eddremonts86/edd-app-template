@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const withEnv = (entries: Record<string, string | undefined>) => {
   const previous = Object.fromEntries(Object.keys(entries).map((key) => [key, process.env[key]]))

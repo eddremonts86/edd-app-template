@@ -33,17 +33,6 @@ export const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-function isAdminUser(user: Awaited<ReturnType<typeof requireAuthUser>>): boolean {
-  if (user.provider === 'bypass') return true
-  return user.role === 'admin' || user.role === 'super_admin'
-}
-
-async function requireAdmin() {
-  const user = await requireAuthUser()
-  if (!isAdminUser(user)) throw new Error('Forbidden')
-  return user
-}
-
 function parseSocialLinks(raw: unknown): SocialLink[] {
   const result = z.array(socialLinkSchema).safeParse(raw)
   return result.success ? result.data : DEFAULT_SOCIAL_LINKS
@@ -69,7 +58,7 @@ export const updateSocialLinksFn = createServerFn({ method: 'POST' })
   .validator(z.array(socialLinkSchema))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'site_settings.update')
-    const user = await requireAdmin()
+    const user = await requireAuthUser()
     const db = await loadDb()
 
     await db

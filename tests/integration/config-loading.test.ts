@@ -1,6 +1,6 @@
 // @vitest-environment node
 import fs from 'node:fs/promises'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // Provider defaults are env-derived and computed at import time, so pin the one
 // this suite asserts before importing. Without this the expected value is

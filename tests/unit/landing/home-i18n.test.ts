@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import dk from '@/shared/lib/i18n/locales/dk/common.json'
 import en from '@/shared/lib/i18n/locales/en/common.json'
 import es from '@/shared/lib/i18n/locales/es/common.json'

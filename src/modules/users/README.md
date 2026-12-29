@@ -18,8 +18,8 @@ for the dashboard.
 - **`UserProvider` context** — exposes the current user (`useCurrentUser`)
   to the rest of the app. Other modules (e.g. the dashboard sidebar) read
   the role from here to decide what to render.
-- **Role helpers** — `AppRoleKey` type, `normalizeRoleKey`, `canManageUsers`,
-  `canAssignRole`, `canDeleteUser`, `isAdminRole`, `isSuperAdminRole`,
+- **Role helpers** — `AppRoleKey` type, `normalizeRoleKey`, `canAssignRole`,
+  `canEditUser`, `canSetCredentials`, `canDeleteUser`, `isSuperAdminRole`,
   `roleRank`. The role hierarchy is `user < admin < super_admin`.
 - **Dashboard widget** — `UserDirectoryStatsWidget` shows headcount and
   top departments, fed by the same server function the directory uses.
@@ -33,6 +33,7 @@ src/modules/users/
 ├── api/
 │   ├── current-user.server.ts
 │   ├── users.fn.ts           # server functions (list, get, create, update, delete)
+│   ├── users.table.ts        # collection behind the users table
 │   └── users.queries.ts      # TanStack Query hooks
 ├── components/
 │   ├── UserDirectoryStatsWidget.tsx
@@ -43,8 +44,7 @@ src/modules/users/
 │   ├── UserContext.tsx
 │   └── UserProvider.tsx
 ├── hooks/
-│   ├── useCurrentUser.ts
-│   └── useUserColumns.tsx
+│   └── useCurrentUser.ts
 └── model/
     ├── permissions.ts        # role hierarchy + helpers
     └── types.ts              # User type
@@ -174,7 +174,7 @@ In the template these are defined across `drizzle/0000_*.sql`,
 - **Default role for new users** — change the `default('user')` in your
   Drizzle schema (and the form's default value in `UserForm.tsx`).
 - **Add a custom column** — extend the `User` type, the Drizzle schema, the
-  table columns in `useUserColumns.tsx`, and the form fields in
+  table columns in `UserTable.tsx`, and the form fields in
   `UserForm.tsx`.
 - **Disable the dashboard widget** — set `defaultVisible: false` on the
   `directory-stats` widget in `manifest.ts`.

@@ -10,14 +10,18 @@ infrastructure.
 ## What it does
 
 - Defines the **shape of a module manifest** (`AppModuleManifest`) — id,
-  routes, navigation, widgets, dependencies.
+  permissions, routes, navigation, widgets, dependencies. `permissions` is
+  required: what the module protects and which roles start with it. An action
+  with `chat` (the roles whose AI chat starts with it) is also offered to the
+  chat, as a second permission `chat:<resource>.<action>`.
 - Maintains the **module registry**: a single array that lists every module
   in the app (`moduleRegistry` in `registry.ts`).
 - Resolves which modules are **active** at runtime, reading
   `VITE_ENABLED_MODULES` / `VITE_DISABLED_MODULES` from the environment and
   walking the dependency graph.
 - Provides **navigation helpers** that the sidebar uses to merge every
-  module's `navigation[]` into one ordered list, filtered by user role.
+  module's `navigation[]` into one ordered list, filtered by the user's
+  permissions.
 - Provides the **widget system**: a registry of dashboard widgets contributed
   by individual modules, a configurator UI, a draggable grid, and an
   edit-mode context.
@@ -29,6 +33,7 @@ src/modules/core/
 ├── README.md                  # you are here
 ├── config.ts                  # env-driven enable/disable logic
 ├── navigation.ts              # sidebar + dashboard title builders
+├── permissions.ts             # every permission the modules declare
 ├── registry.ts                # the canonical module list
 ├── types.ts                   # AppModuleManifest, WidgetDefinition, etc.
 └── widget/
@@ -89,7 +94,7 @@ hierarchy).
 - `i18next` — `TFunction` for navigation labels
 - `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/modifiers`,
   `@dnd-kit/utilities` — drag-and-drop widget grid
-- `@radix-ui/react-scroll-area` and other Radix primitives the widgets use
+- `@base-ui/react`, which the shadcn components the widgets use are built on
 - `framer-motion` (transitively, via the widget items)
 - `clsx`, `tailwind-merge` (via `@/components/ui`)
 

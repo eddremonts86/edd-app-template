@@ -7,6 +7,6 @@ export const starterUpdatesSubscriptionSchema = z.object({
 export type StarterUpdatesSubscriptionInput = z.infer<typeof starterUpdatesSubscriptionSchema>
 
 export type StarterUpdatesSubscriptionResult = {
-  status: 'subscribed' | 'already-subscribed'
+  status: 'subscribed'
   email: string
 }

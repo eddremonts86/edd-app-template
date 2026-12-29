@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import type { AiConfigFormData } from '@/modules/ai/config/schema'
 import { validateAiConfig } from '@/modules/ai/config/store'
 

@@ -31,7 +31,7 @@ pnpm playwright test --headed --debug
 Bypass is available but should be treated as a fallback for route-level smoke checks.
 Prefer validating auth flows with the real default admin seeded from `.env`:
 
-- `DEFAULT_ADMIN_EMAIL` (default: `edd_admin@local.com`)
+- `DEFAULT_ADMIN_EMAIL` (default: `admin@example.com`)
 - `DEFAULT_ADMIN_PASSWORD` (default: `Passw0rd!234`)
 
 Active when ALL of these are true:
@@ -143,7 +143,7 @@ await expect(page.getByText('Submit')).toBeVisible()
 
 ```bash
 # Prepare auth-local E2E DB (migrations + roles + default admin from .env)
-pnpm tsx scripts/testing/prepare-auth-e2e-db.ts
+pnpm exec vpx scripts/testing/prepare-auth-e2e-db.ts
 
 # Seed default admin in current DATABASE_URL (non-E2E DB)
 pnpm db:seed:admin
@@ -161,7 +161,7 @@ For UI login validation, use `.env` credentials instead of generated users whene
 // Complete list of all app routes for automated route testing
 
 // Generate up-to-date inventory
-pnpm tsx scripts/routes/generate-inventory.ts
+pnpm exec vpx scripts/routes/generate-inventory.ts
 ```
 
 ## CI Environment

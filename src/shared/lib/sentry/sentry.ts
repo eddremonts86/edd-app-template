@@ -4,7 +4,7 @@ const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN
 
 export function initSentry() {
   if (!SENTRY_DSN) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.info('Sentry DSN not configured, skipping initialization')
     return
   }
@@ -15,10 +15,28 @@ export function initSentry() {
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.replayIntegration({
-        maskAllText: false,
-        blockAllMedia: false,
+        maskAllText: true,
+        blockAllMedia: true,
       }),
     ],
+    // Sentry 11 collects far more when this is unset (cookies, request bodies, user info).
+    // These values keep what version 10 sent; widen them only on purpose.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: {
+        request: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+        response: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+      },
+      httpBodies: [],
+      urlQueryParams: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+      genAI: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      graphQL: { document: true, variables: false },
+      frameContextLines: 7,
+    },
+
     // Performance Monitoring
     tracesSampleRate: import.meta.env.PROD ? 0.1 : 1.0,
     // Session Replay

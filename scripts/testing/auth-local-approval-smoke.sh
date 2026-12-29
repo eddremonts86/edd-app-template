@@ -12,7 +12,7 @@ pnpm db:up
 docker compose stop app >/dev/null 2>&1 || true
 
 (lsof -ti tcp:"$AUTH_E2E_PORT" | xargs kill -9) >/dev/null 2>&1 || true
-(pkill -f "vite dev --host 127.0.0.1 --port $AUTH_E2E_PORT") >/dev/null 2>&1 || true
+(pkill -f "vp dev --host 127.0.0.1 --port $AUTH_E2E_PORT") >/dev/null 2>&1 || true
 
 AUTH_E2E_DB_URL="$AUTH_E2E_DB_URL" pnpm auth:e2e:prepare >/dev/null
 
@@ -25,7 +25,7 @@ SKIP_AUTH=0 \
 VITE_SKIP_AUTH=0 \
 VITE_E2E=0 \
 DISABLE_TANSTACK_VITE_DEVTOOLS=true \
-pnpm exec vite dev --host 127.0.0.1 --port "$AUTH_E2E_PORT" --strictPort >/tmp/auth-local-approval-smoke-server.log 2>&1 &
+pnpm exec vp dev --host 127.0.0.1 --port "$AUTH_E2E_PORT" --strictPort >/tmp/auth-local-approval-smoke-server.log 2>&1 &
 SERVER_PID=$!
 
 cleanup() {
@@ -46,4 +46,4 @@ if ! curl -sf "$AUTH_E2E_BASE_URL" >/dev/null 2>&1; then
   exit 1
 fi
 
-AUTH_E2E_DB_URL="$AUTH_E2E_DB_URL" AUTH_E2E_BASE_URL="$AUTH_E2E_BASE_URL" pnpm tsx scripts/testing/validate-auth-local-approval.ts
+AUTH_E2E_DB_URL="$AUTH_E2E_DB_URL" AUTH_E2E_BASE_URL="$AUTH_E2E_BASE_URL" pnpm exec vpx scripts/testing/validate-auth-local-approval.ts

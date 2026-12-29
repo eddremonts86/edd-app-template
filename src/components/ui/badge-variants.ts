@@ -12,10 +12,10 @@ export const badgeVariants = cva(
           'border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80',
         outline: 'text-foreground',
         success:
-          'border-transparent bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 hover:bg-green-500/20',
+          'border-transparent bg-success/10 text-success border-success/20 hover:bg-success/20',
         warning:
-          'border-transparent bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20 hover:bg-yellow-500/20',
-        info: 'border-transparent bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 hover:bg-blue-500/20',
+          'border-transparent bg-warning/10 text-warning border-warning/20 hover:bg-warning/20',
+        info: 'border-transparent bg-info/10 text-info border-info/20 hover:bg-info/20',
       },
     },
     defaultVariants: {

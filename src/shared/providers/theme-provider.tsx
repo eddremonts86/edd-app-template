@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { ThemeProviderContext, type Theme } from './theme-context'
-
-const STORAGE_KEY = 'tanstack-template-theme'
+import { THEME_STORAGE_KEY, ThemeProviderContext, type Theme } from './theme-context'
 
 function getSystemTheme(): 'dark' | 'light' {
   if (typeof window === 'undefined') return 'light'
@@ -25,9 +23,9 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
 
   // Hydrate from storage on mount
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true)
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null
+    const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null
     if (stored) {
       setThemeState(stored)
     }
@@ -39,7 +37,7 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
 
     const systemTheme = getSystemTheme()
     const effectiveTheme = theme === 'system' ? systemTheme : theme
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setResolvedTheme(effectiveTheme)
 
     const root = window.document.documentElement
@@ -66,7 +64,7 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
   }, [theme, mounted])
 
   const setTheme = (newTheme: Theme) => {
-    localStorage.setItem(STORAGE_KEY, newTheme)
+    localStorage.setItem(THEME_STORAGE_KEY, newTheme)
     setThemeState(newTheme)
   }
 

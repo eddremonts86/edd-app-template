@@ -19,4 +19,5 @@ export function createServerEntry(entry: ServerEntry): ServerEntry {
   }
 }
 
+// oxlint-disable-next-line react/only-export-components -- server entry, never hot-refreshed
 export default createServerEntry({ fetch })

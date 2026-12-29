@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { useDashboardStats } from '../../api/dashboard.queries'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/shared/lib/utils'
 
@@ -56,11 +57,18 @@ interface QuickLinksWidgetProps {
 
 export function QuickLinksWidget({ className }: Readonly<QuickLinksWidgetProps>) {
   const { t } = useTranslation()
+  const { data } = useDashboardStats()
+  // No link to a page the server will refuse.
+  const links = LINKS.filter(
+    (link) =>
+      !(link.to === '/dashboard/users' && data?.users === null) &&
+      !(link.to === '/dashboard/contact-messages' && data?.contactMessages === null),
+  )
   return (
     <Card className={cn('border-border/60', className)}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-violet-500/10 text-violet-500">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
             <IconLayoutGrid className="h-4 w-4" aria-hidden />
           </span>
           {t('dashboard.overview.quickLinks.title')}
@@ -68,7 +76,7 @@ export function QuickLinksWidget({ className }: Readonly<QuickLinksWidgetProps>)
         <CardDescription>{t('dashboard.overview.quickLinks.description')}</CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {LINKS.map((link) => (
+        {links.map((link) => (
           <Link
             key={link.to}
             to={link.to}

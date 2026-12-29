@@ -1,24 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
 import { starterUpdatesSubscriptionSchema, type StarterUpdatesSubscriptionResult } from '../model'
 
-const subscribedEmails = new Set<string>()
-
+// The same answer for every address, so the form cannot be used to ask who is on the list.
 export const subscribeToStarterUpdatesFn = createServerFn({ method: 'POST' })
   .validator(starterUpdatesSubscriptionSchema)
-  .handler(async ({ data }): Promise<StarterUpdatesSubscriptionResult> => {
-    const email = data.email.trim().toLowerCase()
-
-    if (subscribedEmails.has(email)) {
-      return {
-        status: 'already-subscribed',
-        email,
-      }
-    }
-
-    subscribedEmails.add(email)
-
-    return {
-      status: 'subscribed',
-      email,
-    }
-  })
+  .handler(async ({ data }): Promise<StarterUpdatesSubscriptionResult> => ({
+    status: 'subscribed',
+    email: data.email.trim().toLowerCase(),
+  }))

@@ -18,13 +18,14 @@ A battle-tested, opinionated monolith with every cross-cutting concern already w
 | ------------- | ---------------------------------------------------------------------- |
 | Framework     | TanStack Start (SSR) + TanStack Router (file-based)                    |
 | Language      | TypeScript 7 — strict mode                                             |
-| Styling       | Tailwind CSS v4 + shadcn/ui + Radix UI                                 |
+| Styling       | Tailwind CSS v4 + shadcn/ui + Base UI                                  |
 | Database      | PostgreSQL · Drizzle ORM · drizzle-kit migrations                      |
 | Auth          | Better Auth + Clerk — email/password, sessions, RBAC, protected routes |
 | AI            | Multi-provider (OpenAI, Anthropic, Ollama) + RAG (ChromaDB)            |
 | Forms         | TanStack Form + Zod validation                                         |
 | Data fetching | TanStack Query with infinite scroll & optimistic updates               |
-| Testing       | Vitest (unit) + Playwright (E2E)                                       |
+| Testing       | Vitest via `vp test` (unit) + Playwright (E2E)                         |
+| Toolchain     | [Vite+](https://viteplus.dev): dev, build, test, lint, format, hooks   |
 | i18n          | i18next — EN + ES + DK out of the box                                  |
 | Infra         | Docker Compose (Postgres + ChromaDB) · Netlify-ready                   |
 | Observability | Sentry — error tracking and performance monitoring                     |
@@ -106,7 +107,9 @@ pnpm install
 1. Change `name` in `package.json`
 2. Update `VITE_APP_NAME` in `.env`
 3. Add your domain module under `src/modules/<your-module>/`
-4. Register it in `src/modules/index.ts` and add a `manifest.ts`
+4. Register it in `src/modules/index.ts` and add a `manifest.ts`. Declare in its `permissions` what
+   the module protects and which roles start with it, then call `requirePermission` in every server
+   function (a test fails on one that checks nothing)
 5. Run `pnpm db:generate && pnpm db:migrate` for any new schema
 
 That's it. Auth, layout, navigation, AI, and testing infrastructure are already done.
@@ -119,7 +122,7 @@ The template ships with a pluggable multi-provider AI layer:
 
 ```bash
 pnpm ai:switch          # interactive provider switcher (OpenAI / Anthropic / Ollama)
-pnpm rag:ingest         # ingest documents into ChromaDB for RAG
+pnpm rag:ingest         # index the documentation for the chat (RAG_SOURCES)
 pnpm docker:ai:smoke    # smoke-test the AI stack
 ```
 
@@ -150,7 +153,6 @@ Supported providers out of the box: **OpenAI**, **Anthropic Claude**, **Ollama**
 | `pnpm db:push`           | Push schema directly (dev only — bypasses migration files) |
 | `pnpm db:seed`           | Load sample data                                           |
 | `pnpm db:seed:admin`     | Seed the super-admin user                                  |
-| `pnpm db:seed:rbac`      | Seed RBAC roles and permissions                            |
 | `pnpm db:seed:realistic` | Generate + import a realistic dataset                      |
 | `pnpm db:seed:complex`   | Alias for `db:seed:realistic`                              |
 | `pnpm db:seed:tx232`     | Seed 232 random transactions (perf testing)                |
@@ -175,14 +177,15 @@ Supported providers out of the box: **OpenAI**, **Anthropic Claude**, **Ollama**
 
 ### Code quality
 
-| Command             | Description                                                             |
-| ------------------- | ----------------------------------------------------------------------- |
-| `pnpm lint`         | ESLint                                                                  |
-| `pnpm lint:fix`     | ESLint with auto-fix                                                    |
-| `pnpm format`       | Prettier write                                                          |
-| `pnpm format:check` | Prettier check (no writes)                                              |
-| `pnpm doctor`       | `react-doctor` analysis                                                 |
-| `pnpm validate`     | Full pre-commit gate: type-check + lint + prettier + i18n check + tests |
+| Command             | Description                                            |
+| ------------------- | ------------------------------------------------------ |
+| `pnpm check`        | Format, lint and type-check in one pass (`vp check`)   |
+| `pnpm lint`         | Oxlint (`vp lint`)                                     |
+| `pnpm lint:fix`     | Oxlint with auto-fix                                   |
+| `pnpm format`       | Oxfmt write                                            |
+| `pnpm format:check` | Oxfmt check (no writes)                                |
+| `pnpm doctor`       | `react-doctor` analysis                                |
+| `pnpm validate`     | Full gate: `vp check` + env check + i18n check + tests |
 
 ### AI & Docker
 
@@ -278,10 +281,10 @@ apps/edd-app-template/
 
 Coolify, triggered from GitHub Actions. Two workflows:
 
-| Workflow      | Runs on                              | Does                                                                                            |
-| ------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `quality.yml` | PRs and pushes to `main`/`dev`       | type-check, lint, format, `env:check`, `i18n:check`, tests, **and builds the production image** |
-| `deploy.yml`  | pushes to `main`, or manual dispatch | triggers Coolify, then waits for the deployment to finish                                       |
+| Workflow      | Runs on                              | Does                                                                                                    |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `quality.yml` | PRs and pushes to `main`/`dev`       | `vp check` (format, lint, types), `env:check`, `i18n:check`, tests, **and builds the production image** |
+| `deploy.yml`  | pushes to `main`, or manual dispatch | triggers Coolify, then waits for the deployment to finish                                               |
 
 The image build is the step that matters. Coolify does not run `pnpm build` — it
 builds this `Dockerfile`. A lockfile that drifted or a dependency added without
@@ -316,13 +319,13 @@ Two traps, both of which fail quietly:
   `ai-os-landing`. Pasting it here means the first push to `main` deploys over
   that site and reports success.
 
-### This template's own resource
+### The app's Coolify resource
 
 |             |                                                          |
 | ----------- | -------------------------------------------------------- |
-| Application | `edd-app-template` — `feres95vsd11rnop470un6ss`          |
-| Domain      | `https://edd-starter.eduardoinerarte.dk`                 |
-| Source      | the `coolify-eddremonts86` GitHub App, branch `main`     |
+| Application | `<app name>` — `<application uuid>`                      |
+| Domain      | `https://app.example.com`                                |
+| Source      | your Coolify GitHub App, branch `main`                   |
 | Build       | `dockerfile`, target **`prod`** pinned, port 2999        |
 | Health      | `/api/health` — deliberately does not touch the database |
 
@@ -336,7 +339,8 @@ after any change to the resource.
 
 `scripts/verify/coolify-bootstrap.sh` does the remaining setup in one run —
 database, environment, deploy, and the wait for a terminal status. Run it once,
-by hand; it is not wired into anything.
+by hand, with the values listed at the top of the script; it is not wired into
+anything.
 
 **It needs its environment before it serves anything but the landing page.** At
 minimum `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL` (matching `APP_URL`),

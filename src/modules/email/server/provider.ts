@@ -28,7 +28,8 @@ export interface EmailMessage {
 export type EmailFailure = 'unconfigured' | 'rejected' | 'network'
 
 export type EmailResult =
-  { ok: true; id: string | null } | { ok: false; reason: EmailFailure; status?: number }
+  | { ok: true; id: string | null }
+  | { ok: false; reason: EmailFailure; status?: number }
 
 export interface EmailProvider {
   readonly from: string

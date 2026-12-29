@@ -35,7 +35,7 @@ The UI shows a "Encryption unavailable" badge when the secret is missing.
 
 ### 2. Super-admin role
 
-All server functions call `requireSuperAdmin()`. The seeded admin (`edd_admin@local.com`)
+All server functions call `requireSuperAdmin()`. The seeded admin (`admin@example.com`)
 has the `super_admin` role by default.
 
 ---
@@ -120,7 +120,7 @@ transitively) from `start.ts`.
 ### Via UI (recommended)
 
 1. Start the server: `pnpm dev:server`
-2. Login as admin: `http://localhost:2999/auth` → `edd_admin@local.com`
+2. Login as admin: `http://localhost:2999/auth` → `admin@example.com`
 3. Navigate to `/dashboard/admin/database`
 4. Click **"New profile"** (button is orange when encryption is available)
 5. Paste a PostgreSQL connection URL or fill fields manually
@@ -173,7 +173,6 @@ import {
   useDbAdminStatus, // { encryptionAvailable, activeProfileId, profileCount }
   useListDbProfiles, // DbProfile[] (passwords redacted)
   useSaveDbProfile, // mutation: create or update a profile
-  useDeleteDbProfile, // mutation: remove a profile
   useActivateDbProfile, // mutation: set activeProfileId
   useTestDbConnection, // mutation: SELECT 1 against a profile
   useListMigrations, // MigrationFile[] (applied + pending)
@@ -182,6 +181,9 @@ import {
   useListAuditEntries, // AuditEntry[] (last 500, newest first)
 } from '@/modules/database-admin/api/db-admin.queries'
 ```
+
+The three tables (profiles, migrations, audit) read the collections in
+`api/db-admin.tables.ts`; deleting a profile is `profilesCollection(queryClient).delete(id)`.
 
 ---
 

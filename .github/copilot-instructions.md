@@ -13,7 +13,7 @@ For any change that affects UI or routing:
 
 For local validation, use the real admin credentials from `.env` — **never use `VITE_SKIP_AUTH` or `VITE_TEST_USER_ID`**:
 
-- Email: `DEFAULT_ADMIN_EMAIL` (`edd_admin@local.com`)
+- Email: `DEFAULT_ADMIN_EMAIL` (`admin@example.com`)
 - Password: `DEFAULT_ADMIN_PASSWORD` (see `.env`)
 - Start the server with just `pnpm dev:server` (no auth bypass env vars)
 - Login at `http://localhost:2999/sign-in` with the admin credentials above
@@ -65,8 +65,7 @@ This is a modern full-stack web application template built with TanStack Start, 
 
 ### Code Quality
 
-- **ESLint** - Linting (flat config, typescript-eslint)
-- **Prettier** - Code formatting
+- **Vite+** (`vp`) - Dev, build, test, Oxlint and Oxfmt; rules in `vite.config.ts`
 - **Playwright** - E2E testing
 - **Vitest** - Unit testing
 
@@ -169,12 +168,11 @@ Each feature in `src/features/` should:
 
 ### Forms
 
-Use TanStack Form with Zod validation:
+Use TanStack Form with Zod validation. A Zod schema goes straight into `validators`, with no adapter:
 
 ```typescript
 const form = useForm({
   defaultValues: { ... },
-  validatorAdapter: zodValidator(),
   validators: { onChange: schema },
   onSubmit: async ({ value }) => { ... },
 })
@@ -187,9 +185,9 @@ pnpm dev          # Start dev server + mock API
 pnpm dev:server   # Start only Vite dev server
 pnpm dev:mock     # Start only json-server
 pnpm build        # Production build
-pnpm lint         # Run ESLint
-pnpm lint:fix     # Fix lint issues
-pnpm format       # Format code with Prettier
+pnpm check        # Format, lint and type-check
+pnpm check:fix    # Same, with auto-fix
+pnpm format       # Format code with Oxfmt
 pnpm format:check # Check formatting
 pnpm type-check   # TypeScript check
 pnpm test:e2e     # Run Playwright tests
@@ -245,25 +243,24 @@ Required in `.env.development`:
 
 ### Vendor Skills — `.github/skills/vendor/`
 
-| Skill                                 | Domain                                          |
-| ------------------------------------- | ----------------------------------------------- |
-| `tanstack-router-best-practices`      | Type-safe routing, loaders, search params       |
-| `tanstack-query-best-practices`       | Server state, cache, mutations                  |
-| `tanstack-start-best-practices`       | Server functions, SSR, middleware               |
-| `tanstack-integration-best-practices` | Router + Query + Start integration              |
-| `tanstack-table`                      | Headless tables, sorting, filtering, pagination |
-| `tanstack-form`                       | Headless forms, validation, field state         |
-| `tanstack-virtual`                    | Virtualization for large lists/grids            |
-| `shadcn-ui` / `shadcn`                | Shadcn/Radix components, forms, themes          |
-| `typescript-advanced-types`           | Generics, conditionals, mapped types            |
-| `react-doctor`                        | Post-change React health check (0–100)          |
-| `impeccable`                          | UI audit, polish, critique, animate             |
-| `frontend-design`                     | High-quality production UI patterns             |
-| `playwright-skill`                    | Full browser automation                         |
-| `clerk-setup` / `clerk-orgs`          | Clerk auth setup, multi-tenant, RBAC            |
-| `vercel-react-best-practices`         | React performance from Vercel Engineering       |
-| `web-design-guidelines`               | Accessibility, UX, best practices audit         |
-| `code-simplifier`                     | Refactor for clarity and maintainability        |
+TanStack Router, Start and Table skills ship inside their packages: `pnpm exec intent list`, then `pnpm exec intent load <package>#<skill>`.
+
+| Skill                                 | Domain                                    |
+| ------------------------------------- | ----------------------------------------- |
+| `tanstack-query-best-practices`       | Server state, cache, mutations            |
+| `tanstack-integration-best-practices` | Router + Query + Start integration        |
+| `tanstack-form`                       | Headless forms, validation, field state   |
+| `tanstack-virtual`                    | Virtualization for large lists/grids      |
+| `shadcn-ui` / `shadcn`                | Shadcn/Radix components, forms, themes    |
+| `typescript-advanced-types`           | Generics, conditionals, mapped types      |
+| `react-doctor`                        | Post-change React health check (0–100)    |
+| `impeccable`                          | UI audit, polish, critique, animate       |
+| `frontend-design`                     | High-quality production UI patterns       |
+| `playwright-skill`                    | Full browser automation                   |
+| `clerk-setup` / `clerk-orgs`          | Clerk auth setup, multi-tenant, RBAC      |
+| `vercel-react-best-practices`         | React performance from Vercel Engineering |
+| `web-design-guidelines`               | Accessibility, UX, best practices audit   |
+| `code-simplifier`                     | Refactor for clarity and maintainability  |
 
 ## Module System
 
@@ -303,8 +300,8 @@ When working in a domain, load ALL applicable skills before generating code:
 | Delete with toast confirm      | `toast-confirm-delete`                                                      |
 | Post-change quality check      | `react-doctor`                                                              |
 | Code cleanup / refactor        | `code-simplifier` + `vercel-react-best-practices`                           |
-| List / table with many rows    | `data-tables` + `tanstack-table` + `tanstack-virtual` + `i18n-deep`         |
-| Refactor large view component  | `data-tables` + `tanstack-table` + `code-simplifier`                        |
+| List / table with many rows    | `data-tables` + `tanstack-virtual` + `i18n-deep` + Table skills (Intent)    |
+| Refactor large view component  | `data-tables` + `code-simplifier` + Table skills (Intent)                   |
 | Form with validation           | `tanstack-form` + `i18n-deep`                                               |
 | Logging / debugging server fns | `observability`                                                             |
 | New tenant-scoped table        | `multi-tenancy-rls` + `drizzle-db`                                          |

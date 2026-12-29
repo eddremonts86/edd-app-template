@@ -1,44 +1,13 @@
-import { useTQuery, useTQInfinite, useTQMutation } from '@/shared/lib/query'
+import { useTQuery, useTQMutation } from '@/shared/lib/query'
 import type { User } from '../model/types'
-import {
-  type UserInput,
-  createUserFn,
-  deleteUserFn,
-  getUserByIdFn,
-  getUsersFn,
-  updateUserFn,
-} from './users.fn'
-
-function normalizeParams(limit: number, search?: string) {
-  return {
-    limit,
-    search: search?.trim() || undefined,
-  }
-}
+import { type UserInput, createUserFn, getUserByIdFn, getUsersFn, updateUserFn } from './users.fn'
 
 export const userKeys = {
   all: ['users'] as const,
   lists: () => [...userKeys.all, 'list'] as const,
-  infinite: (params: ReturnType<typeof normalizeParams>) =>
-    [...userKeys.lists(), 'infinite', params] as const,
   lookup: (params: { limit: number }) => [...userKeys.lists(), 'lookup', params] as const,
   details: () => [...userKeys.all, 'detail'] as const,
   detail: (id: string) => [...userKeys.details(), id] as const,
-}
-
-export const useInfiniteUsers = (limit = 10, search?: string) => {
-  const params = normalizeParams(limit, search)
-
-  return useTQInfinite(
-    userKeys.infinite(params),
-    ({ pageParam }) => getUsersFn({ data: { pageParam, ...params } }),
-    {
-      initialPageParam: 1,
-      getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
-      placeholderData: (prev) => prev,
-      maxPages: 50,
-    },
-  )
 }
 
 export const useUsers = (limit = 1000, options?: { enabled?: boolean }) =>
@@ -65,8 +34,3 @@ export const useUpdateUser = () =>
       updateUserFn({ data: { id, data } }),
     { invalidateKeys: [userKeys.all] },
   )
-
-export const useDeleteUser = () =>
-  useTQMutation(['users', 'delete'], (id: string) => deleteUserFn({ data: id }), {
-    invalidateKeys: [userKeys.all],
-  })

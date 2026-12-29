@@ -116,7 +116,7 @@ export function InfiniteMultiSelect<T = unknown>({
       const timer = setTimeout(() => searchInputRef.current?.focus(), 50)
       return () => clearTimeout(timer)
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset search input when popover closes
+    // oxlint-disable-next-line react-hooks/set-state-in-effect -- reset search input when popover closes
     setInternalSearch('')
     onSearchChange?.('')
   }, [open, onSearchChange])
@@ -214,31 +214,34 @@ export function InfiniteMultiSelect<T = unknown>({
 
       {/* Popover trigger + dropdown */}
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild disabled={disabled}>
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className={cn(
-              'w-full justify-between gap-1.5 font-normal transition-all',
-              'h-10 rounded-lg px-4 text-sm',
-              'border-border/50 bg-muted/40 hover:bg-muted/70',
-              triggerClassName,
-            )}
-          >
-            <span className="flex items-center gap-2 truncate text-muted-foreground">
-              {icon && <span className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>}
-              {values.length > 0 ? `${values.length} selected` : effectivePlaceholder}
-            </span>
-            <ChevronsUpDown className="ml-0.5 h-3.5 w-3.5 shrink-0 opacity-50" />
-          </Button>
+        <PopoverTrigger
+          disabled={disabled}
+          render={
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              className={cn(
+                'w-full justify-between gap-1.5 font-normal transition-all',
+                'h-10 rounded-lg px-4 text-sm',
+                'border-border/50 bg-muted/40 hover:bg-muted/70',
+                triggerClassName,
+              )}
+            />
+          }
+        >
+          <span className="flex items-center gap-2 truncate text-muted-foreground">
+            {icon && <span className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>}
+            {values.length > 0 ? `${values.length} selected` : effectivePlaceholder}
+          </span>
+          <ChevronsUpDown className="ml-0.5 h-3.5 w-3.5 shrink-0 opacity-50" />
         </PopoverTrigger>
 
         <PopoverContent
           align="start"
           sideOffset={6}
           className={cn('w-80 p-0', contentClassName)}
-          onOpenAutoFocus={(e) => e.preventDefault()}
+          initialFocus={false}
         >
           {/* Search bar */}
           <div className="flex items-center gap-2 px-3 py-2">

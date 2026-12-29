@@ -108,11 +108,11 @@ bash scripts/ai/smoke.sh
 bash scripts/ai/smoke-chat.sh
 
 # Switch active provider via CLI
-pnpm tsx scripts/ai/switch-provider.ts ollama
-pnpm tsx scripts/ai/switch-provider.ts llama-cpp
+pnpm exec vpx scripts/ai/switch-provider.ts ollama
+pnpm exec vpx scripts/ai/switch-provider.ts llama-cpp
 
 # Test all AI integrations
-pnpm tsx scripts/ai/test-integration.ts
+pnpm exec vpx scripts/ai/test-integration.ts
 ```
 
 ## Provider Health Check URLs

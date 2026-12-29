@@ -20,28 +20,17 @@ This replaces the older `list-virtualization` skill. All shared primitives now l
 ## Constraints
 
 - NEVER create a view component exceeding 100 lines — decompose into hooks + presentational components.
-- NEVER use `useInView` or intersection observers for load-more in virtualized tables — use the virtualizer's `lastItemIndex` trigger.
-- NEVER put an array reference (`virtualItems`) as a `useEffect` dependency — derive a primitive value (`lastItemIndex`).
-- NEVER put all user/assignee IDs in a single TanStack Query key — use incremental batch fetch pattern.
-- NEVER create module-local VirtualTable/SearchBar/ListStates — always use `@/shared/ui/tables`.
-- ALWAYS use `getCoreRowModel()` only when sorting/filtering/pagination is server-side.
-- ALWAYS centralize shared constants via `@/shared/ui/tables` imports. Module `model/constants.ts` is for domain-specific values only.
-- ALWAYS pass `scrollResetKey` to `VirtualTable` to reset scroll on filter/search changes.
-- ALWAYS specify the generic type parameter when calling `flattenInfinitePages<Entity>()`.
+- NEVER create a second table, search bar or list-state component — use `@/shared/ui/tables`.
+- NEVER run a live query without a limit on a remote collection — it loads the whole table.
+- ALWAYS sort, filter and search unbounded lists on the server, with `_sort` keys (see the skill).
 
 ## Approach
 
-1. **Audit**: Read the target view component. Count lines. Identify mixed concerns (data fetching + rendering + state).
-2. **Plan**: Present a decomposition plan — list each hook and component to extract.
-3. **Extract hooks**: Create `useInfinite<Entity>List` (with `flattenInfinitePages` from shared), `use<Entity>Columns.tsx`, `use<Entity>Actions`.
-4. **Create view**: Thin orchestrator using `VirtualTable`, `TableSearchBar`, `TableEmptyState`, `TableErrorState`, `TableSkeleton` from `@/shared/ui/tables`.
-5. **Update barrel**: Export domain-specific components from `ui/components/index.ts`.
-6. **Validate**: Navigate to the page via MCP browser, verify:
-   - Virtualization works (DOM rows < total loaded items)
-   - Scroll loads exactly 1 page per scroll-to-bottom
-   - Search/filter change resets scroll to top
-   - Counter stays stable (no infinite loop) after 5 seconds
-   - Console has no errors
+1. **Audit**: Read the target view. Identify mixed concerns (data fetching + rendering + state).
+2. **Extract**: a collection in `api/<name>.table.ts`, columns and filters in the table component.
+3. **Compose**: `useTableData` + `DataTable`.
+4. **Validate**: in the browser, verify that scrolling loads one page at a time, that search, filters
+   and sorting cover the whole list, and that the console has no errors.
 
 ## Output Format
 

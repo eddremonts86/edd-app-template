@@ -14,6 +14,7 @@ export const storageModule: AppModuleManifest = {
   description: 'Presigned upload and download over the S3 API, defaulting to self-hosted MinIO.',
   tags: ['integration'],
   enabledByDefault: false,
+  permissions: [],
   routes: [],
   capability: {
     // STORAGE_PROVIDER decides which of the other keys matter, so it is the

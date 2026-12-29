@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/modules/users'
-import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
 
 function getGreetingKey(hour: number) {
   if (hour < 12) return 'dashboard.overview.welcome.morning'
@@ -15,10 +14,11 @@ function getGreetingKey(hour: number) {
 export function WelcomeHero() {
   const { t } = useTranslation()
   const { user, roleKey, isReady } = useCurrentUser()
+  // oxlint-disable-next-line react/purity -- the greeting follows the clock on purpose
   const hour = new Date().getHours()
   const greeting = t(getGreetingKey(hour))
   const displayName = user?.name?.split(' ')[0] ?? t('dashboard.overview.welcome.fallbackName')
-  const isAdmin = hasPermissionForRole(roleKey, 'site_settings.update')
+  const isAdmin = roleKey !== 'user'
 
   return (
     <Card className="relative overflow-hidden border-border/60 p-6 sm:p-8">

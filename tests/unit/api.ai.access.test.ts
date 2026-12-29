@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { buildDefaultConfig } from '@/modules/ai/config/defaults'
 import { KEY_MASK } from '@/modules/ai/server/secrets'
 import { Route as completions } from '@/routes/api/ai/chat/completions'
 import { Route as chat } from '@/routes/api/ai/chat/route'
@@ -7,7 +8,7 @@ import { Route as models } from '@/routes/api/ai/models'
 import { Route as search } from '@/routes/api/ai/search'
 import { Route as status } from '@/routes/api/ai/status'
 import { Route as testConnection } from '@/routes/api/ai/test-connection'
-import { hasPermissionForRole } from '@/shared/lib/auth/permission-map'
+import { hasDefaultPermission } from '@/modules/core/permissions'
 
 const caller = vi.hoisted(() => ({ role: null as string | null }))
 const provider = vi.hoisted(() => ({
@@ -19,6 +20,10 @@ const provider = vi.hoisted(() => ({
   discoverConfiguredProviderModels: vi.fn(async () => ({ models: [] })),
   discoverModelsFromConfig: vi.fn(async () => ({ models: [] })),
   testProviderConnection: vi.fn(async () => ({ success: true })),
+  withConfiguredConnection: vi.fn(async (config: object) => ({
+    ...config,
+    baseUrl: 'https://configured.test/v1',
+  })),
   getProviderStatuses: vi.fn(async () => []),
 }))
 
@@ -26,7 +31,13 @@ const provider = vi.hoisted(() => ({
 vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn(async (_context: unknown, permission: string) => {
     if (!caller.role) throw new Error('Unauthorized')
-    if (!hasPermissionForRole(caller.role, permission)) throw new Error('Forbidden')
+    if (!hasDefaultPermission(caller.role, permission)) throw new Error('Forbidden')
+  }),
+  isAllowed: vi.fn(async (permission: string) =>
+    Boolean(caller.role && hasDefaultPermission(caller.role, permission)),
+  ),
+  requireSuperAdmin: vi.fn(async () => {
+    if (caller.role !== 'super_admin') throw new Error('Forbidden')
   }),
 }))
 vi.mock('@/shared/lib/auth/server', () => ({
@@ -39,13 +50,14 @@ vi.mock('@/modules/ai/server', async () => ({
   ...(await import('@/modules/ai/server/http')),
   ...(await import('@/modules/ai/server/access')),
   ...(await import('@/modules/ai/server/secrets')),
+  ...(await import('@/modules/ai/server/chat-handler')),
   ...(await import('@/modules/ai/server/openai-compat')),
   ...provider,
   getErrorMessage: String,
   normalizeIncomingChatMessages: (messages: unknown[]) => messages,
 }))
 vi.mock('@/modules/ai/rag/retrieval', () => ({ retrieveContext: vi.fn() }))
-vi.mock('@/modules/ai/audit', () => ({ logAudit: vi.fn() }))
+vi.mock('@/modules/ai/audit', () => ({ logAudit: vi.fn(async () => undefined) }))
 // Chat and search answer with their canned reply instead of calling a model.
 vi.mock('@/shared/lib/env', () => ({ isE2E: true }))
 
@@ -56,6 +68,7 @@ const handler = (route: unknown, method: string) =>
   ]
 
 const body = {
+  activeProvider: 'minimax',
   provider: 'minimax',
   baseUrl: 'https://api.minimax.io/v1',
   query: 'status',
@@ -116,7 +129,8 @@ describe('AI API access', () => {
   it.each(['GET', 'POST'])('config-store never sends a key back (%s)', async (method) => {
     caller.role = 'admin'
     const response = await call(configStore, method, {
-      providers: { minimax: { apiKey: 'server-secret' } },
+      activeProvider: 'minimax',
+      providers: { minimax: { ...buildDefaultConfig('minimax'), apiKey: 'server-secret' } },
     })
     const text = await response.text()
 
@@ -128,10 +142,37 @@ describe('AI API access', () => {
     ['models', models],
     ['test-connection', testConnection],
   ])('%s refuses a metadata address', async (_name, route) => {
-    caller.role = 'admin'
+    caller.role = 'super_admin'
     const response = await call(route, 'POST', { ...body, baseUrl: 'http://169.254.169.254/' })
 
     expect(response.status).toBe(400)
     noProviderCalls()
+  })
+
+  it.each([
+    ['models', models, provider.discoverModelsFromConfig],
+    ['test-connection', testConnection, provider.testProviderConnection],
+  ])('%s calls only the configured address for an admin', async (_name, route, called) => {
+    const sent = { ...body, baseUrl: 'https://elsewhere.test/v1' }
+    caller.role = 'admin'
+    await call(route, 'POST', sent)
+    caller.role = 'super_admin'
+    await call(route, 'POST', sent)
+
+    const calls = (called as ReturnType<typeof vi.fn>).mock.calls
+    expect(calls.map(([config]) => config.baseUrl)).toEqual([
+      'https://configured.test/v1',
+      'https://elsewhere.test/v1',
+    ])
+  })
+
+  it.each([
+    ['admin', false],
+    ['super_admin', true],
+  ])('config-store takes the connection from %s: %s', async (role, connection) => {
+    caller.role = role
+    await call(configStore, 'PUT', { activeProvider: 'minimax', providers: {} })
+
+    expect(provider.writePersistedAiConfig).toHaveBeenCalledWith(expect.anything(), { connection })
   })
 })

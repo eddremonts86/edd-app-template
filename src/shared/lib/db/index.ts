@@ -21,6 +21,23 @@ export function setConnectionUrlResolver(resolver: ConnectionUrlResolver | null)
   overrideResolver = resolver
 }
 
+/**
+ * Pool size and the longest a single statement may run. A runaway query over a large table gives its
+ * connection back instead of holding it. `DATABASE_STATEMENT_TIMEOUT_MS=0` sends no timeout, which a
+ * pooler that rejects startup parameters (PgBouncer in transaction mode) needs.
+ */
+export function poolOptions(env: NodeJS.ProcessEnv = process.env) {
+  const timeout = Number(env.DATABASE_STATEMENT_TIMEOUT_MS || 30_000)
+  return {
+    // Named statements break behind transaction poolers.
+    prepare: false,
+    max: Number(env.DATABASE_POOL_MAX) || 10,
+    idle_timeout: 60,
+    connect_timeout: 10,
+    connection: timeout > 0 ? { statement_timeout: timeout } : {},
+  }
+}
+
 function resolveConnectionString(): { url: string; source: 'env' | 'override' } {
   if (overrideResolver) {
     try {
@@ -32,7 +49,7 @@ function resolveConnectionString(): { url: string; source: 'env' | 'override' } 
       // Fall through to env.
     }
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   const envUrl = process.env.DATABASE_URL || (import.meta as any).env?.DATABASE_URL
   if (!envUrl) {
     throw new Error('DATABASE_URL is not defined and no active override profile is configured')
@@ -50,7 +67,7 @@ export const getDb = (): DrizzleDb => {
   try {
     const { url, source } = resolveConnectionString()
     resolvedSource = source
-    clientInstance = postgres(url, { prepare: false })
+    clientInstance = postgres(url, poolOptions())
     dbInstance = drizzle(clientInstance, { schema })
     return dbInstance
   } catch (error) {

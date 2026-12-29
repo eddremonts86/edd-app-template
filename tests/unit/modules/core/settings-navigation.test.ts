@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { getSettingsNavigation, getSidebarNavigation } from '@/modules/core/navigation'
+import { describe, expect, it } from 'vite-plus/test'
+import { getSettingsNavigation, canOpenPage, getSidebarNavigation } from '@/modules/core/navigation'
 
 /**
  * Where a module's navigation entry comes out.
@@ -45,6 +45,19 @@ describe('getSettingsNavigation', () => {
 })
 
 describe('getSidebarNavigation', () => {
+  it('shows an entry to whoever holds its permission, whatever the role', () => {
+    const urls = (can: (permission: string) => boolean) =>
+      getSidebarNavigation({ t, roleKey: 'user', can })
+        .main.flatMap((section) => section.items)
+        .map((item) => item.url)
+
+    expect(urls(() => false)).not.toContain('/dashboard/users')
+    expect(urls((permission) => permission === 'users.read')).toContain('/dashboard/users')
+    expect(urls((permission) => permission === 'users.read')).not.toContain(
+      '/dashboard/contact-messages',
+    )
+  })
+
   it('no longer claims the settings entries', () => {
     const { main, secondary } = getSidebarNavigation({ t, roleKey: 'super_admin' })
     const urls = [...main.flatMap((section) => section.items), ...secondary].map((item) => item.url)
@@ -53,7 +66,22 @@ describe('getSidebarNavigation', () => {
   })
 
   it('still carries the entries that are not settings', () => {
-    const { secondary } = getSidebarNavigation({ t, roleKey: 'super_admin' })
+    const { secondary } = getSidebarNavigation({ t, roleKey: 'super_admin', can: () => true })
     expect(secondary.map((item) => item.url)).toContain('/dashboard/help')
+  })
+})
+
+describe('canOpenPage', () => {
+  const nothing = { roleKey: 'user', can: () => false } as const
+
+  it.each([
+    ['/dashboard/users', false],
+    ['/dashboard/users/42', false],
+    ['/dashboard/contact-messages', false],
+    ['/dashboard/settings/permissions', false],
+    ['/dashboard/settings/system', true],
+    ['/dashboard', true],
+  ])('opens %s to a role without permissions: %s', (path, open) => {
+    expect(canOpenPage(path, nothing)).toBe(open)
   })
 })

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { DocPage } from '../-_DocPage'
 
 export const Route = createFileRoute('/_landing/_docs/legal/privacy')({
@@ -6,56 +7,49 @@ export const Route = createFileRoute('/_landing/_docs/legal/privacy')({
 })
 
 function PrivacyPage() {
+  const { t } = useTranslation()
+
   const sections = [
-    { id: 'data-collection', title: 'Data We Collect' },
-    { id: 'data-usage', title: 'How We Use Data' },
-    { id: 'open-source', title: 'Open-Source Disclaimer' },
+    { id: 'data-collection', title: t('docs.pages.privacy.t1') },
+    { id: 'data-usage', title: t('docs.pages.privacy.t2') },
+    { id: 'open-source', title: t('docs.pages.privacy.t3') },
   ]
 
   const relatedLinks = [
-    { label: 'Terms of Use', to: '/legal/terms' },
-    { label: 'Cookies Statement', to: '/legal/cookies' },
+    { label: t('docs.pages.privacy.t4'), to: '/legal/terms' },
+    { label: t('docs.pages.privacy.t5'), to: '/legal/cookies' },
   ]
 
   return (
     <DocPage
-      title="Privacy Policy"
-      summary="How we handle data in the project context."
+      title={t('docs.pages.privacy.t6')}
+      summary={t('docs.pages.privacy.t7')}
       sections={sections}
       relatedLinks={relatedLinks}
     >
-      <p>
-        This privacy policy describes how we collect, use, and protect your information when you use
-        our application.
-      </p>
+      <p>{t('docs.pages.privacy.t8')}</p>
 
-      <h2 id="data-collection">Data We Collect</h2>
-      <p>Depending on how you use our application, we may collect the following information:</p>
+      <h2 id="data-collection">{t('docs.pages.privacy.t1')}</h2>
+      <p>{t('docs.pages.privacy.t9')}</p>
       <ul>
         <li>
-          <strong>Account Information:</strong> If you register for an account, we collect your
-          email address, name, and profile credentials.
+          <Trans i18nKey="docs.pages.privacy.t10" components={{ c0: <strong /> }} />
         </li>
         <li>
-          <strong>Usage Statistics:</strong> We collect anonymized usage details (such as page
-          views, action clicks, and device types) to help us improve the application.
+          <Trans i18nKey="docs.pages.privacy.t11" components={{ c0: <strong /> }} />
         </li>
       </ul>
 
-      <h2 id="data-usage">How We Use Data</h2>
-      <p>We use the collected information for the following purposes:</p>
+      <h2 id="data-usage">{t('docs.pages.privacy.t2')}</h2>
+      <p>{t('docs.pages.privacy.t12')}</p>
       <ul>
-        <li>To provide, maintain, and support the application.</li>
-        <li>To notify you about updates, releases, and security advisories.</li>
-        <li>To analyze and optimize application performance and user experience.</li>
+        <li>{t('docs.pages.privacy.t13')}</li>
+        <li>{t('docs.pages.privacy.t14')}</li>
+        <li>{t('docs.pages.privacy.t15')}</li>
       </ul>
 
-      <h2 id="open-source">Open-Source Disclaimer</h2>
-      <p>
-        This application template is open-source. When you deploy your own instance of this
-        template, you are responsible for configuring its database settings, authentication
-        providers, and privacy controls to comply with local regulations (such as GDPR or CCPA).
-      </p>
+      <h2 id="open-source">{t('docs.pages.privacy.t3')}</h2>
+      <p>{t('docs.pages.privacy.t16')}</p>
     </DocPage>
   )
 }

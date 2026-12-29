@@ -1,2 +1,2 @@
 export { AiChatSurface } from './AiChatSurface'
-export { createChatConfig } from './chat-config'
+export { createChatConfig, welcomeTexts } from './chat-config'

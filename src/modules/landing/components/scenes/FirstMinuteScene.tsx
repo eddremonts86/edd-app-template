@@ -94,7 +94,7 @@ export function FirstMinuteScene() {
                   line.startsWith('$')
                     ? 'text-foreground'
                     : line.startsWith('✔')
-                      ? 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-success'
                       : 'text-muted-foreground'
                 }
               >
