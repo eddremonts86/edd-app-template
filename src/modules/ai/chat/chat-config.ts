@@ -58,6 +58,8 @@ export function createChatConfig({ persistKey, ui }: SurfaceOptions): ChatConfig
       theme: 'system',
       // The app has its own theme switch; the chat's would bypass it.
       showThemeToggle: false,
+      // A reply can name any address, and loading it would tell that site what the address says.
+      enableRemoteImages: false,
       ...ui,
     },
   }
