@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import type { BillingSummary } from '../model/types'
 import { BillingError } from '../model/types'
@@ -16,7 +17,8 @@ export interface BillingPanelData {
 }
 
 export const getBillingPanelFn = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<BillingPanelData> => {
+  async ({ context }): Promise<BillingPanelData> => {
+    await requirePermission(context, 'billing.read')
     const user = await requireAuthUser()
     return {
       summary: await summarizeBilling(user.userId),
@@ -26,7 +28,8 @@ export const getBillingPanelFn = createServerFn({ method: 'GET' }).handler(
 )
 
 export const createPortalLinkFn = createServerFn({ method: 'POST' }).handler(
-  async (): Promise<{ url: string } | { error: string }> => {
+  async ({ context }): Promise<{ url: string } | { error: string }> => {
+    await requirePermission(context, 'billing.manage')
     const user = await requireAuthUser()
     try {
       return { url: await createBillingPortalLink(user.userId) }

@@ -1,4 +1,4 @@
-import { IconUsers } from '@tabler/icons-react'
+import { IconShieldLock, IconUsers } from '@tabler/icons-react'
 import type { AppModuleManifest } from '@/modules/core/types'
 
 export const usersModule: AppModuleManifest = {
@@ -21,22 +21,36 @@ export const usersModule: AppModuleManifest = {
       },
     },
   ],
-  routes: [{ path: '/dashboard/users', kind: 'page' }],
+  routes: [
+    { path: '/dashboard/settings/users', kind: 'page' },
+    { path: '/dashboard/settings/permissions', kind: 'page' },
+  ],
   navigation: [
     {
-      id: 'administration',
-      title: 'Administration',
-      kind: 'main',
-      order: 40,
+      id: 'access',
+      title: 'Access',
+      titleKey: 'settings.nav.access',
+      kind: 'settings',
+      order: 50,
       items: [
         {
           id: 'users',
           titleKey: 'sidebar.main.users',
           fallbackTitle: 'Users',
-          to: '/dashboard/users',
+          to: '/dashboard/settings/users',
           icon: IconUsers,
           order: 10,
           requiredPermission: 'users.read',
+        },
+        {
+          id: 'permissions',
+          titleKey: 'settings.nav.permissions',
+          fallbackTitle: 'Permissions',
+          to: '/dashboard/settings/permissions',
+          icon: IconShieldLock,
+          order: 20,
+          // Not a permission: nobody can be granted the page that grants them.
+          requiredRole: 'super_admin',
         },
       ],
     },

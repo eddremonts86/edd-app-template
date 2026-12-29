@@ -23,6 +23,8 @@ vi.mock('@/shared/lib/db', () => ({
 vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn().mockResolvedValue(undefined),
   can: vi.fn().mockResolvedValue(true),
+  listPermissions: vi.fn(async () => []),
+  listUserPermissions: vi.fn(async () => []),
 }))
 
 vi.mock('@/shared/lib/auth/server', () => ({

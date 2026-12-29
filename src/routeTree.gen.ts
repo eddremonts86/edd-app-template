@@ -24,6 +24,7 @@ import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard
 import { Route as DashboardDashboardContactMessagesRouteImport } from './routes/_dashboard/dashboard/contact-messages'
 import { Route as DashboardDashboardHelpRouteImport } from './routes/_dashboard/dashboard/help'
 import { Route as DashboardDashboardSettingsRouteRouteImport } from './routes/_dashboard/dashboard/settings/route'
+import { Route as DashboardDashboardSystemRouteImport } from './routes/_dashboard/dashboard/system'
 import { Route as DashboardDashboardUsersRouteImport } from './routes/_dashboard/dashboard/users'
 import { Route as LandingDocsDocsRouteImport } from './routes/_landing/_docs/docs'
 import { Route as ApiAiAuditRouteImport } from './routes/api/ai/audit'
@@ -47,6 +48,7 @@ import { Route as DashboardDashboardSettingsPermissionsRouteImport } from './rou
 import { Route as DashboardDashboardSettingsSite_settingsRouteImport } from './routes/_dashboard/dashboard/settings/site_settings'
 import { Route as DashboardDashboardSettingsSystemRouteImport } from './routes/_dashboard/dashboard/settings/system'
 import { Route as DashboardDashboardSettingsThemesRouteImport } from './routes/_dashboard/dashboard/settings/themes'
+import { Route as DashboardDashboardSettingsUsersRouteImport } from './routes/_dashboard/dashboard/settings/users'
 import { Route as LandingDocsLegalCookiesRouteImport } from './routes/_landing/_docs/legal/cookies'
 import { Route as LandingDocsLegalLicensesRouteImport } from './routes/_landing/_docs/legal/licenses'
 import { Route as LandingDocsLegalPrivacyRouteImport } from './routes/_landing/_docs/legal/privacy'
@@ -137,6 +139,12 @@ const DashboardDashboardSettingsRouteRoute =
   DashboardDashboardSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => DashboardDashboardRouteRoute,
+  } as any)
+const DashboardDashboardSystemRoute =
+  DashboardDashboardSystemRouteImport.update({
+    id: '/system',
+    path: '/system',
     getParentRoute: () => DashboardDashboardRouteRoute,
   } as any)
 const DashboardDashboardUsersRoute = DashboardDashboardUsersRouteImport.update({
@@ -265,6 +273,12 @@ const DashboardDashboardSettingsThemesRoute =
     path: '/themes',
     getParentRoute: () => DashboardDashboardSettingsRouteRoute,
   } as any)
+const DashboardDashboardSettingsUsersRoute =
+  DashboardDashboardSettingsUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
+    getParentRoute: () => DashboardDashboardSettingsRouteRoute,
+  } as any)
 const LandingDocsLegalCookiesRoute = LandingDocsLegalCookiesRouteImport.update({
   id: '/legal/cookies',
   path: '/legal/cookies',
@@ -376,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
   '/dashboard/help': typeof DashboardDashboardHelpRoute
+  '/dashboard/system': typeof DashboardDashboardSystemRoute
   '/dashboard/users': typeof DashboardDashboardUsersRoute
   '/docs': typeof LandingDocsDocsRoute
   '/api/ai/audit': typeof ApiAiAuditRoute
@@ -398,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
   '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
+  '/dashboard/settings/users': typeof DashboardDashboardSettingsUsersRoute
   '/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -428,6 +444,7 @@ export interface FileRoutesByTo {
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
   '/dashboard/help': typeof DashboardDashboardHelpRoute
+  '/dashboard/system': typeof DashboardDashboardSystemRoute
   '/dashboard/users': typeof DashboardDashboardUsersRoute
   '/docs': typeof LandingDocsDocsRoute
   '/api/ai/audit': typeof ApiAiAuditRoute
@@ -450,6 +467,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
   '/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
+  '/dashboard/settings/users': typeof DashboardDashboardSettingsUsersRoute
   '/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -486,6 +504,7 @@ export interface FileRoutesById {
   '/api/ai/chat': typeof ApiAiChatRouteRouteWithChildren
   '/_dashboard/dashboard/contact-messages': typeof DashboardDashboardContactMessagesRoute
   '/_dashboard/dashboard/help': typeof DashboardDashboardHelpRoute
+  '/_dashboard/dashboard/system': typeof DashboardDashboardSystemRoute
   '/_dashboard/dashboard/users': typeof DashboardDashboardUsersRoute
   '/_landing/_docs/docs': typeof LandingDocsDocsRoute
   '/api/ai/audit': typeof ApiAiAuditRoute
@@ -508,6 +527,7 @@ export interface FileRoutesById {
   '/_dashboard/dashboard/settings/site_settings': typeof DashboardDashboardSettingsSite_settingsRoute
   '/_dashboard/dashboard/settings/system': typeof DashboardDashboardSettingsSystemRoute
   '/_dashboard/dashboard/settings/themes': typeof DashboardDashboardSettingsThemesRoute
+  '/_dashboard/dashboard/settings/users': typeof DashboardDashboardSettingsUsersRoute
   '/_landing/_docs/legal/cookies': typeof LandingDocsLegalCookiesRoute
   '/_landing/_docs/legal/licenses': typeof LandingDocsLegalLicensesRoute
   '/_landing/_docs/legal/privacy': typeof LandingDocsLegalPrivacyRoute
@@ -542,6 +562,7 @@ export interface FileRouteTypes {
     | '/api/ai/chat'
     | '/dashboard/contact-messages'
     | '/dashboard/help'
+    | '/dashboard/system'
     | '/dashboard/users'
     | '/docs'
     | '/api/ai/audit'
@@ -564,6 +585,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
     | '/dashboard/settings/themes'
+    | '/dashboard/settings/users'
     | '/legal/cookies'
     | '/legal/licenses'
     | '/legal/privacy'
@@ -594,6 +616,7 @@ export interface FileRouteTypes {
     | '/api/ai/chat'
     | '/dashboard/contact-messages'
     | '/dashboard/help'
+    | '/dashboard/system'
     | '/dashboard/users'
     | '/docs'
     | '/api/ai/audit'
@@ -616,6 +639,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/site_settings'
     | '/dashboard/settings/system'
     | '/dashboard/settings/themes'
+    | '/dashboard/settings/users'
     | '/legal/cookies'
     | '/legal/licenses'
     | '/legal/privacy'
@@ -651,6 +675,7 @@ export interface FileRouteTypes {
     | '/api/ai/chat'
     | '/_dashboard/dashboard/contact-messages'
     | '/_dashboard/dashboard/help'
+    | '/_dashboard/dashboard/system'
     | '/_dashboard/dashboard/users'
     | '/_landing/_docs/docs'
     | '/api/ai/audit'
@@ -673,6 +698,7 @@ export interface FileRouteTypes {
     | '/_dashboard/dashboard/settings/site_settings'
     | '/_dashboard/dashboard/settings/system'
     | '/_dashboard/dashboard/settings/themes'
+    | '/_dashboard/dashboard/settings/users'
     | '/_landing/_docs/legal/cookies'
     | '/_landing/_docs/legal/licenses'
     | '/_landing/_docs/legal/privacy'
@@ -818,6 +844,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/dashboard/settings'
       preLoaderRoute: typeof DashboardDashboardSettingsRouteRouteImport
+      parentRoute: typeof DashboardDashboardRouteRoute
+    }
+    '/_dashboard/dashboard/system': {
+      id: '/_dashboard/dashboard/system'
+      path: '/system'
+      fullPath: '/dashboard/system'
+      preLoaderRoute: typeof DashboardDashboardSystemRouteImport
       parentRoute: typeof DashboardDashboardRouteRoute
     }
     '/_dashboard/dashboard/users': {
@@ -981,6 +1014,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardSettingsThemesRouteImport
       parentRoute: typeof DashboardDashboardSettingsRouteRoute
     }
+    '/_dashboard/dashboard/settings/users': {
+      id: '/_dashboard/dashboard/settings/users'
+      path: '/users'
+      fullPath: '/dashboard/settings/users'
+      preLoaderRoute: typeof DashboardDashboardSettingsUsersRouteImport
+      parentRoute: typeof DashboardDashboardSettingsRouteRoute
+    }
     '/_landing/_docs/legal/cookies': {
       id: '/_landing/_docs/legal/cookies'
       path: '/legal/cookies'
@@ -1113,6 +1153,7 @@ interface DashboardDashboardSettingsRouteRouteChildren {
   DashboardDashboardSettingsSite_settingsRoute: typeof DashboardDashboardSettingsSite_settingsRoute
   DashboardDashboardSettingsSystemRoute: typeof DashboardDashboardSettingsSystemRoute
   DashboardDashboardSettingsThemesRoute: typeof DashboardDashboardSettingsThemesRoute
+  DashboardDashboardSettingsUsersRoute: typeof DashboardDashboardSettingsUsersRoute
   DashboardDashboardSettingsIndexRoute: typeof DashboardDashboardSettingsIndexRoute
 }
 
@@ -1136,6 +1177,7 @@ const DashboardDashboardSettingsRouteRouteChildren: DashboardDashboardSettingsRo
       DashboardDashboardSettingsSystemRoute,
     DashboardDashboardSettingsThemesRoute:
       DashboardDashboardSettingsThemesRoute,
+    DashboardDashboardSettingsUsersRoute: DashboardDashboardSettingsUsersRoute,
     DashboardDashboardSettingsIndexRoute: DashboardDashboardSettingsIndexRoute,
   }
 
@@ -1148,6 +1190,7 @@ interface DashboardDashboardRouteRouteChildren {
   DashboardDashboardSettingsRouteRoute: typeof DashboardDashboardSettingsRouteRouteWithChildren
   DashboardDashboardContactMessagesRoute: typeof DashboardDashboardContactMessagesRoute
   DashboardDashboardHelpRoute: typeof DashboardDashboardHelpRoute
+  DashboardDashboardSystemRoute: typeof DashboardDashboardSystemRoute
   DashboardDashboardUsersRoute: typeof DashboardDashboardUsersRoute
   DashboardDashboardIndexRoute: typeof DashboardDashboardIndexRoute
 }
@@ -1159,6 +1202,7 @@ const DashboardDashboardRouteRouteChildren: DashboardDashboardRouteRouteChildren
     DashboardDashboardContactMessagesRoute:
       DashboardDashboardContactMessagesRoute,
     DashboardDashboardHelpRoute: DashboardDashboardHelpRoute,
+    DashboardDashboardSystemRoute: DashboardDashboardSystemRoute,
     DashboardDashboardUsersRoute: DashboardDashboardUsersRoute,
     DashboardDashboardIndexRoute: DashboardDashboardIndexRoute,
   }

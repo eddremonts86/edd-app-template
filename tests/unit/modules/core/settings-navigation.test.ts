@@ -20,9 +20,8 @@ describe('getSettingsNavigation', () => {
   })
 
   it('merges into a section id the settings page already owns', () => {
-    // The database tools join "Advanced" rather than opening a group of their
-    // own; its description has always read "DB, logs, tokens".
-    const advanced = getSettingsNavigation({ t, roleKey: 'super_admin' }).find(
+    // The database tools join "Advanced" rather than opening a group of their own.
+    const advanced = getSettingsNavigation({ t, can: (id) => id === 'database.read' }).find(
       (section) => section.id === 'system',
     )
     expect(advanced?.items.map((item) => item.url)).toContain('/dashboard/settings/database')
@@ -33,6 +32,20 @@ describe('getSettingsNavigation', () => {
       (section) => section.order,
     )
     expect([...orders]).toEqual([...orders].sort((left, right) => left - right))
+  })
+
+  it('keeps people beside their permissions, for whoever may see them', () => {
+    const access = (roleKey: string, can: (permission: string) => boolean) =>
+      getSettingsNavigation({ t, roleKey, can })
+        .find((section) => section.id === 'access')
+        ?.items.map((item) => item.url)
+
+    expect(access('super_admin', () => true)).toEqual([
+      '/dashboard/settings/users',
+      '/dashboard/settings/permissions',
+    ])
+    expect(access('admin', (id) => id === 'users.read')).toEqual(['/dashboard/settings/users'])
+    expect(access('user', () => false)).toEqual([])
   })
 
   it('hides an item the role cannot reach', () => {
@@ -51,9 +64,8 @@ describe('getSidebarNavigation', () => {
         .main.flatMap((section) => section.items)
         .map((item) => item.url)
 
-    expect(urls(() => false)).not.toContain('/dashboard/users')
-    expect(urls((permission) => permission === 'users.read')).toContain('/dashboard/users')
-    expect(urls((permission) => permission === 'users.read')).not.toContain(
+    expect(urls(() => false)).not.toContain('/dashboard/contact-messages')
+    expect(urls((permission) => permission === 'contact_messages.read')).toContain(
       '/dashboard/contact-messages',
     )
   })
@@ -75,8 +87,8 @@ describe('canOpenPage', () => {
   const nothing = { roleKey: 'user', can: () => false } as const
 
   it.each([
-    ['/dashboard/users', false],
-    ['/dashboard/users/42', false],
+    ['/dashboard/settings/users', false],
+    ['/dashboard/settings/users/42', false],
     ['/dashboard/contact-messages', false],
     ['/dashboard/settings/permissions', false],
     ['/dashboard/settings/system', true],

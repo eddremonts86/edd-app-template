@@ -2,7 +2,6 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/shared/lib/utils'
 import type { DashboardStats } from '../../api/dashboard.fn'
 import { formatNumber, formatTime } from '../../model/format'
 import { useAccountTrendText } from './useAccountTrendText'
@@ -13,11 +12,9 @@ const AccountTrendChart = React.lazy(() => import('./AccountTrendChart'))
 interface AccountTrendCardProps {
   users: NonNullable<DashboardStats['users']>
   asOf: string
-  /** The page's biggest number, when there is no message queue above it. */
-  isHero: boolean
 }
 
-export function AccountTrendCard({ users, asOf, isHero }: Readonly<AccountTrendCardProps>) {
+export function AccountTrendCard({ users, asOf }: Readonly<AccountTrendCardProps>) {
   const { t, i18n } = useTranslation()
   const trendText = useAccountTrendText()
   const isEmpty = users.newThisWeek + users.newLastWeek === 0
@@ -31,7 +28,7 @@ export function AccountTrendCard({ users, asOf, isHero }: Readonly<AccountTrendC
             <span className="size-2 rounded-full bg-primary" aria-hidden />
             {t('dashboard.overview.trend.thisWeek')}
           </dt>
-          <dd className={cn('font-bold tabular-nums', isHero ? 'text-5xl' : 'text-2xl')}>
+          <dd className="text-5xl font-bold tabular-nums">
             {formatNumber(users.newThisWeek, i18n.language)}
           </dd>
         </div>

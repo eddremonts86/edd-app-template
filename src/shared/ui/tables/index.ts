@@ -15,5 +15,7 @@ export {
 } from './useTableData'
 export type { DataColumnDef } from './features'
 
+export { downloadUrl } from './csv'
+
 // ── Constants ────────────────────────────────────────────────────────────────
 export { DELETE_TOAST_DURATION, TABLE_PAGE_SIZE } from './constants'

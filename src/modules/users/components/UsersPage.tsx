@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
 import { Sheet } from '@/components/ui/sheet'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
 import { toast } from '@/shared/lib/toast'
 import { TablePage, TableSkeleton, useTableTotal } from '@/shared/ui/tables'
@@ -23,6 +24,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useCreateUser, useUpdateUser } from '../api/users.queries'
 import { usersCollection, usersSource } from '../api/users.table'
 import type { User } from '../model/types'
+import { PersonAccess } from './access/PersonAccess'
 import { UserForm } from './UserForm'
 import { UserTable } from './UserTable'
 
@@ -32,7 +34,9 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = React.useState<User | null>(null)
   const [deletingUser, setDeletingUser] = React.useState<User | null>(null)
   const { user: currentUser } = useAppAuth()
-  const { can } = useCurrentUser()
+  const { can, roleKey } = useCurrentUser()
+  // The one who can change access gets it as a tab, with the role in it.
+  const managesAccess = roleKey === 'super_admin'
 
   const queryClient = useQueryClient()
   const totalCount = useTableTotal(usersSource).data?.totalCount ?? 0
@@ -109,19 +113,35 @@ export function UsersPage() {
           />
           <CrudSheetBody className="p-6">
             {editingUser && (
-              <UserForm
-                defaultValues={editingUser}
-                onSubmit={async (values) => {
-                  try {
-                    await updateMutation.mutateAsync({ id: editingUser.id, data: values })
-                    setEditingUser(null)
-                  } catch (error) {
-                    showSaveError(error)
-                  }
-                }}
-                onCancel={() => setEditingUser(null)}
-                isLoading={updateMutation.isPending}
-              />
+              <Tabs key={editingUser.id} defaultValue="details" className="gap-6">
+                {managesAccess && (
+                  <TabsList>
+                    <TabsTrigger value="details">{t('access.details')}</TabsTrigger>
+                    <TabsTrigger value="access">{t('access.access')}</TabsTrigger>
+                  </TabsList>
+                )}
+                <TabsContent value="details">
+                  <UserForm
+                    hideRole={managesAccess}
+                    defaultValues={editingUser}
+                    onSubmit={async (values) => {
+                      try {
+                        await updateMutation.mutateAsync({ id: editingUser.id, data: values })
+                        setEditingUser(null)
+                      } catch (error) {
+                        showSaveError(error)
+                      }
+                    }}
+                    onCancel={() => setEditingUser(null)}
+                    isLoading={updateMutation.isPending}
+                  />
+                </TabsContent>
+                {managesAccess && (
+                  <TabsContent value="access">
+                    <PersonAccess id={editingUser.id} />
+                  </TabsContent>
+                )}
+              </Tabs>
             )}
           </CrudSheetBody>
         </CrudSheetContent>

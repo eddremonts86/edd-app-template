@@ -382,7 +382,7 @@ export async function injectDynamicContext(
       // Add specific page context for matched intents
       const intentToUrl: Partial<Record<Intent, string>> = {
         dashboard: '/dashboard',
-        users: '/dashboard/users',
+        users: '/dashboard/settings/users',
         contactMessages: '/dashboard/contact-messages',
         settings: '/dashboard/settings/system',
         ai: '/dashboard/settings/ia_config',

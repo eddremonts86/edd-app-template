@@ -135,11 +135,6 @@
       "url": "https://"
     },
     "autoOs": "Automático (detectado del sistema)",
-    "confirmDialog": {
-      "title": "¿Estás seguro?",
-      "devtoolsReset": "Esta acción restaurará todos los ajustes de visualización a sus valores por defecto.",
-      "settingsReset": "Esta acción restaurará todos los ajustes de visualización a sus valores por defecto."
-    },
     "langDanish": "Danés (dk)",
     "langEnglish": "Inglés (en)",
     "langSpanish": "Español (es)",
@@ -370,40 +365,31 @@
     "title": "Mensajes de contacto",
     "subtitle": "Revisa los briefs enviados desde la landing y mantén limpia la cola de seguimiento.",
     "unreadBadge": "{{count}} sin leer",
-    "filters": {
-      "status": "Estado",
-      "statusNew": "Nuevo",
-      "statusRead": "Leído"
-    },
     "table": {
       "email": "Correo electrónico",
       "projectType": "Tipo de proyecto",
       "message": "Mensaje",
-      "view": "Leer",
       "createdAt": "Recibido el",
-      "fullMessage": "Mensaje completo",
       "status": "Estado",
-      "actions": "Acciones",
       "emptyMessage": "Sin detalles"
     },
     "actions": {
       "refresh": "Actualizar",
-      "readFull": "Leer mensaje completo",
       "markRead": "Marcar leído",
-      "markNew": "Marcar nuevo",
-      "reply": "Responder por correo"
-    },
-    "sheet": {
-      "title": "Detalle del mensaje",
-      "description": "Revisa el contenido completo y el contexto de este brief."
+      "markNew": "Marcar no leído",
+      "reply": "Responder",
+      "archive": "Archivar",
+      "unarchive": "Devolver a la bandeja"
     },
     "messages": {
       "markReadSuccess": "Mensaje marcado como leído",
-      "markNewSuccess": "Mensaje marcado como nuevo",
-      "markError": "No pudimos actualizar este mensaje"
+      "markNewSuccess": "Mensaje marcado como no leído",
+      "markError": "No pudimos actualizar este mensaje",
+      "archiveSuccess": "Mensaje archivado",
+      "unarchiveSuccess": "Mensaje devuelto a la bandeja"
     },
     "empty": {
-      "noData": "Aún no hay briefs de contacto."
+      "folder": "No hay mensajes en esta carpeta."
     },
     "error": {
       "title": "No se pudieron cargar los mensajes de contacto",
@@ -413,7 +399,27 @@
       "item2": "Comprueba que has iniciado sesión en el espacio de trabajo.",
       "item3": "Consulta la guía técnica sobre gestión de roles."
     },
-    "backToDashboard": "Volver al panel"
+    "backToDashboard": "Volver al panel",
+    "search": "Buscar en los mensajes",
+    "list": "Lista de mensajes",
+    "reading": "Mensaje abierto",
+    "listOptions": "Orden y modo de búsqueda",
+    "pickOne": "Elige un mensaje para leerlo",
+    "allTypes": "Todos los tipos",
+    "backToList": "Volver a la lista",
+    "folders": {
+      "label": "Carpetas",
+      "inbox": "Bandeja",
+      "unread": "Sin leer",
+      "read": "Leídos",
+      "archived": "Archivados"
+    },
+    "sort": {
+      "label": "Ordenar",
+      "newest": "Más recientes",
+      "oldest": "Más antiguos",
+      "sender": "Por remitente"
+    }
   },
   "sidebar": {
     "main": {
@@ -427,7 +433,8 @@
       "projects": "Proyectos",
       "budgets": "Presupuestos",
       "team": "Equipo",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "systemInfo": "System info"
     },
     "secondary": {
       "help": "Ayuda",
@@ -608,10 +615,7 @@
         "accounts": "{{value}} cuentas nuevas en los últimos 7 días",
         "more": "{{value}} más que en los 7 días anteriores",
         "fewer": "{{value}} menos que en los 7 días anteriores",
-        "same": "igual que en los 7 días anteriores",
-        "unread_one": "{{value}} mensaje sin leer, recibido: {{when}}.",
-        "unread": "{{value}} mensajes sin leer, el más antiguo: {{when}}.",
-        "allRead": "No hay mensajes sin leer."
+        "same": "igual que en los 7 días anteriores"
       },
       "updatedAt": "Actualizado {{time}}",
       "openInbox": "Abrir bandeja",
@@ -654,10 +658,6 @@
       "stale": {
         "title": "No se pudo actualizar",
         "description": "Los números de abajo son de la última actualización que funcionó."
-      },
-      "noAccess": {
-        "title": "No hay números para tu rol",
-        "description": "Las cuentas y los mensajes de contacto se muestran a quien los gestiona. Pídeselos a un administrador si los necesitas."
       },
       "providers": {
         "better-auth": "Better Auth",
@@ -732,6 +732,92 @@
       "pending": "pendientes",
       "title": "Notificaciones",
       "toggle": "Mostrar u ocultar notificaciones"
+    },
+    "panel": {
+      "description": "Lo tuyo: solo lo ves tú.",
+      "tabs": {
+        "ai": "Uso de IA",
+        "notices": "Avisos",
+        "account": "Mi cuenta"
+      },
+      "notices": {
+        "title": "Tus avisos",
+        "readAll": "Marcar todos como leídos",
+        "read": "Leído",
+        "unread": "Sin leer",
+        "failed": "No se pudieron marcar como leídos.",
+        "emptyTitle": "No tienes avisos",
+        "emptyDescription": "Aquí verás cuándo cambia algo de tu cuenta.",
+        "kinds": {
+          "contact-message": "Mensaje nuevo del formulario de contacto",
+          "role-changed": "Ahora tienes el rol {{role}}"
+        }
+      },
+      "account": {
+        "title": "Tu cuenta",
+        "name": "Nombre",
+        "email": "Correo",
+        "role": "Rol",
+        "signIn": "Forma de acceso",
+        "plan": "Suscripción",
+        "sessions": "Tus sesiones abiertas",
+        "thisSession": "Esta sesión",
+        "unknownDevice": "Dispositivo desconocido",
+        "started": "Abierta {{when}}",
+        "close": "Cerrar",
+        "closeOne": "Cerrar la sesión de {{device}}, abierta {{when}}",
+        "closeOthers": "Cerrar las demás",
+        "closed": "Sesión cerrada.",
+        "closeFailed": "No se pudo cerrar.",
+        "showAll": "Ver las {{total}}",
+        "confirmTitle": "¿Cerrar las demás sesiones?",
+        "confirmDescription_one": "{{count}} dispositivo tendrá que volver a entrar. Aquí sigues dentro.",
+        "confirmDescription": "{{count}} dispositivos tendrán que volver a entrar. Aquí sigues dentro."
+      }
+    },
+    "system": {
+      "description": "Cómo está la app: servicios, errores, cuentas y mensajes.",
+      "tabs": {
+        "status": "Estado",
+        "errors": "Errores",
+        "people": "Personas",
+        "activity": "Mensajes e IA"
+      },
+      "services": {
+        "title": "Servicios",
+        "open": "Abrir",
+        "answers": "Responde en {{ms}} ms",
+        "noAnswer": "No responde",
+        "notUsed": "No responde, y la app no lo está usando",
+        "searchDown": "No responde: el chat funciona, pero sin sus documentos",
+        "migrationsDone": "Al día",
+        "migrationsPending_one": "{{count}} pendiente",
+        "migrationsPending": "{{count}} pendientes",
+        "migrationsUnknown": "No se pudo comprobar",
+        "kinds": {
+          "database": "Base de datos",
+          "migrations": "Migraciones de la base de datos",
+          "ai": "IA",
+          "search": "Búsqueda en documentos (ChromaDB)"
+        },
+        "states": {
+          "ok": "Funciona",
+          "warning": "Necesita atención",
+          "error": "Falla",
+          "off": "Sin usar"
+        }
+      },
+      "errors": {
+        "title": "Errores del servidor en los últimos 30 días",
+        "latest": "Últimos errores",
+        "showAll": "Ver los {{total}}",
+        "empty": "No hay errores registrados en los últimos 30 días.",
+        "recent": "En las últimas 24 horas",
+        "older": "Hace más de 24 horas",
+        "chat": "Chat de IA ({{provider}})",
+        "times_one": "{{value}} vez",
+        "times": "{{value}} veces"
+      }
     }
   },
   "updates": {
@@ -1084,57 +1170,70 @@
   },
   "settings": {
     "nav": {
-      "config": "Configuración",
-      "configDesc": "Idioma, tema",
-      "developer": "Desarrollador",
-      "developerDesc": "IA, herramientas dev",
+      "config": "Preferencias",
+      "configDesc": "Apariencia",
+      "ai": "Inteligencia artificial",
+      "aiDesc": "Modelos, registros",
       "system": "Avanzado",
-      "systemDesc": "DB, logs, tokens",
-      "languageTheme": "Idioma y Tema",
+      "systemDesc": "DB, herramientas dev",
       "aiConfig": "Configuración IA",
       "devTools": "Herramientas Dev",
       "aiLogs": "Registros IA",
       "branding": "Marca",
-      "brandingDesc": "Redes, identidad",
+      "brandingDesc": "Redes sociales",
       "socialLinks": "Redes Sociales",
       "access": "Acceso",
       "permissions": "Permisos",
-      "themes": "Temas"
+      "appearance": "Apariencia"
     },
     "socialLinks": {
       "title": "Redes Sociales",
-      "subtitle": "Configura los enlaces a redes sociales del pie de página."
+      "subtitle": "Enlaces que salen en el pie de tu web.",
+      "saved": "Redes sociales guardadas.",
+      "loadError": "No se pudieron cargar las redes sociales.",
+      "empty": "Todavía no enseñas ninguna red. Añade la primera.",
+      "add": "Añadir red",
+      "remove": "Quitar {{name}}",
+      "invalid": "Escribe la dirección completa, por ejemplo https://x.com/tuempresa",
+      "preview": "Así sale en el pie de página",
+      "previewEmpty": "Sin redes sociales",
+      "search": "Buscar red…",
+      "other": "¿No está? Otro enlace…",
+      "edit": "Cambiar {{name}}",
+      "customTitle": "Otro enlace",
+      "customDesc": "Para lo que no esté en la lista: una web, una agenda, un pódcast…",
+      "customName": "Nombre",
+      "customHref": "Enlace",
+      "customIcon": "Icono",
+      "customAdd": "Añadir",
+      "customDone": "Listo",
+      "icon": {
+        "link": "Enlace",
+        "globe": "Web",
+        "calendar": "Calendario",
+        "mail": "Correo",
+        "rss": "Canal RSS",
+        "microphone": "Micrófono",
+        "shop": "Tienda",
+        "star": "Estrella"
+      }
     },
     "title": "Configuración",
     "description": "Administra tus preferencias del panel y configuración de la aplicación.",
-    "sections": {
-      "interface": "Configuración de interfaz",
-      "development": "Herramientas de desarrollo"
-    },
     "language": {
-      "title": "Idioma",
-      "description": "Selecciona tu idioma de visualización preferido. Los cambios se aplican inmediatamente."
+      "title": "Idioma"
     },
     "theme": {
-      "title": "Tema",
-      "description": "Elige tu esquema de color preferido para la interfaz.",
       "label": "Tema"
     },
     "devtools": {
-      "title": "Herramientas de desarrollador",
-      "description": "Mostrar u ocultar TanStack DevTools en la interfaz.",
+      "description": "Para depurar la aplicación. Se guarda al elegir, solo en este navegador.",
       "show": "Mostrar DevTools",
       "showDescription": "Mostrar panel TanStack DevTools para depuración."
     },
     "actions": {
       "save": "Guardar cambios",
-      "reset": "Restaurar valores predeterminados",
       "saving": "Guardando..."
-    },
-    "messages": {
-      "saved": "Configuración guardada correctamente.",
-      "reset": "Configuración restaurada a los valores predeterminados.",
-      "error": "Error al guardar la configuración. Por favor, inténtalo de nuevo."
     },
     "ai": {
       "title": "Configuración de IA",
@@ -1142,12 +1241,12 @@
       "sections": {
         "status": "Estado del sistema",
         "configurations": "Configuraciones",
-        "logs": "Registros",
         "statusDescription": "Comprueba la disponibilidad de tus modelos locales y remotos.",
         "fallback": "Prioridad de respaldo del sistema",
         "connection": "Detalles de conexión",
         "parameters": "Parámetros del modelo",
-        "endpoints": "Configuración de endpoints"
+        "endpoints": "Configuración de endpoints",
+        "usage": "Uso"
       },
       "tabs": {
         "system": "Sistema",
@@ -1202,7 +1301,7 @@
         "modelsCount": "{{count}} modelos",
         "updateError": "No se pudo actualizar el proveedor."
       },
-      "connectionLocked": "Solo un super admin puede cambiar la dirección y las claves.",
+      "connectionLocked": "No tienes permiso para cambiar la dirección ni las claves.",
       "statusTab": {
         "title": "Estado del sistema y prioridad",
         "summary": "Estado actual del sistema y orden de los proveedores de respaldo.",
@@ -1228,29 +1327,21 @@
       "modelCount_other": "{{count}} modelos",
       "modelCount_zero": "Sin modelos"
     },
-    "interface": {
-      "description": "Ajusta la visualización, el idioma de la aplicación y el tema de la interfaz."
-    },
-    "devTools": {
-      "description": "Controla las herramientas de desarrollo y depuración del entorno."
-    },
     "permissions": {
       "title": "Permisos",
-      "subtitle": "Lo que puede hacer cada rol, y lo que el chat de IA puede hacer por él: el chat necesita además que el rol tenga el permiso. Toda cuenta que se registra es Usuario. El super admin siempre lo tiene todo.",
-      "permission": "Permiso",
-      "saved": "Permisos guardados.",
-      "history": "Cambios recientes",
-      "historyDesc": "Los últimos 20 cambios, el más nuevo primero.",
       "noChanges": "Todavía no se ha cambiado nada.",
-      "on": "activado",
-      "off": "desactivado",
       "resources": {
         "users": "Usuarios",
         "contact_messages": "Mensajes de contacto",
-        "site_settings": "Marca y redes sociales",
+        "site_settings": "Redes sociales",
         "ai_settings": "Configuración de IA",
         "ai_log": "Registro de actividad de IA",
-        "ai_chat": "Asistente de IA"
+        "ai_chat": "Asistente de IA",
+        "themes": "Temas",
+        "dev_tools": "Herramientas Dev",
+        "billing": "Suscripción propia",
+        "database": "Base de datos",
+        "system": "Sistema"
       },
       "actions": {
         "read": "Ver",
@@ -1262,19 +1353,27 @@
         "export": "Exportar",
         "use": "Usar",
         "choose_model": "Elegir el modelo",
-        "read_all": "Ver el de todos"
+        "read_all": "Ver el de todos",
+        "publish": "Aplicar para todos",
+        "manage": "Gestionar el pago",
+        "manage_connection": "Cambiar dirección y claves",
+        "manage_connections": "Cambiar conexiones",
+        "run_migrations": "Ejecutar migraciones"
       },
       "chat": "chat",
-      "chatFor": "{{role}} en el chat"
+      "hints": {
+        "manage_connection": "Decide a dónde se envían los chats.",
+        "manage_connections": "Da el control de todos los datos de la app.",
+        "run_migrations": "Cambia la estructura de la base de datos."
+      }
     },
     "themes": {
       "title": "Temas",
-      "subtitle": "Crea aspectos para la app y elige cuál ven todos en modo claro y en modo oscuro.",
+      "subtitle": "Elige qué aspecto ven todos en modo claro y en modo oscuro.",
       "default": "Predeterminado",
-      "defaultDesc": "El aspecto que trae la app. No se puede editar ni borrar.",
       "name": "Nombre",
       "modes": "Modos",
-      "startFrom": "Partir de",
+      "startFrom": "Empieza desde",
       "create": "Crear tema",
       "edit": "Editar",
       "copy": "Copiar",
@@ -1283,9 +1382,13 @@
       "deleteTitle": "¿Borrar «{{name}}»?",
       "deleteBody": "El tema y su historial se eliminan para siempre.",
       "cancel": "Cancelar",
+      "use": "Usar",
+      "useNamed": "Usar «{{name}}»",
+      "inUse": "En uso",
+      "more": "Más acciones de «{{name}}»",
+      "withoutMode": "Sin modo {{mode}}",
+      "createDesc": "Elige un punto de partida. Después cambias sus colores en el editor.",
       "activeIn": "En uso en modo {{mode}}",
-      "useIn": "Usar en modo {{mode}}",
-      "back": "Volver",
       "discard": "Descartar cambios",
       "saveDraft": "Guardar borrador",
       "apply": "Aplicar",
@@ -1294,17 +1397,17 @@
       "applyIdle": "Modo {{mode}}: se guarda, aún sin usar.",
       "unsaved": "Hay cambios sin guardar.",
       "pending": "El borrador guardado no se ha aplicado.",
-      "readability": "Legibilidad",
-      "allReadable": "Todas las comprobaciones pasan.",
+      "allReadable": "Todo se lee bien",
       "blocking": "Bloquea",
       "warning": "Aviso",
       "ratio": "{{front}} sobre {{back}}: {{ratio}}, necesita {{min}}",
       "fix": "Arreglar contraste",
       "linkBrand": "Usar el mismo color de marca en todas partes",
       "radius": "Radio de las esquinas (rem)",
-      "lightness": "Luminosidad",
-      "chroma": "Croma",
-      "hue": "Tono",
+      "lightness": "Luz",
+      "chroma": "Intensidad",
+      "hue": "Color",
+      "pick": "Elegir color",
       "hex": "Hex",
       "reset": "Restablecer",
       "outOfSrgb": "Este color queda fuera de lo que hex puede mostrar. El valor hex es el más cercano.",
@@ -1313,8 +1416,7 @@
       "previewOf": "Vista previa en modo {{mode}}",
       "history": "Historial",
       "historyEmpty": "Todavía no hay versiones anteriores.",
-      "replaced": "Sustituida el {{date}} por {{by}}",
-      "restore": "Recuperar como borrador",
+      "restore": "Recuperar",
       "loadError": "No se pudieron cargar los temas.",
       "sample": {
         "dashboard": "Panel",
@@ -1352,12 +1454,10 @@
       },
       "group": {
         "brand": "Marca",
-        "surfaces": "Superficies",
-        "soft": "Tonos suaves y alertas",
-        "sidebar": "Barra lateral",
-        "lines": "Líneas y foco",
-        "charts": "Gráficas",
-        "status": "Estados"
+        "surfaces": "Fondos y textos",
+        "sidebar": "Menú lateral",
+        "status": "Avisos",
+        "charts": "Gráficas"
       },
       "softer": "Sombras más suaves",
       "stronger": "Sombras más fuertes",
@@ -1391,7 +1491,99 @@
         "summer": "Verano",
         "valentine": "San Valentín",
         "christmas": "Navidad"
-      }
+      },
+      "token": {
+        "primary": "Color principal",
+        "secondary": "Color secundario",
+        "accent": "Color de acento",
+        "ring": "Borde de foco",
+        "background": "Fondo de la página",
+        "card": "Fondo de las tarjetas",
+        "popover": "Fondo de menús y ventanas",
+        "muted": "Fondo suave",
+        "border": "Líneas y bordes",
+        "input": "Borde de los campos",
+        "sidebar": "Fondo del menú",
+        "sidebar-accent": "Opción elegida",
+        "sidebar-primary": "Destacado del menú",
+        "sidebar-border": "Líneas del menú",
+        "sidebar-ring": "Borde de foco del menú",
+        "success": "Correcto",
+        "warning": "Atención",
+        "info": "Información",
+        "destructive": "Borrar y errores",
+        "primary-foreground": "Texto sobre el principal",
+        "secondary-foreground": "Texto sobre el secundario",
+        "accent-foreground": "Texto sobre el acento",
+        "foreground": "Texto de la página",
+        "card-foreground": "Texto de las tarjetas",
+        "popover-foreground": "Texto de menús y ventanas",
+        "muted-foreground": "Texto secundario",
+        "sidebar-foreground": "Texto del menú",
+        "sidebar-accent-foreground": "Texto de la opción elegida",
+        "sidebar-primary-foreground": "Texto sobre el destacado",
+        "success-foreground": "Texto sobre correcto",
+        "warning-foreground": "Texto sobre atención",
+        "info-foreground": "Texto sobre información",
+        "destructive-foreground": "Texto sobre borrar",
+        "chart": "Color {{number}} de las gráficas"
+      },
+      "hint": {
+        "primary": "Botones, enlaces y foco",
+        "secondary": "Botones menos importantes",
+        "accent": "Opciones al pasar o elegir",
+        "ring": "Contorno de lo que tiene el foco",
+        "background": "Detrás de todo",
+        "card": "Paneles y tarjetas",
+        "popover": "Desplegables y emergentes",
+        "muted": "Zonas discretas y etiquetas",
+        "border": "Separadores y contornos",
+        "input": "Cuadros donde se escribe",
+        "sidebar": "Toda la barra lateral",
+        "sidebar-accent": "Página en la que estás",
+        "sidebar-primary": "Elementos resaltados",
+        "sidebar-border": "Separadores de la barra",
+        "sidebar-ring": "Al moverse con el teclado",
+        "success": "Todo fue bien",
+        "warning": "Hay algo que revisar",
+        "info": "Datos sin urgencia",
+        "destructive": "Acciones peligrosas y fallos"
+      },
+      "tab": {
+        "brand": "Marca",
+        "surfaces": "Fondos y textos",
+        "sidebar": "Menú lateral",
+        "status": "Avisos y gráficas",
+        "shape": "Forma y letra",
+        "history": "Historial",
+        "css": "CSS"
+      },
+      "contrastGood": "Contraste {{ratio}} · se lee bien",
+      "contrastLow": "Contraste {{ratio}} · cuesta leerlo",
+      "otherMode": "Modo {{mode}}: {{number}} por arreglar",
+      "leaveTitle": "¿Salir sin guardar?",
+      "leaveBody": "Los cambios de «{{name}}» que no has guardado se perderán.",
+      "stay": "Seguir editando",
+      "leave": "Salir sin guardar",
+      "createAndEdit": "Crear y editar colores",
+      "modesQuestion": "¿Para qué modo?",
+      "historyDesc": "Cada vez que aplicas cambios, la versión anterior se guarda aquí con la hora y quién la sustituyó. Al recuperarla vuelve como borrador: nadie la ve hasta que la apliques.",
+      "historyDirty": "Tienes cambios sin guardar. Guárdalos o descártalos para poder recuperar una versión.",
+      "restoreNamed": "Recuperar la versión de las {{time}}",
+      "dark": "Oscuro",
+      "light": "Claro",
+      "muted": "Apagado",
+      "vivid": "Vivo",
+      "unreadable": "Cuesta leerlo: {{number}} por arreglar"
+    },
+    "appearance": {
+      "forYou": "Para ti",
+      "forYouDesc": "Solo lo ves tú. Se guarda al elegir.",
+      "mode": "Modo",
+      "modeDesc": "Claro, oscuro o el de tu equipo",
+      "languageDesc": "Textos, fechas y números",
+      "forEveryone": "Para todos",
+      "description": "Cómo se ve la aplicación: para ti y para todos."
     }
   },
   "themeToggle": {
@@ -2092,7 +2284,8 @@
       "result": "Resultado",
       "details": "Detalles",
       "empty": "Sin entradas de auditoría aún"
-    }
+    },
+    "subtitle": "Conexiones, migraciones y registro de cambios."
   },
   "aiLanguageAudit": {
     "filters": {
@@ -2104,11 +2297,66 @@
       "provider": "Proveedor",
       "querySnippet": "Fragmento de consulta",
       "timestamp": "Fecha y hora",
-      "user": "Usuario"
+      "user": "Usuario",
+      "status": "Resultado",
+      "duration": "Tiempo",
+      "tokens": "Tokens",
+      "sources": "Datos usados"
     },
-    "title": "Auditoría de idioma",
-    "description": "Supervisa y controla en tiempo real el idioma de las respuestas de IA.",
-    "forceLanguage": "Forzar idioma:"
+    "description": "Registra cada consulta a la IA: qué se preguntó, cómo terminó y qué datos usó.",
+    "forceLanguage": "Forzar idioma:",
+    "status": {
+      "ok": "Respondida",
+      "error": "Fallida",
+      "stopped": "Detenida"
+    },
+    "error": {
+      "unreachable": "No se pudo conectar",
+      "timeout": "Tardó demasiado",
+      "limit": "Límite de uso alcanzado",
+      "credentials": "Clave no válida",
+      "model": "Modelo no disponible",
+      "other": "Error del proveedor"
+    },
+    "tokens": {
+      "in": "{{value}} enviados",
+      "out": "{{value}} recibidos"
+    },
+    "summary": {
+      "title": "Últimos 7 días",
+      "questions": "Consultas",
+      "failed": "Fallidas",
+      "average": "Tiempo medio"
+    },
+    "usage": {
+      "total": "Tokens gastados en total",
+      "since": "Contados desde el {{date}}. Solo suma los que informa cada proveedor.",
+      "none": "Todavía no hay tokens contados.",
+      "byProvider": "Uso por proveedor",
+      "groupBy": "Agrupar por",
+      "others": "Otros",
+      "period": "Periodo",
+      "weekOf": "Semana del {{date}}",
+      "units": {
+        "day": "Día",
+        "week": "Semana",
+        "month": "Mes",
+        "year": "Año"
+      },
+      "measures": {
+        "questions": "Interacciones",
+        "tokens": "Tokens"
+      },
+      "title": "Uso de IA",
+      "description": "Tokens gastados, interacciones y tiempos de respuesta por proveedor.",
+      "failed": "No se ha podido cargar el uso. Prueba a actualizar.",
+      "mine": {
+        "title": "Tu uso de la IA",
+        "total": "Tus tokens de IA",
+        "byProvider": "Tu uso de la IA por proveedor",
+        "empty": "Aún no has usado la IA. Cuando le preguntes algo, aquí verás tus interacciones y tus tokens."
+      }
+    }
   },
   "widgets": {
     "configure": "Widgets",
@@ -2124,5 +2372,114 @@
     "title": "Página no encontrada",
     "description": "No encontramos la página que buscas. Puede que se haya eliminado, cambiado de nombre o que no exista.",
     "backHome": "Volver al inicio"
+  },
+  "access": {
+    "subtitle": "Cada persona tiene un rol. Encima puedes darle o quitarle permisos sueltos.",
+    "tabs": {
+      "roles": "Roles",
+      "people": "Personas",
+      "history": "Historial"
+    },
+    "builtIn": {
+      "super_admin": {
+        "name": "Super admin",
+        "description": "Siempre lo puede todo. No se le puede quitar nada."
+      },
+      "admin": {
+        "name": "Administrador",
+        "description": "Gestiona personas y contenido."
+      },
+      "user": {
+        "name": "Usuario",
+        "description": "El rol de quien se registra."
+      }
+    },
+    "createRole": "Crear rol",
+    "createRoleDesc": "Después eliges sus permisos uno a uno.",
+    "name": "Nombre",
+    "description": "Para qué sirve",
+    "basedOn": "Basarse en",
+    "basedOnDesc": "Marca uno o varios: el rol nuevo empieza con la suma de sus permisos. Es una copia, después va por su cuenta.",
+    "startsWith_one": "Empezará con {{count}} permiso.",
+    "startsWith": "Empezará con {{count}} permisos.",
+    "createAndChoose": "Crear y elegir permisos",
+    "yours": "Tuyo",
+    "permissions_one": "{{count}} permiso",
+    "permissions": "{{count}} permisos",
+    "permissionsOf": "{{count}} de {{total}} permisos",
+    "countOf": "{{count}} de {{total}}",
+    "people_one": "{{count}} persona",
+    "people": "{{count}} personas",
+    "searchPermission": "Buscar un permiso",
+    "noPermissions": "No hay permisos que mostrar.",
+    "alsoInChat": "También en el chat de IA",
+    "searchPerson": "Buscar por nombre o correo",
+    "noPeople": "No se ha encontrado a nadie.",
+    "withExceptions": "Personas con excepciones",
+    "peopleWithRole_one": "{{count}} persona con este rol",
+    "peopleWithRole": "{{count}} personas con este rol",
+    "addPerson": "Añadir persona",
+    "addPersonTo": "Añadir a {{role}}",
+    "addPersonDesc": "Elige a alguien. Verás sus permisos antes de guardar.",
+    "firstOnly": "Se muestran las 20 primeras.",
+    "changes_one": "{{count}} cambio.",
+    "changes": "{{count}} cambios.",
+    "affects_one": "Afecta a {{count}} persona.",
+    "affects": "Afecta a {{count}} personas.",
+    "discard": "Descartar",
+    "deleteRole": "Eliminar rol",
+    "deleteTitle": "¿Eliminar {{role}}?",
+    "deleteBody_one": "{{count}} persona tiene este rol y perderá lo que le daba. Sus excepciones se conservan.",
+    "deleteBody": "{{count}} personas tienen este rol y perderán lo que les daba. Sus excepciones se conservan.",
+    "deleteEmpty": "Nadie tiene este rol.",
+    "moveTo": "Pasarán a tener el rol",
+    "role": "Rol",
+    "roleHelp": "Se aplica enseguida. Los menús de esa persona cambian cuando recarga.",
+    "show": "Mostrar",
+    "filter": {
+      "all": "Todos",
+      "allowed": "Lo que puede",
+      "exceptions": "Excepciones"
+    },
+    "added": "Añadido",
+    "removed": "Quitado",
+    "byRole": "Según su rol",
+    "roleAllows": "Su rol sí lo permite.",
+    "roleDenies": "Su rol no lo permite.",
+    "backToRole": "Volver al rol",
+    "backToRoleNamed": "Volver al rol: {{permission}}",
+    "exceptions_one": "{{count}} excepción",
+    "exceptions": "{{count}} excepciones",
+    "onlyFor": "Solo cambia para {{name}}.",
+    "changeRoleTitle": "¿Cambiar el rol de {{name}} a {{role}}?",
+    "changeRoleBody_one": "Tiene {{count}} excepción.",
+    "changeRoleBody": "Tiene {{count}} excepciones.",
+    "continue": "Continuar",
+    "personTitle": "Acceso de la persona",
+    "personDesc": "Su rol, y lo que puede o no puede además.",
+    "details": "Datos",
+    "access": "Acceso",
+    "saved": "Acceso guardado.",
+    "event": {
+      "role_created": "Rol {{role}} creado",
+      "role_renamed": "Rol {{previous}} pasa a llamarse {{role}}",
+      "role_deleted": "Rol {{role}} eliminado",
+      "role_assigned": "{{name}} pasa de {{previous}} a {{role}}"
+    },
+    "errors": {
+      "role_name_taken": "Ya hay un rol con ese nombre.",
+      "unknown_role": "Ese rol ya no existe.",
+      "unknown_person": "Esa persona ya no existe.",
+      "last_super_admin": "Es el último super admin: tiene que quedar uno.",
+      "unknown": "No se ha podido completar. Inténtalo de nuevo."
+    },
+    "choice": {
+      "clean": "Empezar limpio",
+      "keep": "Conservar las excepciones"
+    },
+    "choiceDesc": {
+      "clean": "Tendrá justo lo que da {{role}}.",
+      "keep": "Seguirán mandando sobre {{role}}."
+    }
   }
 }

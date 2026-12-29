@@ -31,9 +31,9 @@ export function DashboardLayout() {
   const { t } = useTranslation()
   const isAuthBypassEnabled = isClientAuthBypassEnabled()
 
-  // Get current page title from pathname
+  // The area only: the page's own header names the page.
   const segments = pathname.split('/').filter(Boolean)
-  const pageTitle = getDashboardPageTitle(pathname, t)
+  const pageTitle = getDashboardPageTitle(`/${segments.slice(0, 2).join('/')}`, t)
 
   if (!isAuthBypassEnabled && !auth.isLoaded) {
     return (

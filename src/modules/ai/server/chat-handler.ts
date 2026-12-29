@@ -1,7 +1,8 @@
-import { logAudit } from '@/modules/ai/audit'
+import { type AuditEntry, logAudit } from '@/modules/ai/audit'
 import type { AiProviderId } from '@/modules/ai/config'
 import { buildChatSystemPrompt, resolveLanguageName } from '@/modules/ai/prompts'
 import { isE2E } from '@/shared/lib/env'
+import { recordFailure } from '@/shared/lib/observability/error-store'
 import { readLocaleCookie } from '@/shared/lib/i18n/locale-cookie'
 import { modelChoice, refuseAiUse } from './access'
 import { dispatchProviderChat } from './chat-dispatch'
@@ -14,7 +15,9 @@ import {
   normalizeIncomingChatMessages,
   type IncomingChatMessage,
 } from './chat-messages'
+import { classifyFailure, watchReply } from './chat-outcome'
 import { getErrorMessage } from './errors'
+import { recordUsage } from './usage-store'
 import { createJsonErrorResponse, createJsonResponse } from './http'
 import { resolveProviderRuntime } from './provider-runtime'
 
@@ -36,6 +39,24 @@ type ChatRequestBody = {
 export const handleChatPost = async ({ request }: { request: Request }) => {
   const refusal = await refuseAiUse()
   if (refusal) return refusal
+
+  const startedAt = Date.now()
+  // Filled in as the question goes along, and written once its reply has ended.
+  let entry: AuditEntry | undefined
+  let askerId = ''
+  const finish = (outcome: Partial<AuditEntry>) => {
+    if (!entry) return
+    const ended = { ...entry, ...outcome, durationMs: Date.now() - startedAt }
+    void logAudit(ended).catch(() => undefined)
+    // A reply is not lost because it could not be counted.
+    void recordUsage(askerId, ended).catch((error: unknown) =>
+      console.error('[ai] usage not counted:', getErrorMessage(error)),
+    )
+    if (ended.status === 'error') {
+      recordFailure(`ai-chat:${ended.providerId}`, ended.error ?? 'other')
+    }
+    entry = undefined
+  }
 
   try {
     const body = (await request.json()) as ChatRequestBody
@@ -72,6 +93,19 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
     })
 
     const choice: Partial<ChatRequestBody> = await modelChoice(body)
+    const { requireAuthUser } = await import('@/shared/lib/auth/server')
+    const asker = await requireAuthUser()
+    askerId = asker.userId
+    const sources: string[] = []
+    entry = {
+      timestamp: new Date(startedAt).toISOString(),
+      locale,
+      query: lastUserQuery ? `${lastUserQuery.slice(0, 50)}...` : 'No content',
+      providerId: choice.providerId ?? 'unknown',
+      model: choice.model ?? 'unknown',
+      user: asker.email ?? asker.userId,
+      sources,
+    }
 
     const providerRuntime = await resolveProviderRuntime({
       requestedProviderId: choice.providerId,
@@ -79,6 +113,7 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       autoModelFallback: DEFAULT_OLLAMA_CHAT_MODEL,
     })
     if (!providerRuntime.ok) {
+      finish({ status: 'error', error: 'unreachable' })
       return providerRuntime.response
     }
 
@@ -86,25 +121,13 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       runtime: { config: finalConfig, provider, providerId, resolvedModel },
     } = providerRuntime
 
-    const sources: string[] = []
-    const contextualQuery = await injectReferenceContext(messages, locale, sources)
-    const { requireAuthUser } = await import('@/shared/lib/auth/server')
-    const asker = await requireAuthUser()
+    entry = { ...entry, providerId: providerId || 'unknown', model: resolvedModel ?? 'unknown' }
+
+    await injectReferenceContext(messages, locale, sources)
 
     const consolidatedMessages = consolidateChatMessages(messages)
 
-    logAudit({
-      timestamp: new Date().toISOString(),
-      locale,
-      query: contextualQuery ? `${String(contextualQuery).slice(0, 50)}...` : 'No content',
-      providerId: providerId || 'unknown',
-      model: resolvedModel ?? 'unknown',
-      contextLength: 0,
-      user: asker.email ?? asker.userId,
-      sources,
-    }).catch(() => undefined)
-
-    return dispatchProviderChat({
+    const reply = await dispatchProviderChat({
       provider,
       providerId,
       config: finalConfig,
@@ -113,7 +136,9 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       params: choice.params,
       conversationId: body.conversationId,
     })
+    return await watchReply(reply, finish)
   } catch (error) {
+    finish({ status: 'error', error: classifyFailure(getErrorMessage(error)) })
     // The reason stays in the server log: it can name hosts, files and queries.
     console.error('[ai] chat failed:', getErrorMessage(error))
     return createJsonErrorResponse('CHAT_FAILED', 500)

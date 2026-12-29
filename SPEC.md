@@ -96,7 +96,7 @@ It is the distilled, business-domain-agnostic core extracted from `apps/budget-a
 - Connection profile management
 - In-app migration runner
 - Audit trail of administrative actions
-- Acceptance: Profiles persist encrypted; non-super-admin users cannot reach the routes
+- Acceptance: Profiles persist encrypted; users without `database.read` (nobody but a super admin by default) cannot reach the routes
 
 ### 2.12 Observability
 

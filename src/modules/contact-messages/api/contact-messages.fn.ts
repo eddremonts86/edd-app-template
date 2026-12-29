@@ -1,15 +1,26 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
-import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import { z } from 'zod'
-import { listUserIdsByRoles, requireCurrentAppUser } from '@/modules/users/api/current-user.server'
-import { isAllowed, requirePermission, rolesWithPermission } from '@/shared/lib/auth/authorize'
+import { requireCurrentAppUser } from '@/modules/users/api/current-user.server'
+import {
+  isAllowed,
+  listUserIdsWithPermission,
+  requirePermission,
+} from '@/shared/lib/auth/authorize'
 import { loadDb } from '@/shared/lib/db/load'
 import { contactMessages, notifications } from '@/shared/lib/db/schema'
 import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
 import { secondsToWait } from '@/shared/lib/rate-limit'
 import { tableQuerySchema } from '@/shared/lib/table/query'
-import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
+import {
+  type ContactMessagesListResponse,
+  type ContactNotification,
+  folderOf,
+  MESSAGE_FOLDERS,
+  MESSAGE_STATUSES,
+  type MessageStatus,
+} from '../model/types'
 
 const NOTIFICATION_PREVIEW_MAX_LENGTH = 180
 
@@ -65,9 +76,7 @@ export const createContactMessageFn = createServerFn({ method: 'POST' })
       })
       .returning()
 
-    const adminRecipientIds = await listUserIdsByRoles(
-      await rolesWithPermission('contact_messages.read'),
-    )
+    const adminRecipientIds = await listUserIdsWithPermission('contact_messages.read')
 
     if (adminRecipientIds.length > 0) {
       await db.insert(notifications).values(
@@ -118,7 +127,8 @@ export const contactMessageListSchema = tableQuerySchema.extend({
   sort: z.enum(['email', 'projectType', 'status', 'createdAt']).default('createdAt'),
   filters: z
     .object({
-      status: z.enum(['new', 'read']).optional(),
+      folder: z.enum(MESSAGE_FOLDERS).optional(),
+      status: z.enum(MESSAGE_STATUSES).optional(),
       projectType: contactMessageInputSchema.shape.projectType.optional(),
     })
     .default({}),
@@ -146,6 +156,10 @@ export async function listContactMessages(
     conditions.push(
       searchCondition([contactMessages.email, contactMessages.message], search.trim(), query.match),
     )
+  }
+  if (filters.folder) {
+    const isIn = filters.folder === 'archived' ? eq : ne
+    conditions.push(isIn(contactMessages.status, 'archived'))
   }
   if (filters.status) conditions.push(eq(contactMessages.status, filters.status))
   if (filters.projectType) {
@@ -182,7 +196,8 @@ export async function listContactMessages(
       email: row.email,
       projectType: row.projectType,
       message: row.message,
-      status: row.status as 'new' | 'read',
+      status: row.status as MessageStatus,
+      folder: folderOf(row.status as MessageStatus),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     })),
@@ -198,8 +213,8 @@ export const getContactMessagesFn = createServerFn({ method: 'GET' })
     return listContactMessages(data)
   })
 
-export const markContactMessageReadFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ id: z.string(), read: z.boolean().default(true) }))
+export const setContactMessageStatusFn = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: z.string(), status: z.enum(MESSAGE_STATUSES) }))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'contact_messages.update')
     const db = await loadDb()
@@ -207,7 +222,7 @@ export const markContactMessageReadFn = createServerFn({ method: 'POST' })
     const [updated] = await db
       .update(contactMessages)
       .set({
-        status: data.read ? 'read' : 'new',
+        status: data.status,
         updatedAt: new Date(),
       })
       .where(eq(contactMessages.id, data.id))

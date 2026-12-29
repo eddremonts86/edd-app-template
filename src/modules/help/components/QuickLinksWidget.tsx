@@ -8,7 +8,7 @@ const QUICK_LINKS = [
     labelKey: 'dashboard.widgets.linkUsers',
     fallback: 'Users',
     icon: IconUsers,
-    to: '/dashboard/users',
+    to: '/dashboard/settings/users',
   },
   {
     labelKey: 'dashboard.widgets.linkSettings',

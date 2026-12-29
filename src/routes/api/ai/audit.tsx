@@ -25,17 +25,22 @@ export const Route = createFileRoute('/api/ai/audit')({
       GET: async () => {
         const refusal = await denied('ai_log.read')
         if (refusal) return refusal
-        const { createJsonResponse, readAuditData } = await import('@/modules/ai/server')
+        const { createJsonResponse, readAuditData, readUsage } = await import('@/modules/ai/server')
         const { logs, settings } = await readAuditData()
         const { isAllowed } = await import('@/shared/lib/auth/authorize')
-        if (await isAllowed('ai_log.read_all')) return createJsonResponse({ logs, settings })
+        if (await isAllowed('ai_log.read_all')) {
+          return createJsonResponse({ logs, settings, usage: await readUsage() })
+        }
 
         const { requireAuthUser } = await import('@/shared/lib/auth/server')
         const me = await requireAuthUser()
-        const own = logs.filter(
-          (entry) => (entry as { user?: string }).user === (me.email ?? me.userId),
-        )
-        return createJsonResponse({ logs: own, settings })
+        const mine = (entry: unknown) =>
+          (entry as { user?: string }).user === (me.email ?? me.userId)
+        return createJsonResponse({
+          logs: logs.filter(mine),
+          settings,
+          usage: await readUsage(me.userId),
+        })
       },
       POST: async ({ request }: { request: Request }) => {
         const refusal = await denied('ai_settings.update')

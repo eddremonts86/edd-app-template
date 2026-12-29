@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vite-plus/test'
 import { logAudit } from '@/modules/ai/audit'
 import { getActiveAiConfig, getAllAiConfigs, validateAiConfig } from '@/modules/ai/config/store'
 import { detectBestProvider, probeProvider } from '@/modules/ai/providers'
+import { recordUsage } from '@/modules/ai/server/usage-store'
 import { Route } from '@/routes/api/ai/chat/route'
 
 // Mock dependencies
@@ -53,6 +54,10 @@ vi.mock('@/shared/lib/auth/authorize', () => ({
 }))
 vi.mock('@/modules/ai/audit', () => ({
   logAudit: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock('@/modules/ai/server/usage-store', () => ({
+  readUsage: vi.fn(),
+  recordUsage: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@tanstack/ai', () => ({
   chat: vi.fn(() => new ReadableStream()),
@@ -161,13 +166,37 @@ describe('AI Chat API - Language Enforcement', () => {
 
     await handler({ request })
 
-    expect(logAudit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        locale: 'fr-FR',
-        query: expect.stringContaining('Bonjour'),
-        providerId: 'openai',
-      }),
+    // Written once the reply has ended.
+    await vi.waitFor(() =>
+      expect(logAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          locale: 'fr-FR',
+          query: expect.stringContaining('Bonjour'),
+          providerId: 'openai',
+          status: 'ok',
+          durationMs: expect.any(Number),
+        }),
+      ),
     )
+  })
+
+  it('records a question no provider could take, once', async () => {
+    vi.mocked(chat).mockImplementationOnce(() => {
+      throw new Error('fetch failed: http://10.0.0.5:11434')
+    })
+    const request = new Request('http://localhost/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Hello' }] }),
+    })
+
+    expect((await handler({ request })).status).toBe(500)
+    expect(logAudit).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(recordUsage).mock.calls).toEqual([
+      ['user-1', expect.objectContaining({ providerId: 'openai', status: 'error' })],
+    ])
+    const [entry] = vi.mocked(logAudit).mock.calls[0]
+    expect(entry).toMatchObject({ status: 'error', error: 'unreachable' })
+    expect(JSON.stringify(entry)).not.toContain('10.0.0.5')
   })
 
   it('keeps model, length and system instructions out of the hands of whoever may not choose', async () => {

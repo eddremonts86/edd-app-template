@@ -5,38 +5,9 @@ import { requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { siteSettings } from '@/shared/lib/db/schema'
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-export const socialLinkSchema = z.object({
-  platform: z.enum(['twitter', 'facebook', 'instagram', 'linkedin', 'github']),
-  label: z.string().min(1).max(80),
-  href: z.string().max(500),
-  enabled: z.boolean(),
-})
-
-export type SocialLink = z.infer<typeof socialLinkSchema>
+import { parseStoredLinks, socialLinkSchema } from '../model/social-links'
 
 export const SOCIAL_LINKS_KEY = 'social_links'
-
-export const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
-  { platform: 'twitter', label: 'Twitter / X', href: '', enabled: true },
-  { platform: 'facebook', label: 'Facebook', href: '', enabled: false },
-  { platform: 'instagram', label: 'Instagram', href: '', enabled: false },
-  { platform: 'linkedin', label: 'LinkedIn', href: '', enabled: false },
-  { platform: 'github', label: 'GitHub', href: '', enabled: true },
-]
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function parseSocialLinks(raw: unknown): SocialLink[] {
-  const result = z.array(socialLinkSchema).safeParse(raw)
-  return result.success ? result.data : DEFAULT_SOCIAL_LINKS
-}
 
 // ---------------------------------------------------------------------------
 // Server functions
@@ -50,12 +21,11 @@ export const getSocialLinksFn = createServerFn({ method: 'GET' }).handler(async 
     .where(eq(siteSettings.key, SOCIAL_LINKS_KEY))
     .limit(1)
 
-  if (row.length === 0) return DEFAULT_SOCIAL_LINKS
-  return parseSocialLinks(row[0].value)
+  return parseStoredLinks(row[0]?.value)
 })
 
 export const updateSocialLinksFn = createServerFn({ method: 'POST' })
-  .validator(z.array(socialLinkSchema))
+  .validator(z.array(socialLinkSchema).max(50))
   .handler(async ({ data, context }) => {
     await requirePermission(context, 'site_settings.update')
     const user = await requireAuthUser()

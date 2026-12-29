@@ -8,7 +8,12 @@ export const aiModule: AppModuleManifest = {
   permissions: [
     {
       resource: 'ai_settings',
-      actions: { read: { defaultRoles: ['admin'] }, update: { defaultRoles: ['admin'] } },
+      actions: {
+        read: { defaultRoles: ['admin'] },
+        update: { defaultRoles: ['admin'] },
+        // Where the chats are sent, and with which keys.
+        manage_connection: { defaultRoles: [] },
+      },
     },
     {
       resource: 'ai_log',

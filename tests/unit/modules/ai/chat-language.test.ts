@@ -14,6 +14,7 @@ vi.mock('@/modules/ai/server/provider-runtime', () => ({
   resolveProviderRuntime: vi.fn(async () => ({ ok: true, runtime: {} })),
 }))
 vi.mock('@/modules/ai/audit', () => ({ logAudit: vi.fn(async () => undefined) }))
+vi.mock('@/modules/ai/server/usage-store', () => ({ recordUsage: vi.fn(async () => undefined) }))
 vi.mock('@/shared/lib/env', () => ({ isE2E: false }))
 vi.mock('@/shared/lib/auth/server', () => ({
   requireAuthUser: vi.fn(async () => ({ userId: 'user-1' })),

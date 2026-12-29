@@ -8,6 +8,9 @@ const state = vi.hoisted(() => ({
   /** What each `select` finds, in the order they are made. */
   found: [] as Array<Array<Record<string, unknown>>>,
   writes: [] as Array<[string, string]>,
+  /** What each person can do in the end, and what the role being handed out gives. */
+  held: {} as Record<string, string[]>,
+  rolePermissions: [] as string[],
 }))
 
 vi.mock('@tanstack/react-start', () => ({
@@ -25,11 +28,12 @@ vi.mock('@tanstack/react-start', () => ({
 vi.mock('@/shared/lib/auth/server', () => ({ requireAuthUser: async () => state.session }))
 vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn(async () => undefined),
-  listPermissions: vi.fn(async () => []),
+  listPermissions: vi.fn(async () => state.rolePermissions),
+  listUserPermissions: vi.fn(async (id: string) => state.held[id] ?? []),
 }))
 vi.mock('@/modules/users/api/current-user.server', async (actual) => ({
   ...(await actual<typeof import('@/modules/users/api/current-user.server')>()),
-  getCurrentAppUser: async () => ({ roleKey: 'admin' }),
+  getCurrentAppUser: async () => ({ id: 'me', roleKey: 'admin' }),
 }))
 vi.mock('@/shared/lib/db/load', () => {
   const rows = () => {
@@ -69,7 +73,7 @@ const signUpAs = (emailVerified: boolean, found: Record<string, unknown> = profi
     emailVerified,
   }
   // Nothing under this login, then the profile under its address.
-  state.found = [[], [found]]
+  state.found = [[], [found], []]
 }
 const sync = () => syncAuthenticatedUserFn({ data: { name: 'Sam' } })
 
@@ -77,6 +81,8 @@ describe('account safety', () => {
   beforeEach(() => {
     state.writes = []
     state.found = []
+    state.held = { me: ['users.read', 'users.update'] }
+    state.rolePermissions = []
     state.session = { provider: 'better-auth', userId: 'auth-admin' }
     vi.unstubAllEnvs()
   })
@@ -97,6 +103,34 @@ describe('account safety', () => {
     await expect(sync()).resolves.toMatchObject({ roleKey: 'user' })
   })
 
+  it('keeps a plain profile that was given a permission of its own', async () => {
+    signUpAs(false, { ...profile, role: 'user' })
+    state.found[2] = [{ allowed: true }]
+
+    await expect(sync()).rejects.toThrow('Confirm your email')
+  })
+
+  it('refuses to hand out a role that can do more than the actor', async () => {
+    state.rolePermissions = ['users.read', 'users.delete']
+    // The person, then the name of the role.
+    state.found = [[{ role: 'user', authUserId: null }], [{ name: 'Support' }]]
+
+    await expect(updateUserFn({ data: { id: 'p2', data: { roleKey: 'role-s' } } })).rejects.toThrow(
+      'assign this role',
+    )
+    expect(state.writes).toEqual([])
+  })
+
+  it('refuses a change to somebody who can do more than the actor', async () => {
+    state.held.p2 = ['users.read', 'users.export']
+    state.found = [[{ role: 'user', authUserId: null }]]
+
+    await expect(updateUserFn({ data: { id: 'p2', data: { name: 'New' } } })).rejects.toThrow(
+      'change this user',
+    )
+    expect(state.writes).toEqual([])
+  })
+
   it('links the profile once the address is proven', async () => {
     signUpAs(true)
 
@@ -107,6 +141,7 @@ describe('account safety', () => {
   it.each([{ password: 'Secr3t!pass' }, { email: 'mine@example.com' }])(
     'refuses an admin who sends %o for another admin',
     async (change) => {
+      state.held.p2 = state.held.me!
       state.found = [[{ role: 'admin', email: 'peer@example.com', authUserId: 'auth-peer' }]]
 
       await expect(updateUserFn({ data: { id: 'p2', data: change } })).rejects.toThrow(

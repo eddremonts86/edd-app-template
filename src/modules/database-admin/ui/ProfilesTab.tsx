@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CrudSheetBody, CrudSheetContent, CrudSheetHeader } from '@/components/ui/crud-sheet'
 import { Sheet } from '@/components/ui/sheet'
+import { useCurrentUser } from '@/modules/users'
 import { toast } from '@/shared/lib/toast'
 import {
   type DataColumnDef,
@@ -77,6 +78,7 @@ function ProfilesTable({
   onDelete: (profile: DbProfile) => void
 }>) {
   const { t } = useTranslation()
+  const mayManage = useCurrentUser().can('database.manage_connections')
   const collection = profilesCollection(useQueryClient())
   const { data: profiles } = useLiveQuery((q) => q.from({ profile: collection }))
   const table = useTableData<ProfileRow>({
@@ -85,8 +87,8 @@ function ProfilesTable({
     defaultSort: DEFAULT_SORT,
   })
 
-  const columns: DataColumnDef<ProfileRow>[] = React.useMemo(
-    () => [
+  const columns = React.useMemo(() => {
+    const all: DataColumnDef<ProfileRow>[] = [
       {
         accessorKey: 'label',
         header: t('databaseAdmin.fields.label'),
@@ -176,12 +178,12 @@ function ProfilesTable({
           )
         },
       },
-    ],
-    [t, activeId, encryptionAvailable, onActivate, onTest, onEdit, onDelete],
-  )
+    ]
+    return mayManage ? all : all.filter((column) => column.id !== 'actions')
+  }, [t, mayManage, activeId, encryptionAvailable, onActivate, onTest, onEdit, onDelete])
 
   return (
-    <TablePage {...header} count={profiles.length}>
+    <TablePage section {...header} count={profiles.length}>
       <DataTable table={table} columns={columns} exportFileName="database-profiles.csv" />
     </TablePage>
   )
@@ -189,6 +191,7 @@ function ProfilesTable({
 
 export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>) {
   const { t } = useTranslation()
+  const mayManage = useCurrentUser().can('database.manage_connections')
   const queryClient = useQueryClient()
   const { data: status } = useDbAdminStatus()
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
@@ -257,7 +260,7 @@ export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>)
       'databaseAdmin.profiles.subtitle',
       'Define alternative databases. Activate one to hot-swap without restarting.',
     ),
-    actions: (
+    actions: mayManage && (
       <>
         {activeId ? (
           <Button variant="outline" onClick={() => handleActivate(null)}>
@@ -280,7 +283,7 @@ export function ProfilesTab({ encryptionAvailable }: Readonly<ProfilesTabProps>)
     <div className="flex min-h-0 flex-1 flex-col">
       <ClientOnly
         fallback={
-          <TablePage {...header}>
+          <TablePage section {...header}>
             <TableSkeleton rows={4} />
           </TablePage>
         }

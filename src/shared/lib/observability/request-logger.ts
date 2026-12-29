@@ -35,6 +35,11 @@ export const requestLoggerMiddleware = createMiddleware({ type: 'request' }).ser
       if (status >= 500) logLevel = 'error'
       else if (status >= 400 || slow) logLevel = 'warn'
       logger[logLevel](`${method} ${path} → ${status} (${duration}ms)`)
+      // A server function's failure is recorded with its reason by `failureMiddleware`.
+      if (status >= 500 && !path.startsWith('/_serverFn/')) {
+        const { maskPath, recordFailure } = await import('./error-store')
+        recordFailure(`${method} ${maskPath(new URL(request.url).pathname)}`, `HTTP ${status}`)
+      }
 
       return result
     } catch (error) {
@@ -45,6 +50,10 @@ export const requestLoggerMiddleware = createMiddleware({ type: 'request' }).ser
         message: err?.message,
         stack: err?.stack?.split('\n').slice(0, 5).join('\n'),
       })
+      if (error instanceof Error) {
+        const { maskPath, recordFailure } = await import('./error-store')
+        recordFailure(`${method} ${maskPath(new URL(request.url).pathname)}`, error)
+      }
       throw error
     }
   },

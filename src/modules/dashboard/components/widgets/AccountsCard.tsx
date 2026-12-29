@@ -30,7 +30,7 @@ export function AccountsCard({ users, activeSessions }: Readonly<AccountsCardPro
           })}
         </p>
         <Link
-          to="/dashboard/users"
+          to="/dashboard/settings/users"
           className={cn(buttonVariants({ variant: 'outline' }), 'mt-4 h-11 md:h-9 lg:mt-auto')}
         >
           {t('dashboard.overview.openUsers')}

@@ -77,7 +77,7 @@ export function NavUser() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link to="/dashboard/users" />}>
+              <DropdownMenuItem render={<Link to="/dashboard/settings/users" />}>
                 <IconUserCircle />
                 {t('sidebar.main.users')}
               </DropdownMenuItem>

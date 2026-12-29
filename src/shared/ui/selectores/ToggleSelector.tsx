@@ -10,14 +10,18 @@ export interface ToggleSelectorItem {
 
 interface ToggleSelectorProps {
   items: ToggleSelectorItem[]
+  /** Says what the group chooses, for a screen reader. */
+  label?: string
   value: string
   onChange: (value: string) => void
 }
 
-export function ToggleSelector({ items, value, onChange }: ToggleSelectorProps) {
+export function ToggleSelector({ items, label, value, onChange }: ToggleSelectorProps) {
   return (
     <div className="inline-flex rounded-lg border border-border bg-muted/30 p-1">
       <ToggleGroup
+        aria-label={label}
+        spacing={1}
         value={[value]}
         onValueChange={([next]) => {
           // Pressing the active item would empty the group; keep one selected.

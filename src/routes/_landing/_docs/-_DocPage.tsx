@@ -62,7 +62,7 @@ export function DocPage({ title, summary, children, relatedLinks, sections }: Do
       )}
 
       {/* Main body content */}
-      <div className="prose dark:prose-invert max-w-none text-foreground/90 leading-relaxed text-sm md:text-base prose-headings:font-bold prose-headings:tracking-tight prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-code:text-foreground prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-[0.9em] prose-pre:bg-muted/80 prose-pre:border prose-pre:border-border/40 prose-pre:rounded-xl">
+      <div className="prose dark:prose-invert max-w-none text-foreground/90 leading-relaxed text-sm md:text-base prose-headings:font-bold prose-headings:tracking-tight prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-code:text-foreground prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-[0.9em] prose-pre:bg-muted/80 prose-pre:text-foreground prose-pre:border prose-pre:border-border/40 prose-pre:rounded-xl">
         {children}
       </div>
 

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { contactMessageKeys, markContactMessageReadFn } from '@/modules/contact-messages'
+import { contactMessageKeys, setContactMessageStatusFn } from '@/modules/contact-messages'
 import { useCurrentUser } from '@/modules/users'
 import { useTQMutation } from '@/shared/lib/query'
 import { toast } from '@/shared/lib/toast'
@@ -16,7 +16,6 @@ import { cn } from '@/shared/lib/utils'
 import type { DashboardStats } from '../../api/dashboard.fn'
 import { dashboardKeys } from '../../api/dashboard.queries'
 import { formatNumber, formatRelative } from '../../model/format'
-import { UNREAD_CARD_ID } from './DashboardHeader'
 
 const TOUCH = 'h-11 md:h-9'
 
@@ -32,7 +31,7 @@ function useMarkRead(onRead: () => void) {
 
   return useTQMutation(
     ['dashboard', 'mark-read'],
-    (id: string) => markContactMessageReadFn({ data: { id, read: true } }),
+    (id: string) => setContactMessageStatusFn({ data: { id, status: 'read' } }),
     {
       onSuccess: (_result, id) => {
         refresh()
@@ -41,7 +40,7 @@ function useMarkRead(onRead: () => void) {
           action: {
             label: t('dashboard.overview.undo'),
             onClick: () => {
-              markContactMessageReadFn({ data: { id, read: false } }).then(refresh, onError)
+              setContactMessageStatusFn({ data: { id, status: 'new' } }).then(refresh, onError)
             },
           },
         })
@@ -66,11 +65,7 @@ export function UnreadQueueCard({
   const types = Object.entries(messages.unreadByType).filter(([, value]) => value > 0)
 
   return (
-    <Card
-      data-card
-      id={UNREAD_CARD_ID}
-      className="grid grid-cols-1 scroll-mt-6 lg:min-h-72 lg:grid-cols-4 lg:divide-x"
-    >
+    <Card data-card className="grid grid-cols-1 lg:min-h-72 lg:grid-cols-4 lg:divide-x">
       <div className="space-y-4 p-6">
         <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none">
           {t('dashboard.overview.queue.title')}

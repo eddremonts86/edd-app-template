@@ -29,6 +29,13 @@ export const uiRoutes: UiRouteInventoryItem[] = [
     params: [],
   },
   {
+    path: '/dashboard/system',
+    module: 'dashboard',
+    authRequired: true,
+    nestedUnder: '/dashboard',
+    params: [],
+  },
+  {
     path: '/dashboard/analytics',
     module: 'analytics',
     authRequired: true,
@@ -100,7 +107,7 @@ export const uiRoutes: UiRouteInventoryItem[] = [
     params: [],
   },
   {
-    path: '/dashboard/users',
+    path: '/dashboard/settings/users',
     module: 'users',
     authRequired: true,
     nestedUnder: '/dashboard',

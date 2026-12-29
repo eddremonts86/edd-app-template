@@ -1,8 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { UsersPage, usersSearchSchema } from '@/modules/users'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { usersSearchSchema } from '@/modules/users'
 
+// Users live in the settings now; saved links still arrive, with their filters.
 export const Route = createFileRoute('/_dashboard/dashboard/users')({
-  head: () => ({ meta: [{ title: 'Users · edd App Template' }] }),
   validateSearch: usersSearchSchema,
-  component: UsersPage,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/dashboard/settings/users', search, replace: true })
+  },
 })

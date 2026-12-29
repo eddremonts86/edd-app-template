@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { users } from '@/shared/lib/db/schema'
@@ -53,13 +53,6 @@ export async function requireCurrentAppUser() {
   const appUser = await getCurrentAppUser()
   if (!appUser) throw new Error('Unauthorized')
   return appUser
-}
-
-export async function listUserIdsByRoles(roles: AppRoleKey[]) {
-  const db = await loadDb()
-  const rows = await db.select({ id: users.id }).from(users).where(inArray(users.role, roles))
-
-  return rows.map((row) => row.id)
 }
 
 /** Who the caller is according to the auth provider. */

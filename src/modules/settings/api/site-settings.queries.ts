@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { useTQMutation, useTQuery } from '@/shared/lib/query'
-import type { SocialLink } from './site-settings.fn'
+import type { SocialLink } from '../model/social-links'
 import { getSocialLinksFn, updateSocialLinksFn } from './site-settings.fn'
 
 export const siteSettingsKeys = {
@@ -10,12 +11,14 @@ export const siteSettingsKeys = {
 export const useSocialLinks = () =>
   useTQuery(siteSettingsKeys.socialLinks(), () => getSocialLinksFn(), { cache: 'standard' })
 
-export const useUpdateSocialLinks = () =>
-  useTQMutation(
+export function useUpdateSocialLinks() {
+  const { t } = useTranslation()
+  return useTQMutation(
     ['site-settings', 'update-social-links'],
     (links: SocialLink[]) => updateSocialLinksFn({ data: links }),
     {
       invalidateKeys: [siteSettingsKeys.all],
-      successMessage: 'Social links saved.',
+      successMessage: t('settings.socialLinks.saved'),
     },
   )
+}

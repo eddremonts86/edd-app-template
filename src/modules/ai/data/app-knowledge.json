@@ -13,20 +13,27 @@
         "label": "Dashboard",
         "labelEs": "Dashboard",
         "url": "/dashboard",
-        "description": "Overview: a time-aware greeting, user and contact-message statistics, and recent sign-ups.",
-        "descriptionEs": "Overview: a time-aware greeting, user and contact-message statistics, and recent sign-ups."
+        "description": "What is the reader's own: AI use and tokens, notices, and account with open sessions.",
+        "descriptionEs": "What is the reader's own: AI use and tokens, notices, and account with open sessions."
+      },
+      {
+        "label": "System info",
+        "labelEs": "System info",
+        "url": "/dashboard/system",
+        "description": "State of the services, server errors, accounts, unread messages and everybody's AI use. Administrators by default.",
+        "descriptionEs": "State of the services, server errors, accounts, unread messages and everybody's AI use. Administrators by default."
       },
       {
         "label": "Contact Messages",
         "labelEs": "Contact Messages",
         "url": "/dashboard/contact-messages",
-        "description": "Inbox for messages sent from the public contact form, with a detail panel, read and unread states, replies and archiving.",
-        "descriptionEs": "Inbox for messages sent from the public contact form, with a detail panel, read and unread states, replies and archiving."
+        "description": "Inbox for messages sent from the public contact form, laid out like an email client: folders (inbox, unread, read, archived), the list and the open message, with replies by email and archiving.",
+        "descriptionEs": "Inbox for messages sent from the public contact form, laid out like an email client: folders (inbox, unread, read, archived), the list and the open message, with replies by email and archiving."
       },
       {
         "label": "Users",
         "labelEs": "Users",
-        "url": "/dashboard/users",
+        "url": "/dashboard/settings/users",
         "description": "User management: a data table with search, advanced filters, column selection and export, plus create, edit and delete.",
         "descriptionEs": "User management: a data table with search, advanced filters, column selection and export, plus create, edit and delete."
       },
@@ -88,14 +95,24 @@
       "title": "Dashboard",
       "titleEs": "Dashboard",
       "features": [
-        "Time-aware greeting addressed to the signed-in user",
-        "User statistics with a breakdown by role",
-        "Unread contact messages",
-        "Recent sign-ups"
+        "The reader's own AI use and tokens, by day, week, month or year",
+        "Notices for the reader, such as a change of role",
+        "The reader's account: role, sign-in method, subscription and open sessions"
       ],
-      "actions": ["Review activity", "Jump to any section"]
+      "actions": ["Mark notices as read", "Close sessions on other devices"]
     },
-    "/dashboard/users": {
+    "/dashboard/system": {
+      "title": "System info",
+      "titleEs": "System info",
+      "features": [
+        "State of the database, its migrations, the AI providers and ChromaDB",
+        "Server errors of the last 30 days, with how often and when they happened",
+        "New accounts, newest accounts and all accounts by role and sign-in method",
+        "Unread contact messages and everybody's AI use"
+      ],
+      "actions": ["Check what is failing", "Mark messages as read"]
+    },
+    "/dashboard/settings/users": {
       "title": "Users",
       "titleEs": "Users",
       "features": [
@@ -177,7 +194,7 @@
   },
   "commonQuestions": {
     "whereToFind": {
-      "users": "User management is at /dashboard/users.",
+      "users": "User management is at /dashboard/settings/users.",
       "contactMessages": "Contact messages are at /dashboard/contact-messages.",
       "settings": "Settings are under /dashboard/settings — language and theme at /dashboard/settings/system.",
       "ai": "The AI provider and model are configured at /dashboard/settings/ia_config.",
@@ -185,13 +202,13 @@
       "help": "The AI assistant is at /dashboard/help."
     },
     "howTo": {
-      "createUser": "Go to /dashboard/users and use the New User button; a side sheet opens with the form.",
-      "deleteUser": "Go to /dashboard/users, open the row actions and choose Delete. A dialog names the account first, and you cannot delete your own.",
-      "exportUsers": "Go to /dashboard/users and use Export above the table.",
+      "createUser": "Go to /dashboard/settings/users and use the New User button; a side sheet opens with the form.",
+      "deleteUser": "Go to /dashboard/settings/users, open the row actions and choose Delete. A dialog names the account first, and you cannot delete your own.",
+      "exportUsers": "Go to /dashboard/settings/users and use Export above the table.",
       "changeLanguage": "Go to /dashboard/settings/system and pick English, Spanish or Danish.",
       "changeTheme": "Go to /dashboard/settings/system and pick light, dark or system.",
       "changeAiProvider": "Go to /dashboard/settings/ia_config, pick the provider and model, and use the connection test.",
-      "readContactMessage": "Go to /dashboard/contact-messages and select a message to open the detail panel."
+      "readContactMessage": "Go to /dashboard/contact-messages and select a message to read it beside the list. Opening it marks it read."
     }
   },
   "dataOverview": {

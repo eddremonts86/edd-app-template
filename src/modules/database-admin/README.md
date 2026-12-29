@@ -1,10 +1,10 @@
 # Database Admin Module
 
-Super-admin tools for managing database **connection profiles** (multiple
+Tools for managing database **connection profiles** (multiple
 DB targets you can switch between), running **migrations** on demand, and
 inspecting an **audit trail** of every profile/migration change.
 
-> Restricted to `super_admin` role. Reads and writes encrypted profile
+> Needs the `database.*` permissions, which only `super_admin` starts with. Reads and writes encrypted profile
 > secrets to `src/modules/database-admin/data/db-config-store.json`.
 
 ## What it does
@@ -77,8 +77,8 @@ None.
 ### Cross-module imports inside `database-admin/`
 
 - `@/modules/core` — for the manifest type.
-- `@/modules/users` — `AppRoleKey` is used to gate the sidebar entry
-  to `super_admin`.
+- `@/modules/users` — `useCurrentUser().can()` hides the actions the
+  reader has no permission for.
 
 ### NPM packages used
 
@@ -139,7 +139,7 @@ None of its own. It **reads from** the migrations table that
    export const Route = createFileRoute('/dashboard/settings/database')({
      beforeLoad: () => {
        // gate at the route level — the manifest only hides the sidebar entry
-       if (/* current user is not super_admin */) throw redirect({ to: '/dashboard' })
+       if (/* current user lacks database.read */) throw redirect({ to: '/dashboard' })
      },
      component: DatabaseAdminPage,
    })
@@ -177,7 +177,7 @@ None of its own. It **reads from** the migrations table that
 - Do not commit `data/db-config-store.json` to a public repo — it
   contains encrypted credentials. Add it to `.gitignore`.
 - Do not lower the role gate to `admin` or `user`. Profile management
-  is destructive; the manifest's `requiredRole: 'super_admin'` should
+  is destructive; the manifest's `requiredPermission: 'database.read'` should
   be the strictest role check in the app.
 - Do not call `crypto.ts` from a client component — it imports
   `node:crypto` and will fail in the browser.

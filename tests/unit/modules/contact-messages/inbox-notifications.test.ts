@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { beforeEach, expect, it, vi } from 'vite-plus/test'
-import { getInboxNotificationsFn } from '@/modules/contact-messages/api/contact-messages.fn'
+import {
+  contactMessageListSchema,
+  getInboxNotificationsFn,
+  listContactMessages,
+} from '@/modules/contact-messages/api/contact-messages.fn'
 
 const mocks = vi.hoisted(() => ({ loadDb: vi.fn() }))
 // Runs a server function's validator and handler in the test process.
@@ -27,7 +31,7 @@ vi.mock('@/shared/lib/db/load', () => ({ loadDb: mocks.loadDb }))
 vi.mock('@/shared/lib/auth/authorize', () => ({
   isAllowed: async () => true,
   requirePermission: async () => undefined,
-  rolesWithPermission: async () => [],
+  listUserIdsWithPermission: async () => [],
 }))
 vi.mock('@/shared/lib/db/table-query', async (original) => ({
   ...(await original<object>()),
@@ -47,4 +51,14 @@ it('asks for unread messages, not for the newest ones', async () => {
   await getInboxNotificationsFn({ data: { limit: 8 } }).catch(() => undefined)
 
   expect(queries[0]).toContain('where "contact_messages"."status" = $1')
+})
+
+it('the inbox is everything but the archived, which have their own folder', async () => {
+  for (const folder of ['inbox', 'archived']) {
+    const query = contactMessageListSchema.parse({ filters: { folder } })
+    await listContactMessages(query).catch(() => undefined)
+  }
+
+  expect(queries[0]).toContain('"contact_messages"."status" <> $1')
+  expect(queries[1]).toContain('"contact_messages"."status" = $1')
 })

@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test'
 const targetUrl = process.env.TARGET_URL ?? 'http://localhost:2999'
 const routes = [
   { path: '/dashboard', label: 'dashboard' },
-  { path: '/dashboard/users', label: 'users' },
+  { path: '/dashboard/settings/users', label: 'users' },
   { path: '/dashboard/projects', label: 'projects' },
   { path: '/dashboard/todos', label: 'todos' },
   { path: '/dashboard/transactions', label: 'transactions' },

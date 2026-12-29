@@ -6,7 +6,7 @@ const moduleChecks: Array<{ path: string; selectors: string[] }> = [
   { path: '/dashboard/settings', selectors: ['main', 'button, a'] },
   { path: '/dashboard/settings/system', selectors: ['button', 'main'] },
   { path: '/dashboard/settings/ia_config', selectors: ['[role="tablist"]', 'button'] },
-  { path: '/dashboard/users', selectors: ['button', 'main'] },
+  { path: '/dashboard/settings/users', selectors: ['button', 'main'] },
 ]
 
 test.describe('Module critical UI', () => {

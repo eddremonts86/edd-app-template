@@ -135,11 +135,6 @@
       "url": "https://"
     },
     "autoOs": "Automatisk (registreret af systemet)",
-    "confirmDialog": {
-      "title": "Er du sikker?",
-      "devtoolsReset": "Denne handling gendanner alle visningsindstillinger til standardværdierne.",
-      "settingsReset": "Denne handling gendanner alle visningsindstillinger til standardværdierne."
-    },
     "langDanish": "Dansk (dk)",
     "langEnglish": "Engelsk (en)",
     "langSpanish": "Spansk (es)",
@@ -188,7 +183,8 @@
       "projects": "Projekter",
       "budgets": "Budgetter",
       "team": "Team",
-      "settings": "Indstillinger"
+      "settings": "Indstillinger",
+      "systemInfo": "System info"
     },
     "secondary": {
       "help": "Hjælp",
@@ -312,52 +308,37 @@
   "settings": {
     "title": "Indstillinger",
     "description": "Administrer dine dashboard-præferencer og applikationsindstillinger.",
-    "sections": {
-      "interface": "Brugerfladeindstillinger",
-      "development": "Udviklingsværktøjer"
-    },
     "nav": {
-      "config": "Konfiguration",
-      "configDesc": "Sprog, tema",
-      "developer": "Udvikler",
-      "developerDesc": "AI, dev-værktøjer",
+      "config": "Præferencer",
+      "configDesc": "Udseende",
+      "ai": "Kunstig intelligens",
+      "aiDesc": "Modeller, logs",
       "system": "Avanceret",
-      "systemDesc": "DB, logs, tokens",
-      "languageTheme": "Sprog og Tema",
+      "systemDesc": "DB, dev-værktøjer",
       "aiConfig": "AI-konfiguration",
       "devTools": "Udviklerværktøjer",
       "aiLogs": "AI-logs",
       "branding": "Branding",
-      "brandingDesc": "Sociale, identitet",
+      "brandingDesc": "Sociale links",
       "socialLinks": "Sociale Links",
       "access": "Adgang",
       "permissions": "Rettigheder",
-      "themes": "Temaer"
+      "appearance": "Udseende"
     },
     "language": {
-      "title": "Sprog",
-      "description": "Vælg dit foretrukne visningssprog. Ændringer træder i kraft med det samme."
+      "title": "Sprog"
     },
     "theme": {
-      "title": "Tema",
-      "description": "Vælg dit foretrukne farveskema til grænsefladen.",
       "label": "Tema"
     },
     "devtools": {
-      "title": "Udviklerværktøjer",
-      "description": "Vis eller skjul TanStack DevTools i grænsefladen.",
+      "description": "Til fejlfinding i appen. Gemmes, når du vælger, kun i denne browser.",
       "show": "Vis DevTools",
       "showDescription": "Vis TanStack DevTools-panelet til fejlfinding."
     },
     "actions": {
       "save": "Gem Ændringer",
-      "reset": "Gendan Standarder",
       "saving": "Gemmer..."
-    },
-    "messages": {
-      "saved": "Indstillingerne er gemt.",
-      "reset": "Indstillinger gendannet til standarder.",
-      "error": "Kunne ikke gemme indstillinger. Prøv igen."
     },
     "ai": {
       "title": "AI Konfiguration",
@@ -368,9 +349,9 @@
         "endpoints": "Endpoint-konfiguration",
         "status": "Systemstatus",
         "configurations": "Konfigurationer",
-        "logs": "Logs",
         "statusDescription": "Kontrollér tilgængeligheden af dine lokale og fjernmodeller.",
-        "fallback": "Systemets reserveprioritet"
+        "fallback": "Systemets reserveprioritet",
+        "usage": "Forbrug"
       },
       "tabs": {
         "system": "System",
@@ -425,7 +406,7 @@
         "modelsCount": "{{count}} modeller",
         "updateError": "Kunne ikke opdatere udbyderen."
       },
-      "connectionLocked": "Kun en superadministrator kan ændre adressen og nøglerne.",
+      "connectionLocked": "Du har ikke rettighed til at ændre adresse og nøgler.",
       "statusTab": {
         "title": "Systemstatus og prioritet",
         "summary": "Systemets aktuelle status og rækkefølgen af reserveudbydere.",
@@ -453,31 +434,51 @@
     },
     "socialLinks": {
       "title": "Sociale Links",
-      "subtitle": "Konfigurer links til sociale medier vist i sidefoden."
-    },
-    "interface": {
-      "description": "Tilpas visning, applikationens sprog og grænsefladens tema."
-    },
-    "devTools": {
-      "description": "Styr udviklerværktøjer og fejlfinding i miljøet."
+      "subtitle": "Links, der vises i sidefoden på dit websted.",
+      "saved": "Sociale links er gemt.",
+      "loadError": "De sociale links kunne ikke indlæses.",
+      "empty": "Der vises ingen netværk endnu. Tilføj det første.",
+      "add": "Tilføj netværk",
+      "remove": "Fjern {{name}}",
+      "invalid": "Skriv hele adressen, fx https://x.com/ditfirma",
+      "preview": "Sådan ser det ud i sidefoden",
+      "previewEmpty": "Ingen sociale links",
+      "search": "Søg efter netværk…",
+      "other": "Ikke på listen? Et andet link…",
+      "edit": "Skift {{name}}",
+      "customTitle": "Et andet link",
+      "customDesc": "Til alt, der ikke er på listen: et websted, en bookingside, en podcast…",
+      "customName": "Navn",
+      "customHref": "Link",
+      "customIcon": "Ikon",
+      "customAdd": "Tilføj",
+      "customDone": "Færdig",
+      "icon": {
+        "link": "Link",
+        "globe": "Websted",
+        "calendar": "Kalender",
+        "mail": "Mail",
+        "rss": "RSS-feed",
+        "microphone": "Mikrofon",
+        "shop": "Butik",
+        "star": "Stjerne"
+      }
     },
     "permissions": {
       "title": "Rettigheder",
-      "subtitle": "Hvad hver rolle må, og hvad AI-chatten må gøre for dem: chatten kræver også, at rollen har rettigheden. Alle der opretter en konto er Bruger. Superadministratoren har altid alt.",
-      "permission": "Rettighed",
-      "saved": "Rettighederne er gemt.",
-      "history": "Seneste ændringer",
-      "historyDesc": "De seneste 20 ændringer, nyeste først.",
       "noChanges": "Intet er ændret endnu.",
-      "on": "til",
-      "off": "fra",
       "resources": {
         "users": "Brugere",
         "contact_messages": "Kontaktbeskeder",
-        "site_settings": "Branding og sociale links",
+        "site_settings": "Sociale links",
         "ai_settings": "AI-indstillinger",
         "ai_log": "AI-aktivitetslog",
-        "ai_chat": "AI-assistent"
+        "ai_chat": "AI-assistent",
+        "themes": "Temaer",
+        "dev_tools": "Udviklerværktøjer",
+        "billing": "Eget abonnement",
+        "database": "Database",
+        "system": "System"
       },
       "actions": {
         "read": "Se",
@@ -489,16 +490,24 @@
         "export": "Eksportere",
         "use": "Bruge",
         "choose_model": "Vælge modellen",
-        "read_all": "Se alles"
+        "read_all": "Se alles",
+        "publish": "Anvend for alle",
+        "manage": "Administrere betaling",
+        "manage_connection": "Ændre adresse og nøgler",
+        "manage_connections": "Ændre forbindelser",
+        "run_migrations": "Køre migreringer"
       },
       "chat": "chat",
-      "chatFor": "{{role}} i chatten"
+      "hints": {
+        "manage_connection": "Bestemmer, hvor chats sendes hen.",
+        "manage_connections": "Giver kontrol over alle appens data.",
+        "run_migrations": "Ændrer databasens struktur."
+      }
     },
     "themes": {
       "title": "Temaer",
-      "subtitle": "Lav udseender til appen, og vælg hvilket alle ser i lys og mørk tilstand.",
+      "subtitle": "Vælg det udseende, alle ser i lys og i mørk tilstand.",
       "default": "Standard",
-      "defaultDesc": "Det udseende appen leveres med. Det kan ikke redigeres eller slettes.",
       "name": "Navn",
       "modes": "Dækker",
       "startFrom": "Start fra",
@@ -510,9 +519,13 @@
       "deleteTitle": "Slet “{{name}}”?",
       "deleteBody": "Temaet og dets historik slettes permanent.",
       "cancel": "Annuller",
+      "use": "Brug",
+      "useNamed": "Brug »{{name}}«",
+      "inUse": "I brug",
+      "more": "Flere handlinger for »{{name}}«",
+      "withoutMode": "Ingen {{mode}} tilstand",
+      "createDesc": "Vælg et udgangspunkt. Bagefter ændrer du farverne i editoren.",
       "activeIn": "I brug i {{mode}} tilstand",
-      "useIn": "Brug i {{mode}} tilstand",
-      "back": "Tilbage",
       "discard": "Kassér ændringer",
       "saveDraft": "Gem kladde",
       "apply": "Anvend",
@@ -521,17 +534,17 @@
       "applyIdle": "{{mode}} tilstand: gemt, endnu ikke i brug.",
       "unsaved": "Der er ikke-gemte ændringer.",
       "pending": "Den gemte kladde er ikke anvendt.",
-      "readability": "Læsbarhed",
-      "allReadable": "Alle tjek er bestået.",
+      "allReadable": "Alt er let at læse",
       "blocking": "Blokerer",
       "warning": "Advarsel",
       "ratio": "{{front}} på {{back}}: {{ratio}}, kræver {{min}}",
       "fix": "Ret kontrasten",
       "linkBrand": "Brug samme brandfarve overalt",
       "radius": "Hjørneradius (rem)",
-      "lightness": "Lyshed",
-      "chroma": "Kroma",
-      "hue": "Farvetone",
+      "lightness": "Lysstyrke",
+      "chroma": "Intensitet",
+      "hue": "Farve",
+      "pick": "Vælg farve",
       "hex": "Hex",
       "reset": "Nulstil",
       "outOfSrgb": "Farven ligger uden for det, hex kan vise. Hex-værdien er den nærmeste.",
@@ -540,8 +553,7 @@
       "previewOf": "Forhåndsvisning i {{mode}} tilstand",
       "history": "Historik",
       "historyEmpty": "Ingen tidligere versioner endnu.",
-      "replaced": "Erstattet {{date}} af {{by}}",
-      "restore": "Gendan som kladde",
+      "restore": "Gendan",
       "loadError": "Temaerne kunne ikke indlæses.",
       "sample": {
         "dashboard": "Oversigt",
@@ -579,12 +591,10 @@
       },
       "group": {
         "brand": "Brand",
-        "surfaces": "Flader",
-        "soft": "Bløde toner og advarsler",
+        "surfaces": "Baggrunde og tekst",
         "sidebar": "Sidepanel",
-        "lines": "Linjer og fokus",
-        "charts": "Diagrammer",
-        "status": "Status"
+        "status": "Beskeder",
+        "charts": "Diagrammer"
       },
       "softer": "Blødere skygger",
       "stronger": "Stærkere skygger",
@@ -618,7 +628,99 @@
         "summer": "Sommer",
         "valentine": "Valentinsdag",
         "christmas": "Jul"
-      }
+      },
+      "token": {
+        "primary": "Hovedfarve",
+        "secondary": "Sekundær farve",
+        "accent": "Accentfarve",
+        "ring": "Fokuskant",
+        "background": "Sidens baggrund",
+        "card": "Kortenes baggrund",
+        "popover": "Baggrund i menuer og vinduer",
+        "muted": "Blød baggrund",
+        "border": "Linjer og kanter",
+        "input": "Feltkant",
+        "sidebar": "Sidepanelets baggrund",
+        "sidebar-accent": "Aktuel side",
+        "sidebar-primary": "Fremhævet i sidepanelet",
+        "sidebar-border": "Sidepanelets linjer",
+        "sidebar-ring": "Sidepanelets fokuskant",
+        "success": "Udført",
+        "warning": "Advarsel",
+        "info": "Information",
+        "destructive": "Slet og fejl",
+        "primary-foreground": "Tekst på hovedfarven",
+        "secondary-foreground": "Tekst på den sekundære farve",
+        "accent-foreground": "Tekst på accentfarven",
+        "foreground": "Sidens tekst",
+        "card-foreground": "Kortenes tekst",
+        "popover-foreground": "Tekst i menuer og vinduer",
+        "muted-foreground": "Sekundær tekst",
+        "sidebar-foreground": "Sidepanelets tekst",
+        "sidebar-accent-foreground": "Tekst på den aktuelle side",
+        "sidebar-primary-foreground": "Tekst på det fremhævede",
+        "success-foreground": "Tekst på udført",
+        "warning-foreground": "Tekst på advarsel",
+        "info-foreground": "Tekst på information",
+        "destructive-foreground": "Tekst på slet",
+        "chart": "Diagramfarve {{number}}"
+      },
+      "hint": {
+        "primary": "Knapper, links og fokus",
+        "secondary": "Mindre vigtige knapper",
+        "accent": "Muligheder, du peger på eller vælger",
+        "ring": "Kant om det, der har fokus",
+        "background": "Bag det hele",
+        "card": "Paneler og kort",
+        "popover": "Rullemenuer og pop op-vinduer",
+        "muted": "Rolige områder og mærkater",
+        "border": "Skillelinjer og konturer",
+        "input": "Felter, du skriver i",
+        "sidebar": "Hele sidepanelet",
+        "sidebar-accent": "Den side, du er på",
+        "sidebar-primary": "Fremhævede elementer",
+        "sidebar-border": "Skillelinjer i sidepanelet",
+        "sidebar-ring": "Når du bruger tastaturet",
+        "success": "Alt gik godt",
+        "warning": "Noget skal tjekkes",
+        "info": "Nyt uden hastværk",
+        "destructive": "Farlige handlinger og fejl"
+      },
+      "tab": {
+        "brand": "Brand",
+        "surfaces": "Baggrunde og tekst",
+        "sidebar": "Sidepanel",
+        "status": "Beskeder og diagrammer",
+        "shape": "Form og skrift",
+        "history": "Historik",
+        "css": "CSS"
+      },
+      "contrastGood": "Kontrast {{ratio}} · let at læse",
+      "contrastLow": "Kontrast {{ratio}} · svær at læse",
+      "otherMode": "{{mode}} tilstand: {{number}} skal rettes",
+      "leaveTitle": "Forlad uden at gemme?",
+      "leaveBody": "Dine ikke-gemte ændringer i »{{name}}« går tabt.",
+      "stay": "Fortsæt redigering",
+      "leave": "Forlad uden at gemme",
+      "createAndEdit": "Opret og redigér farver",
+      "modesQuestion": "Hvilken tilstand gælder det?",
+      "historyDesc": "Hver gang du anvender ændringer, gemmes den forrige version her med tidspunktet og hvem der erstattede den. Når du gendanner den, kommer den tilbage som kladde: ingen ser den, før du anvender den.",
+      "historyDirty": "Du har ændringer, der ikke er gemt. Gem eller kassér dem for at gendanne en version.",
+      "restoreNamed": "Gendan versionen fra {{time}}",
+      "dark": "Mørk",
+      "light": "Lys",
+      "muted": "Dæmpet",
+      "vivid": "Livlig",
+      "unreadable": "Svært at læse: {{number}} skal rettes"
+    },
+    "appearance": {
+      "forYou": "For dig",
+      "forYouDesc": "Kun du ser det. Gemmes, når du vælger.",
+      "mode": "Tilstand",
+      "modeDesc": "Lys, mørk eller som din enhed",
+      "languageDesc": "Tekst, datoer og tal",
+      "forEveryone": "For alle",
+      "description": "Sådan ser appen ud: for dig og for alle."
     }
   },
   "dashboard": {
@@ -628,10 +730,7 @@
         "accounts": "{{value}} nye konti i de sidste 7 dage",
         "more": "{{value}} flere end i de 7 dage før",
         "fewer": "{{value}} færre end i de 7 dage før",
-        "same": "det samme som i de 7 dage før",
-        "unread_one": "{{value}} ulæst besked, modtaget: {{when}}.",
-        "unread": "{{value}} ulæste beskeder, den ældste: {{when}}.",
-        "allRead": "Ingen ulæste beskeder."
+        "same": "det samme som i de 7 dage før"
       },
       "updatedAt": "Opdateret {{time}}",
       "openInbox": "Åbn indbakke",
@@ -674,10 +773,6 @@
       "stale": {
         "title": "Kunne ikke opdatere",
         "description": "Tallene nedenfor er fra den seneste opdatering, der lykkedes."
-      },
-      "noAccess": {
-        "title": "Ingen tal for din rolle",
-        "description": "Konti og kontaktbeskeder vises til dem, der administrerer dem. Spørg en administrator, hvis du har brug for dem."
       },
       "providers": {
         "better-auth": "Better Auth",
@@ -752,6 +847,92 @@
       "pending": "afventer",
       "title": "Notifikationer",
       "toggle": "Vis eller skjul notifikationer"
+    },
+    "panel": {
+      "description": "Dit eget: kun du kan se det.",
+      "tabs": {
+        "ai": "AI-forbrug",
+        "notices": "Beskeder",
+        "account": "Min konto"
+      },
+      "notices": {
+        "title": "Dine beskeder",
+        "readAll": "Markér alle som læst",
+        "read": "Læst",
+        "unread": "Ulæst",
+        "failed": "De kunne ikke markeres som læst.",
+        "emptyTitle": "Ingen beskeder",
+        "emptyDescription": "Her ser du, når noget ved din konto ændres.",
+        "kinds": {
+          "contact-message": "Ny besked fra kontaktformularen",
+          "role-changed": "Du har nu rollen {{role}}"
+        }
+      },
+      "account": {
+        "title": "Din konto",
+        "name": "Navn",
+        "email": "E-mail",
+        "role": "Rolle",
+        "signIn": "Loginmetode",
+        "plan": "Abonnement",
+        "sessions": "Dine åbne sessioner",
+        "thisSession": "Denne session",
+        "unknownDevice": "Ukendt enhed",
+        "started": "Åbnet {{when}}",
+        "close": "Luk",
+        "closeOne": "Luk sessionen på {{device}}, åbnet {{when}}",
+        "closeOthers": "Luk de andre",
+        "closed": "Sessionen er lukket.",
+        "closeFailed": "Den kunne ikke lukkes.",
+        "showAll": "Vis alle {{total}}",
+        "confirmTitle": "Luk de andre sessioner?",
+        "confirmDescription_one": "{{count}} enhed skal logge ind igen. Du forbliver logget ind her.",
+        "confirmDescription": "{{count}} enheder skal logge ind igen. Du forbliver logget ind her."
+      }
+    },
+    "system": {
+      "description": "Appens tilstand: tjenester, fejl, konti og beskeder.",
+      "tabs": {
+        "status": "Status",
+        "errors": "Fejl",
+        "people": "Personer",
+        "activity": "Beskeder og AI"
+      },
+      "services": {
+        "title": "Tjenester",
+        "open": "Åbn",
+        "answers": "Svarer på {{ms}} ms",
+        "noAnswer": "Svarer ikke",
+        "notUsed": "Svarer ikke, og appen bruger den ikke",
+        "searchDown": "Svarer ikke: chatten virker, men uden sine dokumenter",
+        "migrationsDone": "Opdateret",
+        "migrationsPending_one": "{{count}} afventer",
+        "migrationsPending": "{{count}} afventer",
+        "migrationsUnknown": "Kunne ikke kontrolleres",
+        "kinds": {
+          "database": "Database",
+          "migrations": "Databasemigreringer",
+          "ai": "AI",
+          "search": "Dokumentsøgning (ChromaDB)"
+        },
+        "states": {
+          "ok": "Virker",
+          "warning": "Kræver opmærksomhed",
+          "error": "Fejler",
+          "off": "Ikke i brug"
+        }
+      },
+      "errors": {
+        "title": "Serverfejl de seneste 30 dage",
+        "latest": "Seneste fejl",
+        "showAll": "Vis alle {{total}}",
+        "empty": "Ingen registrerede fejl de seneste 30 dage.",
+        "recent": "Inden for de seneste 24 timer",
+        "older": "For mere end 24 timer siden",
+        "chat": "AI-chat ({{provider}})",
+        "times_one": "{{value}} gang",
+        "times": "{{value}} gange"
+      }
     }
   },
   "analytics": {
@@ -1089,40 +1270,31 @@
     "title": "Kontaktbeskeder",
     "subtitle": "Gennemgå briefs sendt fra landingssiden og hold opfølgningskøen ryddelig.",
     "unreadBadge": "{{count}} ulæste",
-    "filters": {
-      "status": "Status",
-      "statusNew": "Ny",
-      "statusRead": "Læst"
-    },
     "table": {
       "email": "E-mail",
       "projectType": "Projekttype",
       "message": "Besked",
-      "view": "Laes",
       "createdAt": "Modtaget",
-      "fullMessage": "Hele beskeden",
       "status": "Status",
-      "actions": "Handlinger",
       "emptyMessage": "Ingen detaljer angivet"
     },
     "actions": {
       "refresh": "Opdater",
-      "readFull": "Læs hele beskeden",
       "markRead": "Markér som læst",
-      "markNew": "Markér som ny",
-      "reply": "Svar via e-mail"
-    },
-    "sheet": {
-      "title": "Beskeddetaljer",
-      "description": "Gennemgå det fulde indhold og konteksten for denne henvendelse."
+      "markNew": "Markér som ulæst",
+      "reply": "Svar",
+      "archive": "Arkivér",
+      "unarchive": "Flyt til indbakken"
     },
     "messages": {
       "markReadSuccess": "Besked markeret som læst",
-      "markNewSuccess": "Besked markeret som ny",
-      "markError": "Vi kunne ikke opdatere denne besked"
+      "markNewSuccess": "Beskeden er markeret som ulæst",
+      "markError": "Vi kunne ikke opdatere denne besked",
+      "archiveSuccess": "Beskeden er arkiveret",
+      "unarchiveSuccess": "Beskeden er flyttet til indbakken"
     },
     "empty": {
-      "noData": "Ingen kontakt-briefs endnu."
+      "folder": "Ingen beskeder i denne mappe."
     },
     "error": {
       "title": "Kunne ikke indlæse kontaktbeskeder",
@@ -1132,7 +1304,27 @@
       "item2": "Kontrollér, at du er logget ind i arbejdsområdet.",
       "item3": "Se den tekniske vejledning om rollestyring."
     },
-    "backToDashboard": "Tilbage til oversigten"
+    "backToDashboard": "Tilbage til oversigten",
+    "search": "Søg i beskeder",
+    "list": "Beskedliste",
+    "reading": "Åben besked",
+    "listOptions": "Sortering og søgetilstand",
+    "pickOne": "Vælg en besked for at læse den",
+    "allTypes": "Alle typer",
+    "backToList": "Tilbage til listen",
+    "folders": {
+      "label": "Mapper",
+      "inbox": "Indbakke",
+      "unread": "Ulæste",
+      "read": "Læste",
+      "archived": "Arkiverede"
+    },
+    "sort": {
+      "label": "Sortér",
+      "newest": "Nyeste først",
+      "oldest": "Ældste først",
+      "sender": "Afsender"
+    }
   },
   "transactions": {
     "title": "Transaktioner",
@@ -2092,7 +2284,8 @@
       "result": "Resultat",
       "details": "Detaljer",
       "empty": "Ingen revisionsindgange endnu"
-    }
+    },
+    "subtitle": "Forbindelser, migrationer og ændringslog."
   },
   "aiLanguageAudit": {
     "filters": {
@@ -2104,11 +2297,66 @@
       "provider": "Udbyder",
       "querySnippet": "Forespørgselsuddrag",
       "timestamp": "Tidsstempel",
-      "user": "Bruger"
+      "user": "Bruger",
+      "status": "Resultat",
+      "duration": "Tid",
+      "tokens": "Tokens",
+      "sources": "Brugte data"
     },
-    "title": "Sprogrevision",
-    "description": "Overvåg og styr AI-svarenes sprog i realtid.",
-    "forceLanguage": "Gennemtving sprog:"
+    "description": "Alle spørgsmål til AI: hvad der blev spurgt, hvordan det endte, og hvilke data der blev brugt.",
+    "forceLanguage": "Gennemtving sprog:",
+    "status": {
+      "ok": "Besvaret",
+      "error": "Mislykket",
+      "stopped": "Stoppet"
+    },
+    "error": {
+      "unreachable": "Kunne ikke oprette forbindelse",
+      "timeout": "Tog for lang tid",
+      "limit": "Forbrugsgrænse nået",
+      "credentials": "Ugyldig nøgle",
+      "model": "Modellen er ikke tilgængelig",
+      "other": "Fejl hos udbyderen"
+    },
+    "tokens": {
+      "in": "{{value}} sendt",
+      "out": "{{value}} modtaget"
+    },
+    "summary": {
+      "title": "Seneste 7 dage",
+      "questions": "Forespørgsler",
+      "failed": "Mislykkede",
+      "average": "Gennemsnitstid"
+    },
+    "usage": {
+      "total": "Tokens brugt i alt",
+      "since": "Talt siden {{date}}. Tæller kun det, som hver udbyder oplyser.",
+      "none": "Ingen tokens talt endnu.",
+      "byProvider": "Forbrug pr. udbyder",
+      "groupBy": "Gruppér efter",
+      "others": "Andre",
+      "period": "Periode",
+      "weekOf": "Ugen fra {{date}}",
+      "units": {
+        "day": "Dag",
+        "week": "Uge",
+        "month": "Måned",
+        "year": "År"
+      },
+      "measures": {
+        "questions": "Interaktioner",
+        "tokens": "Tokens"
+      },
+      "title": "AI-forbrug",
+      "description": "Brugte tokens, interaktioner og svartider pr. udbyder.",
+      "failed": "Forbruget kunne ikke hentes. Prøv at opdatere.",
+      "mine": {
+        "title": "Dit AI-forbrug",
+        "total": "Dine AI-tokens",
+        "byProvider": "Dit AI-forbrug pr. udbyder",
+        "empty": "Du har ikke brugt AI endnu. Når du spørger om noget, vises dine interaktioner og tokens her."
+      }
+    }
   },
   "widgets": {
     "configure": "Widgets",
@@ -2124,5 +2372,114 @@
     "title": "Siden blev ikke fundet",
     "description": "Vi kunne ikke finde den side, du leder efter. Den kan være fjernet, omdøbt, eller den findes ikke.",
     "backHome": "Tilbage til forsiden"
+  },
+  "access": {
+    "subtitle": "Hver person har én rolle. Oven i den kan du give eller fjerne enkelte rettigheder.",
+    "tabs": {
+      "roles": "Roller",
+      "people": "Personer",
+      "history": "Historik"
+    },
+    "builtIn": {
+      "super_admin": {
+        "name": "Superadministrator",
+        "description": "Må altid alt. Intet kan fjernes."
+      },
+      "admin": {
+        "name": "Administrator",
+        "description": "Administrerer personer og indhold."
+      },
+      "user": {
+        "name": "Bruger",
+        "description": "Rollen for alle, der opretter en konto."
+      }
+    },
+    "createRole": "Opret rolle",
+    "createRoleDesc": "Bagefter vælger du rettighederne en for en.",
+    "name": "Navn",
+    "description": "Hvad den bruges til",
+    "basedOn": "Baseret på",
+    "basedOnDesc": "Vælg en eller flere: den nye rolle starter med alle deres rettigheder tilsammen. Det er en kopi, som derefter er selvstændig.",
+    "startsWith_one": "Starter med {{count}} rettighed.",
+    "startsWith": "Starter med {{count}} rettigheder.",
+    "createAndChoose": "Opret og vælg rettigheder",
+    "yours": "Din",
+    "permissions_one": "{{count}} rettighed",
+    "permissions": "{{count}} rettigheder",
+    "permissionsOf": "{{count}} af {{total}} rettigheder",
+    "countOf": "{{count}} af {{total}}",
+    "people_one": "{{count}} person",
+    "people": "{{count}} personer",
+    "searchPermission": "Søg efter en rettighed",
+    "noPermissions": "Ingen rettigheder at vise.",
+    "alsoInChat": "Også i AI-chatten",
+    "searchPerson": "Søg på navn eller e-mail",
+    "noPeople": "Ingen fundet.",
+    "withExceptions": "Personer med undtagelser",
+    "peopleWithRole_one": "{{count}} person med denne rolle",
+    "peopleWithRole": "{{count}} personer med denne rolle",
+    "addPerson": "Tilføj person",
+    "addPersonTo": "Tilføj til {{role}}",
+    "addPersonDesc": "Vælg en person. Du ser rettighederne, før du gemmer.",
+    "firstOnly": "Viser de første 20.",
+    "changes_one": "{{count}} ændring.",
+    "changes": "{{count}} ændringer.",
+    "affects_one": "Påvirker {{count}} person.",
+    "affects": "Påvirker {{count}} personer.",
+    "discard": "Kassér",
+    "deleteRole": "Slet rolle",
+    "deleteTitle": "Slet {{role}}?",
+    "deleteBody_one": "{{count}} person har denne rolle og mister det, den gav. Undtagelserne bevares.",
+    "deleteBody": "{{count}} personer har denne rolle og mister det, den gav. Undtagelserne bevares.",
+    "deleteEmpty": "Ingen har denne rolle.",
+    "moveTo": "De får i stedet rollen",
+    "role": "Rolle",
+    "roleHelp": "Gælder med det samme. Personens menuer ændres ved genindlæsning.",
+    "show": "Vis",
+    "filter": {
+      "all": "Alle",
+      "allowed": "Må",
+      "exceptions": "Undtagelser"
+    },
+    "added": "Tilføjet",
+    "removed": "Fjernet",
+    "byRole": "Efter rollen",
+    "roleAllows": "Rollen tillader det.",
+    "roleDenies": "Rollen tillader det ikke.",
+    "backToRole": "Tilbage til rollen",
+    "backToRoleNamed": "Tilbage til rollen: {{permission}}",
+    "exceptions_one": "{{count}} undtagelse",
+    "exceptions": "{{count}} undtagelser",
+    "onlyFor": "Ændrer kun {{name}}.",
+    "changeRoleTitle": "Flyt {{name}} til {{role}}?",
+    "changeRoleBody_one": "Personen har {{count}} undtagelse.",
+    "changeRoleBody": "Personen har {{count}} undtagelser.",
+    "continue": "Fortsæt",
+    "personTitle": "Personens adgang",
+    "personDesc": "Rollen, og hvad personen ellers må eller ikke må.",
+    "details": "Oplysninger",
+    "access": "Adgang",
+    "saved": "Adgangen er gemt.",
+    "event": {
+      "role_created": "Rollen {{role}} oprettet",
+      "role_renamed": "Rollen {{previous}} hedder nu {{role}}",
+      "role_deleted": "Rollen {{role}} slettet",
+      "role_assigned": "{{name}} flyttet fra {{previous}} til {{role}}"
+    },
+    "errors": {
+      "role_name_taken": "Der findes allerede en rolle med det navn.",
+      "unknown_role": "Rollen findes ikke længere.",
+      "unknown_person": "Personen findes ikke længere.",
+      "last_super_admin": "Det er den sidste superadministrator: der skal være én tilbage.",
+      "unknown": "Det lykkedes ikke. Prøv igen."
+    },
+    "choice": {
+      "clean": "Start forfra",
+      "keep": "Behold undtagelserne"
+    },
+    "choiceDesc": {
+      "clean": "Får præcis det, som {{role}} giver.",
+      "keep": "De gælder stadig over {{role}}."
+    }
   }
 }

@@ -2,48 +2,53 @@ import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
 import { and, eq, or } from 'drizzle-orm'
 import { z } from 'zod'
-import { listPermissions, requirePermission } from '@/shared/lib/auth/authorize'
+import {
+  listPermissions,
+  listUserPermissions,
+  requirePermission,
+} from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
-import { authAccounts, authSessions, authUsers, users } from '@/shared/lib/db/schema'
+import {
+  authAccounts,
+  authSessions,
+  authUsers,
+  userPermissions,
+  users,
+} from '@/shared/lib/db/schema'
 import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
-import {
-  canAssignRole,
-  canDeleteUser,
-  canEditUser,
-  canSetCredentials,
-  normalizeRoleKey,
-  type AppRoleKey,
-} from '../model/permissions'
+import { type Access, covers, outranks } from '../model/access'
+import { normalizeRoleKey, type AppRoleKey } from '../model/permissions'
 import type { User as UserType } from '../model/types'
-import { getSessionIdentity, getCurrentAppUser } from './current-user.server'
+import {
+  accessOf,
+  accessOfAll,
+  findRoleName,
+  getActor,
+  notifyRoleChange,
+  recordChanges,
+  refuseToRemoveLastSuperAdmin,
+} from './access.server'
+import { getSessionIdentity } from './current-user.server'
 
 type UserProvider = NonNullable<UserType['provider']>
 const toProvider = (value: string | null | undefined): UserProvider =>
   (value as UserProvider) ?? 'local'
 
-/** The acting role, from the profile: a session can carry a stale or foreign one. */
-async function getActorRole(): Promise<AppRoleKey> {
-  const actor = await requireAuthUser()
-  if (actor.provider === 'bypass') return 'super_admin'
-  return (await getCurrentAppUser())?.roleKey ?? 'user'
-}
-
 function forbidden(message = 'Forbidden'): never {
   throw new Error(message)
 }
 
-/** Someone has to be left who can change permissions. */
-async function refuseToRemoveLastSuperAdmin() {
-  const db = await loadDb()
-  // ponytail: two demotions at the same instant could both pass; lock the rows if that matters.
-  const found = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.role, 'super_admin'))
-    .limit(2)
-  if (found.length < 2) forbidden('The last super admin cannot be removed')
+/** Nobody hands out more than they hold themselves. Returns the name for the history. */
+async function requireAssignable(actor: Access, role: AppRoleKey): Promise<string> {
+  const name = await findRoleName(role)
+  if (!name) forbidden('Unknown role')
+  const permissions = role === 'super_admin' ? [] : await listPermissions(role)
+  if (!covers(actor, { role, permissions })) {
+    forbidden('Insufficient privileges to assign this role')
+  }
+  return name
 }
 
 // ---------------------------------------------------------------------------
@@ -54,7 +59,7 @@ export const userSchema = z.object({
   name: z.string().min(1),
   email: z.string().email(),
   avatar: z.string().url().nullable().optional(),
-  roleKey: z.enum(['super_admin', 'admin', 'user']).optional(),
+  roleKey: z.string().min(1).max(64).optional(),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
@@ -97,7 +102,7 @@ export const userListSchema = tableQuerySchema.extend({
   sort: z.enum(['name', 'roleKey', 'provider', 'createdAt']).default('createdAt'),
   filters: z
     .object({
-      roleKey: z.enum(['super_admin', 'admin', 'user']).optional(),
+      roleKey: z.string().min(1).max(64).optional(),
       provider: z.enum(['local', 'clerk', 'better-auth']).optional(),
     })
     .default({}),
@@ -174,7 +179,20 @@ export const getUsersFn = createServerFn({ method: 'GET' })
   .validator(userListSchema)
   .handler(async ({ data, context }): Promise<UserListResponse> => {
     await requirePermission(context, 'users.read')
-    return listUsers(data)
+    const [page, actor] = await Promise.all([listUsers(data), getActor()])
+    // A super admin can change everyone.
+    const people = actor.role === 'super_admin' ? null : await accessOfAll(page.data)
+    return {
+      ...page,
+      data: page.data.map((user, index) => {
+        const target = people?.[index]
+        return {
+          ...user,
+          mayEdit: !target || covers(actor, target),
+          maySetSignIn: !target || outranks(actor, target),
+        }
+      }),
+    }
   })
 
 // ---------------------------------------------------------------------------
@@ -209,17 +227,15 @@ export const createUserFn = createServerFn({ method: 'POST' })
   .validator(userSchema)
   .handler(async ({ data: input, context }): Promise<UserType> => {
     await requirePermission(context, 'users.create')
-    const actorRole = await getActorRole()
-    if (input.roleKey && input.roleKey !== 'user') {
+    const role = input.roleKey ?? 'user'
+    let roleName: string | undefined
+    if (role !== 'user') {
       await requirePermission(context, 'users.assign_role')
-      if (!canAssignRole(actorRole, 'user', input.roleKey)) {
-        forbidden('Insufficient privileges to assign this role')
-      }
+      roleName = await requireAssignable(await getActor(), role)
     }
 
     const db = await loadDb()
     const now = new Date()
-    const role = input.roleKey ?? 'user'
 
     const [existingProfile] = await db
       .select({ id: users.id })
@@ -289,6 +305,11 @@ export const createUserFn = createServerFn({ method: 'POST' })
         })
         .returning()
 
+      if (roleName) {
+        await recordChanges(tx, [
+          { action: 'role_assigned', userName: input.name, role, roleName, previousRole: 'user' },
+        ])
+      }
       return created
     })
 
@@ -313,7 +334,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.string(), data: userSchema.partial() }))
   .handler(async ({ data: { id, data: updates }, context }): Promise<UserType> => {
     await requirePermission(context, 'users.update')
-    const actorRole = await getActorRole()
+    const actor = await getActor()
 
     const db = await loadDb()
 
@@ -325,14 +346,14 @@ export const updateUserFn = createServerFn({ method: 'POST' })
       .limit(1)
     if (!targetRow) forbidden('Target user not found')
     const targetRole = normalizeRoleKey(targetRow.role)
-    if (!canEditUser(actorRole, targetRole)) {
+    const target = await accessOf(id, targetRole)
+    if (!covers(actor, target)) {
       forbidden('Insufficient privileges to change this user')
     }
+    let nextRoleName: string | undefined
     if (updates.roleKey !== undefined && updates.roleKey !== targetRole) {
       await requirePermission(context, 'users.assign_role')
-      if (!canAssignRole(actorRole, targetRole, updates.roleKey)) {
-        forbidden('Insufficient privileges to change this role')
-      }
+      nextRoleName = await requireAssignable(actor, updates.roleKey)
     }
 
     // A password or an address is enough to take an account over.
@@ -340,7 +361,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
     const isSelf = targetRow.authUserId === (await requireAuthUser()).userId
     if (updates.password || emailChanges) {
       await requirePermission(context, 'users.set_credentials')
-      if (!isSelf && !canSetCredentials(actorRole, targetRole)) {
+      if (!isSelf && !outranks(actor, target)) {
         forbidden('Insufficient privileges to change how this user signs in')
       }
     }
@@ -358,6 +379,22 @@ export const updateUserFn = createServerFn({ method: 'POST' })
     const [u] = await db.update(users).set(patch).where(eq(users.id, id)).returning()
 
     await setUserRole(u.id, u.authUserId, u.provider, updates.roleKey)
+    if (nextRoleName) {
+      // Nothing can be added to a super admin, and nothing should be waiting if they stop being one.
+      if (updates.roleKey === 'super_admin') {
+        await db.delete(userPermissions).where(eq(userPermissions.userId, id))
+      }
+      await recordChanges(db, [
+        {
+          action: 'role_assigned',
+          userName: u.name,
+          role: updates.roleKey,
+          roleName: nextRoleName,
+          previousRole: (await findRoleName(targetRole)) ?? targetRole,
+        },
+      ])
+      await notifyRoleChange(db, [id], nextRoleName)
+    }
 
     // Mirror name/email/avatar to Better Auth so login + identity stay consistent.
     if (u.authUserId && u.provider === 'better-auth') {
@@ -411,7 +448,7 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
   .validator(z.string())
   .handler(async ({ data: id, context }): Promise<{ success: true }> => {
     await requirePermission(context, 'users.delete')
-    const actorRole = await getActorRole()
+    const actor = await getActor()
 
     const db = await loadDb()
 
@@ -422,7 +459,7 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
       .limit(1)
     if (targetRow) {
       const targetRole = normalizeRoleKey(targetRow.role)
-      if (!canDeleteUser(actorRole, targetRole)) {
+      if (!covers(actor, await accessOf(id, targetRole))) {
         forbidden('Insufficient privileges to delete this user')
       }
       if (targetRole === 'super_admin') await refuseToRemoveLastSuperAdmin()
@@ -488,7 +525,12 @@ async function findOrCreateProfile(data: {
     if (byEmail) {
       // Without proof that the address is yours, only a plain profile nobody has signed in
       // to can be taken: it holds nothing a new sign-up would not get anyway.
-      const unused = byEmail.authUserId === null && normalizeRoleKey(byEmail.role) === 'user'
+      const [exception] = await db
+        .select({ allowed: userPermissions.allowed })
+        .from(userPermissions)
+        .where(eq(userPermissions.userId, byEmail.id))
+        .limit(1)
+      const unused = byEmail.authUserId === null && byEmail.role === 'user' && !exception
       if (!data.emailVerified && !unused) {
         forbidden('Confirm your email address to use this account')
       }
@@ -538,10 +580,10 @@ async function findOrCreateProfile(data: {
   }
 }
 
-/** The signed-in profile, with what its role may do. */
+/** The signed-in profile, with what it may do. */
 export const syncAuthenticatedUserFn = createServerFn({ method: 'POST' })
   .validator(z.object({ name: z.string(), avatar: z.string().nullable().optional() }))
   .handler(async ({ data }): Promise<UserType> => {
     const user = await findOrCreateProfile({ ...data, ...(await getSessionIdentity()) })
-    return { ...user, permissions: await listPermissions(user.roleKey ?? 'user') }
+    return { ...user, permissions: await listUserPermissions(user.id, user.roleKey ?? 'user') }
   })

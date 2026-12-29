@@ -32,7 +32,7 @@ function chunk(
 }
 
 /** AG-UI usage is camelCase; the OpenAI schema is snake_case. */
-function toOpenAiUsage(usage: unknown) {
+export function toOpenAiUsage(usage: unknown) {
   if (!usage || typeof usage !== 'object') return undefined
   const u = usage as Record<string, unknown>
   const pick = (...keys: string[]) => {

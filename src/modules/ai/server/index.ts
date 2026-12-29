@@ -26,7 +26,7 @@ export {
 } from './config-store'
 export { getErrorDetails, getErrorMessage } from './errors'
 export { createJsonErrorResponse, createJsonResponse } from './http'
-export { isSuperAdmin, refuseAccess, modelChoice, refuseAiUse } from './access'
+export { mayEditConnection, refuseAccess, modelChoice, refuseAiUse } from './access'
 export { handleChatPost } from './chat-handler'
 export { isAllowedProviderUrl, KEY_MASK, maskKeys, restoreKeys } from './secrets'
 export {
@@ -37,6 +37,8 @@ export {
   normalizeIncomingChatMessages,
 } from './chat-messages'
 export { readAuditData, writeAuditSettings } from './audit-store'
+export { readUsage } from './usage-store'
 export { discoverConfiguredProviderModels, discoverModelsFromConfig } from './model-discovery'
 export { getProviderStatuses, testProviderConnection } from './provider-status'
 export { resolveProviderRuntime } from './provider-runtime'
+export { getChromaClient } from '@/modules/ai/rag/chroma-client'

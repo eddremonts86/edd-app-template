@@ -1,5 +1,7 @@
+export * from './api/account.fn'
 export * from './api/users.fn'
 export * from './api/users.queries'
+export { AccessPage } from './components/access/AccessPage'
 export { UserForm, type UserFormValues } from './components/UserForm'
 export { UsersPage } from './components/UsersPage'
 export { UserProvider } from './context/UserProvider'

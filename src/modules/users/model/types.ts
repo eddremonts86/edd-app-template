@@ -11,8 +11,11 @@ export interface User {
   authUserId?: string | null
   provider?: 'better-auth' | 'clerk' | 'local'
   roleKey?: AppRoleKey
-  /** Set on the signed-in user only: what its role may do. */
+  /** Set on the signed-in user only: what they may do. */
   permissions?: string[]
+  /** In the directory: whether the reader may change this account, and how it signs in. */
+  mayEdit?: boolean
+  maySetSignIn?: boolean
   createdAt: string
   updatedAt?: string
 }

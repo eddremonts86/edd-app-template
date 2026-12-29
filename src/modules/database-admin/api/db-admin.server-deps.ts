@@ -33,7 +33,7 @@ export async function loadDbAdminServer() {
   ])
   return {
     randomUUID: crypto.randomUUID as () => string,
-    requireSuperAdmin: authorize.requireSuperAdmin,
+    requirePermission: authorize.requirePermission,
     requireAuthUser: authServer.requireAuthUser,
     invalidateDb: dbModule.invalidateDb,
     appendAuditEntry: auditStore.appendAuditEntry,

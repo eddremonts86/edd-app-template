@@ -12,8 +12,11 @@ dashboard.
 - **`/api/contact-messages` (server function)** — accepts a POST from
   the landing contact form. Validates with Zod, stores in the
   `contact_messages` table, returns the saved record.
-- **`/dashboard/contact-messages`** — admin-only inbox: list, mark
-  as read, mark as resolved, delete.
+- **`/dashboard/contact-messages`** — the inbox, laid out like an
+  email client: folders (inbox, unread, read, archived) and project types, the
+  list, and the open message beside it. In a narrow space it shows one pane at a
+  time. Opening a message marks it read; it can be marked unread, archived and
+  answered by email. Archiving is a `status`, so nothing is deleted.
 - **Dashboard** — the unread queue on `/dashboard` lives in the
   `dashboard` module and marks messages as read through this one.
 - **Sidebar entry** — appears in the "Administration" section, only
@@ -30,9 +33,12 @@ src/modules/contact-messages/
 │   ├── contact-messages.table.ts    # collection behind the messages table
 │   └── contact-messages.queries.ts  # TanStack Query hooks
 ├── components/
-│   └── ContactMessagesPage.tsx
+│   ├── ContactMessagesPage.tsx      # header, export and load errors
+│   └── Inbox.tsx                    # folders, list and reading pane
 └── model/
-    └── types.ts              # ContactMessage, ContactMessageStatus
+    ├── table-search.ts       # what the URL holds
+    ├── types.ts              # ContactMessage, statuses and folders
+    └── when.ts               # short dates of the list
 ```
 
 ## Public API
@@ -90,7 +96,7 @@ None.
 
 | Table              | Required columns (at minimum)                                                      |
 | ------------------ | ---------------------------------------------------------------------------------- |
-| `contact_messages` | `id`, `name`, `email`, `message`, `status` (`new`/`read`/`resolved`), `created_at` |
+| `contact_messages` | `id`, `name`, `email`, `message`, `status` (`new`/`read`/`archived`), `created_at` |
 
 The schema migration is in `drizzle/0004_contact_messages_notifications.sql`.
 
@@ -106,7 +112,7 @@ The schema migration is in `drizzle/0004_contact_messages_notifications.sql`.
      name: text('name').notNull(),
      email: text('email').notNull(),
      message: text('message').notNull(),
-     status: text('status').notNull().default('new'), // 'new' | 'read' | 'resolved'
+     status: text('status').notNull().default('new'), // 'new' | 'read' | 'archived'
      createdAt: timestamp('created_at').notNull().defaultNow(),
    })
    ```

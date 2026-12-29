@@ -78,8 +78,8 @@ Derived from Badge variants — not CSS vars, use Tailwind classes:
 - `text-xs` — 12px — table meta, badges, timestamps
 - `text-sm` — 14px — body, form labels, card descriptions
 - `text-base` — 16px — default body
-- `text-lg` — 18px — card titles
-- `text-xl` — 20px — section headings
+- `text-lg` — 18px — card titles, section headings
+- `text-xl` — 20px — sheet and dialog accents
 - `text-2xl` — 24px — page headings
 - `text-3xl`+ — Hero / marketing
 
@@ -154,6 +154,9 @@ Tailwind animate plugin (`tailwindcss-animate`) + custom keyframes:
 ---
 
 ## Page Structure
+
+- **Every dashboard page starts with `PageHeader`** (`src/shared/ui/PageHeader.tsx`): the name its menu entry has, one line on what the page is for, and the page's actions on the right. Screens with a table get it through `TablePage`. Never write an `<h1>` by hand in a dashboard module.
+- **Order:** header, then tabs (`variant="line"`, left-aligned), then content, 24px apart. A part of a page uses `<PageHeader section>`.
 
 - **Exactly one `<h1>` per route**, and it is the page title. Section headings inside the page start at `<h2>`; never skip a level. `CardTitle` renders a `<div>` and contributes nothing to the outline, so a widget title is not a heading.
 - **Every route sets its own `document.title`** via `head: () => ({ meta: [{ title: '… · edd App Template' }] })` in its route file. Browser history and tab strips are unusable when every route shares one title.

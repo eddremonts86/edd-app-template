@@ -1,12 +1,12 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray, or } from 'drizzle-orm'
 import { hasDefaultPermission, permissionCatalogue } from '@/modules/core/permissions'
 import { getCurrentAppUser, requireCurrentAppUser } from '@/modules/users/api/current-user.server'
-import type { AppRoleKey } from '@/modules/users/model/permissions'
+import { BUILT_IN_ROLES, type AppRoleKey } from '@/modules/users/model/permissions'
 import { loadDb } from '@/shared/lib/db/load'
-import { rolePermissions, users } from '@/shared/lib/db/schema'
+import { rolePermissions, userPermissions, users } from '@/shared/lib/db/schema'
 import { requireAuthUser } from './server'
 
-/** A stored row overrides the module's default for that role; no row means the default. */
+/** What was set for the person comes first, then for their role, then the module's default. */
 export async function can(userId: string, permission: string): Promise<boolean> {
   const db = await loadDb()
 
@@ -17,6 +17,13 @@ export async function can(userId: string, permission: string): Promise<boolean> 
     .limit(1)
   if (!userRow) return false
   if (userRow.role === 'super_admin') return true
+
+  const [own] = await db
+    .select({ allowed: userPermissions.allowed })
+    .from(userPermissions)
+    .where(and(eq(userPermissions.userId, userId), eq(userPermissions.permissionId, permission)))
+    .limit(1)
+  if (own) return own.allowed
 
   const [override] = await db
     .select({ allowed: rolePermissions.allowed })
@@ -46,19 +53,62 @@ export async function listPermissions(role: AppRoleKey): Promise<string[]> {
   )
 }
 
-/** Which roles hold a permission: who to notify about what it protects. */
-export async function rolesWithPermission(permission: string): Promise<AppRoleKey[]> {
+/** What a person can do: what was set for them wins over their role. */
+export function applyExceptions(
+  fromRole: readonly string[],
+  own: ReadonlyArray<{ permissionId: string; allowed: boolean }>,
+): string[] {
+  const set = new Map(own.map((row) => [row.permissionId, row.allowed]))
+  return [...permissionCatalogue.keys()].filter(
+    (permission) => set.get(permission) ?? fromRole.includes(permission),
+  )
+}
+
+/** Every declared permission the person holds: their role's, with their own exceptions. */
+export async function listUserPermissions(userId: string, role: AppRoleKey): Promise<string[]> {
+  const fromRole = await listPermissions(role)
+  if (role === 'super_admin') return fromRole
+
   const db = await loadDb()
   const rows = await db
-    .select({ role: rolePermissions.role, allowed: rolePermissions.allowed })
-    .from(rolePermissions)
-    .where(eq(rolePermissions.permissionId, permission))
-  const overrides = new Map(rows.map((row) => [row.role, row.allowed]))
+    .select({ permissionId: userPermissions.permissionId, allowed: userPermissions.allowed })
+    .from(userPermissions)
+    .where(eq(userPermissions.userId, userId))
+  return applyExceptions(fromRole, rows)
+}
 
-  return (['super_admin', 'admin', 'user'] as const).filter(
+/** Everyone who holds a permission: who to notify about what it protects. */
+export async function listUserIdsWithPermission(permission: string): Promise<string[]> {
+  const db = await loadDb()
+  const [byRole, own] = await Promise.all([
+    db
+      .select({ role: rolePermissions.role, allowed: rolePermissions.allowed })
+      .from(rolePermissions)
+      .where(eq(rolePermissions.permissionId, permission)),
+    db
+      .select({ userId: userPermissions.userId, allowed: userPermissions.allowed })
+      .from(userPermissions)
+      .where(eq(userPermissions.permissionId, permission)),
+  ])
+  const overrides = new Map(byRole.map((row) => [row.role, row.allowed]))
+  const roles = [...new Set([...BUILT_IN_ROLES, ...overrides.keys()])].filter(
     (role) =>
       role === 'super_admin' || (overrides.get(role) ?? hasDefaultPermission(role, permission)),
   )
+  const added = own.filter((row) => row.allowed).map((row) => row.userId)
+  const denied = new Set(own.filter((row) => !row.allowed).map((row) => row.userId))
+
+  const rows = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(
+      added.length > 0
+        ? or(inArray(users.role, roles), inArray(users.id, added))
+        : inArray(users.role, roles),
+    )
+  return rows
+    .filter((row) => row.role === 'super_admin' || !denied.has(row.id))
+    .map((row) => row.id)
 }
 
 export async function requirePermission(context: unknown, permission: string): Promise<void> {
@@ -94,9 +144,8 @@ export async function isAllowed(permission: string): Promise<boolean> {
 }
 
 /**
- * Stricter guard that only allows the `super_admin` DB role. Used by the
- * database-admin module — we cannot rely on `can()` alone because we
- * never want to delegate this surface to a custom rolePermissions row.
+ * Stricter guard that only allows the `super_admin` DB role. Used by the page that
+ * grants permissions: whoever could be granted it could then grant themselves the rest.
  */
 export async function requireSuperAdmin(): Promise<void> {
   const authUser = await requireAuthUser()

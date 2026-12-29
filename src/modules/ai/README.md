@@ -69,7 +69,7 @@ src/modules/ai/
 │   ├── ai-config-store.json
 │   ├── ai-settings.json
 │   ├── app-knowledge.json
-│   └── audit-logs.json
+│   └── audit-logs.json     # last 1000 entries: outcome, time and tokens, never the reply
 ├── prompts/
 │   ├── chat.ts
 │   ├── index.ts
@@ -145,7 +145,8 @@ None. But it is heavily imported by:
 - `@/modules/settings` — historical: the config form used to live in
   `ai`; it has been moved to `settings`, but a few imports remain for
   backwards compatibility.
-- `@/modules/users` — `userId` is recorded in audit logs.
+- `@/modules/users` — `userId` is recorded in audit logs and in `ai_usage`
+  (questions and tokens per day and provider; `migrations/001_ai-usage.sql`).
 
 ### NPM packages used
 
@@ -175,7 +176,7 @@ None. But it is heavily imported by:
 | `OLLAMA_BASE_URL`          | Default `http://localhost:11434`.                |
 | `LMSTUDIO_BASE_URL`        | Default `http://localhost:1234`.                 |
 | `LLAMA_CPP_BASE_URL`       | Default `http://localhost:8080`.                 |
-| `VITE_CHROMA_URL`          | Default `http://localhost:8000`.                 |
+| `CHROMADB_URL`             | Default `http://localhost:8001`.                 |
 | `VITE_CHROMA_COLLECTION`   | Default `app-knowledge`.                         |
 | `VITE_RAG_TOP_K`           | Default `5`.                                     |
 | `VITE_RAG_MIN_SCORE`       | Default `0.0`.                                   |
@@ -233,7 +234,7 @@ This is a large copy. Plan for a half-day.
 5. **Set the env vars** (at minimum):
    ```bash
    OPENAI_API_KEY=sk-...
-   VITE_CHROMA_URL=http://localhost:8000
+   CHROMADB_URL=http://localhost:8001
    ```
 6. **Register the module** in `src/modules/index.ts` and add `aiModule`
    to `core/registry.ts`. (The template already has the import.)

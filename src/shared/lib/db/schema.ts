@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm'
-import { pgTable, text, timestamp, boolean, unique, index, jsonb } from 'drizzle-orm/pg-core'
+import {
+  integer,
+  primaryKey,
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  unique,
+  uniqueIndex,
+  index,
+  jsonb,
+} from 'drizzle-orm/pg-core'
 import { idOrder, textOrder } from './table-query'
 
 // ---------------------------------------------------------------------------
@@ -206,6 +217,34 @@ export const rolePermissions = pgTable(
   (t) => [unique('role_permissions_role_permission_id_unique').on(t.role, t.permissionId)],
 )
 
+/** Roles made in the app. The built-in ones live in `users/model/permissions.ts`. */
+export const roles = pgTable(
+  'roles',
+  {
+    /** What `users.role` and `role_permissions.role` hold. */
+    key: text('key').primaryKey(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('roles_name_unique').on(sql`lower(${t.name})`)],
+)
+
+/** What one person may or may not do whatever their role says. No row: the role decides. */
+export const userPermissions = pgTable(
+  'user_permissions',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    permissionId: text('permission_id')
+      .notNull()
+      .references(() => permissions.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    allowed: boolean('allowed').notNull(),
+  },
+  (t) => [unique('user_permissions_user_permission_unique').on(t.userId, t.permissionId)],
+)
+
 export const resourceRoles = pgTable(
   'resource_roles',
   {
@@ -237,16 +276,41 @@ export const siteSettings = pgTable('site_settings', {
   updatedBy: text('updated_by'),
 })
 
-/** Who switched a permission, and when. Kept when the account that did it is gone. */
+/** Who changed what roles and people may do, and when. Kept when either is gone. */
 export const permissionChanges = pgTable(
   'permission_changes',
   {
     id: text('id').primaryKey(),
-    role: text('role').notNull(),
-    permissionId: text('permission_id').notNull(),
-    allowed: boolean('allowed').notNull(),
+    /** 'permission' | 'role_created' | 'role_renamed' | 'role_deleted' | 'role_assigned' */
+    action: text('action').notNull().default('permission'),
+    role: text('role'),
+    /** Names as they were: a role's own, or the key of a built-in one. */
+    roleName: text('role_name'),
+    previousRole: text('previous_role'),
+    /** Set when the change is about one person. */
+    userName: text('user_name'),
+    permissionId: text('permission_id'),
+    /** Null when a person goes back to what their role says. */
+    allowed: boolean('allowed'),
     changedBy: text('changed_by').notNull(),
     changedAt: timestamp('changed_at').defaultNow().notNull(),
   },
   (t) => [index('permission_changes_changed_at_idx').on(t.changedAt)],
+)
+
+/** What failed on the server, written by `observability/error-store.ts`. Holds no personal data. */
+export const systemErrors = pgTable(
+  'system_errors',
+  {
+    /** Where: a route such as `GET /api/users/export`, a server function or `ai-chat:<provider>`. */
+    source: text('source').notNull(),
+    message: text('message').notNull(),
+    occurrences: integer('occurrences').default(1).notNull(),
+    firstSeenAt: timestamp('first_seen_at').defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.source, t.message] }),
+    index('system_errors_last_seen_at_idx').on(t.lastSeenAt),
+  ],
 )
