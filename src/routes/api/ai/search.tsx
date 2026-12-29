@@ -70,6 +70,7 @@ const handleSearchPost = async ({ request }: { request: Request }) => {
       params: choice.params,
     })
   } catch (error) {
+    // eslint-disable-next-line no-console
     console.error('[ai] search failed:', getErrorMessage(error))
     return createJsonErrorResponse('SEARCH_FAILED', 500)
   }
