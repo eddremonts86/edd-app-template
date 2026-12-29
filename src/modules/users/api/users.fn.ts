@@ -486,8 +486,12 @@ async function findOrCreateProfile(data: {
     const [byEmail] = await db.select().from(users).where(eq(users.email, data.email)).limit(1)
 
     if (byEmail) {
-      // The profile carries a role, so claiming it takes proof that the address is yours.
-      if (!data.emailVerified) forbidden('Confirm your email address to use this account')
+      // Without proof that the address is yours, only a plain profile nobody has signed in
+      // to can be taken: it holds nothing a new sign-up would not get anyway.
+      const unused = byEmail.authUserId === null && normalizeRoleKey(byEmail.role) === 'user'
+      if (!data.emailVerified && !unused) {
+        forbidden('Confirm your email address to use this account')
+      }
 
       // Link this auth identity (provider + providerUserId) to the existing profile.
       await db

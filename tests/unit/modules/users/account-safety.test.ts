@@ -61,7 +61,7 @@ const profile = {
   createdAt: new Date(),
   updatedAt: new Date(),
 }
-const signUpAs = (emailVerified: boolean) => {
+const signUpAs = (emailVerified: boolean, found: Record<string, unknown> = profile) => {
   state.session = {
     provider: 'better-auth',
     userId: 'auth-new',
@@ -69,7 +69,7 @@ const signUpAs = (emailVerified: boolean) => {
     emailVerified,
   }
   // Nothing under this login, then the profile under its address.
-  state.found = [[], [profile]]
+  state.found = [[], [found]]
 }
 const sync = () => syncAuthenticatedUserFn({ data: { name: 'Sam' } })
 
@@ -81,11 +81,20 @@ describe('account safety', () => {
     vi.unstubAllEnvs()
   })
 
-  it('gives a profile to nobody who has not proven the address', async () => {
-    signUpAs(false)
+  it.each([
+    ['carries a role', profile],
+    ['is in use', { ...profile, role: 'user', authUserId: 'clerk-boss' }],
+  ])('keeps a profile that %s from an unproven address', async (_why, found) => {
+    signUpAs(false, found)
 
     await expect(sync()).rejects.toThrow('Confirm your email')
     expect(state.writes).toEqual([])
+  })
+
+  it('links an unused plain profile without proof, as it grants nothing', async () => {
+    signUpAs(false, { ...profile, role: 'user' })
+
+    await expect(sync()).resolves.toMatchObject({ roleKey: 'user' })
   })
 
   it('links the profile once the address is proven', async () => {
