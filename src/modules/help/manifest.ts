@@ -19,6 +19,7 @@ export const helpModule: AppModuleManifest = {
           titleKey: 'sidebar.secondary.help',
           fallbackTitle: 'Help',
           to: '/dashboard/help',
+          requiredPermission: 'ai_chat.use',
           icon: IconHelp,
           order: 10,
         },

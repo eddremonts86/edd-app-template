@@ -1,15 +1,9 @@
 import { buildDefaultConfig, normalizeConfig, normalizeStore } from '@/modules/ai/config'
-import type {
-  AiConfigAuditLog,
-  AiConfigFormData,
-  AiConfigStore,
-  AiProvider,
-} from '@/modules/ai/config'
+import type { AiConfigFormData, AiConfigStore, AiProvider } from '@/modules/ai/config'
 import type { AiProviderStatus } from '@/modules/ai/providers/types'
 import { apiClient } from '@/shared/lib/api'
 
 const AI_CONFIG_STORE_ENDPOINT = '/api/ai/config-store'
-const AUDIT_LOGS_ENDPOINT = '/api/ai/audit'
 
 export interface AiProviderModelInfo {
   id: string
@@ -53,9 +47,7 @@ export const aiConfigApi = {
       },
     }
 
-    // In this order: a configuration the server refuses must not be logged as saved.
     await aiConfigApi.persistStore(nextStore)
-    await aiConfigApi.addAuditLog('update', nextConfig)
     return nextConfig
   },
 
@@ -88,7 +80,6 @@ export const aiConfigApi = {
     }
 
     await aiConfigApi.persistStore(nextStore)
-    await aiConfigApi.addAuditLog('reset', { provider })
   },
 
   persistStore: async (store: AiConfigStore): Promise<void> => {
@@ -129,18 +120,5 @@ export const aiConfigApi = {
   getProviderModels: async (config: AiConfigFormData): Promise<AiProviderModelsResponse> => {
     const { data } = await apiClient.post<AiProviderModelsResponse>('/api/ai/models', config)
     return data
-  },
-
-  addAuditLog: async (
-    action: AiConfigAuditLog['action'],
-    changes?: Partial<AiConfigFormData>,
-  ): Promise<void> => {
-    const log: AiConfigAuditLog = {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      action,
-      changes,
-    }
-    await apiClient.post(AUDIT_LOGS_ENDPOINT, log)
   },
 }

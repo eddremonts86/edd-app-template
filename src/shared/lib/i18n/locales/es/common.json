@@ -159,7 +159,8 @@
     "clear": "Limpiar",
     "clearFilters": "Limpiar filtros",
     "selected": "seleccionado(s)",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "noAccess": "Tu rol no tiene acceso a esta página."
   },
   "theme": {
     "light": "Claro",
@@ -286,7 +287,7 @@
       "emailLabel": "Correo electrónico",
       "roleLabel": "Rol",
       "roleHelp": "El rol define los permisos del usuario.",
-      "roleLocked": "Solo los administradores pueden cambiar roles.",
+      "roleLocked": "Tu rol no puede cambiar este rol.",
       "passwordLabel": "Contraseña",
       "passwordPlaceholderCreate": "Déjalo vacío para crear solo un perfil",
       "passwordPlaceholderEdit": "Déjalo vacío para conservar la actual",
@@ -758,9 +759,7 @@
       },
       "messages": {
         "subscribedTitle": "Ya estás en la lista",
-        "subscribedDescription": "Solo enviamos release notes y guías prácticas una vez al mes.",
-        "alreadyTitle": "Ya estabas suscrito",
-        "alreadyDescription": "Este correo ya recibe las novedades del starter."
+        "subscribedDescription": "Solo enviamos release notes y guías prácticas una vez al mes."
       }
     }
   },
@@ -1263,13 +1262,20 @@
         "contact_messages": "Mensajes de contacto",
         "site_settings": "Marca y redes sociales",
         "ai_settings": "Configuración de IA",
-        "ai_log": "Registro de actividad de IA"
+        "ai_log": "Registro de actividad de IA",
+        "ai_chat": "Asistente de IA"
       },
       "actions": {
         "read": "Ver",
         "create": "Crear",
         "update": "Editar",
-        "delete": "Eliminar"
+        "delete": "Eliminar",
+        "set_credentials": "Poner contraseñas y correos",
+        "assign_role": "Cambiar roles",
+        "export": "Exportar",
+        "use": "Usar",
+        "choose_model": "Elegir el modelo",
+        "read_all": "Ver el de todos"
       },
       "chat": "chat",
       "chatFor": "{{role}} en el chat"

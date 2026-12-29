@@ -3,6 +3,8 @@ import { refuseAiUse } from '@/modules/ai/server/access'
 
 const session = vi.hoisted(() => ({ userId: '', provider: 'better-auth' }))
 vi.mock('@/shared/lib/auth/server', () => ({ requireAuthUser: vi.fn(async () => session) }))
+const mayUse = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock('@/shared/lib/auth/authorize', () => ({ requirePermission: mayUse }))
 
 const statuses = async (calls: number) => {
   const seen = []
@@ -43,6 +45,12 @@ describe('AI usage limit', () => {
   it('defaults to 20 a minute', async () => {
     vi.stubEnv('AI_RATE_LIMIT_PER_MINUTE', '')
     expect((await statuses(21)).lastIndexOf(200)).toBe(19)
+  })
+
+  it('refuses whoever may not use the assistant', async () => {
+    mayUse.mockRejectedValueOnce(new Error('Forbidden'))
+    expect((await refuseAiUse())?.status).toBe(403)
+    expect(mayUse).toHaveBeenCalledWith({}, 'ai_chat.use')
   })
 
   it('does not limit the local auth bypass', async () => {

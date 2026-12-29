@@ -85,14 +85,6 @@ export interface AiConfigStore {
   providers: Record<AiProvider, AiConfigFormData>
 }
 
-export interface AiConfigAuditLog {
-  id: string
-  timestamp: string
-  action: 'update' | 'reset'
-  changes?: Partial<AiConfigFormData>
-  userId?: string
-}
-
 export type AiGenerationParams = {
   temperature: number
   maxTokens: number

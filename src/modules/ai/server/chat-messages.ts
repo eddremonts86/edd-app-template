@@ -57,8 +57,10 @@ export function normalizeIncomingChatMessages(rawMessages: IncomingChatMessage[]
       return { role, content, parts }
     })
     .filter((message) => {
+      // Instructions to the model are the server's to write, not the browser's.
       return (
-        message.content.length > 0 || (Array.isArray(message.parts) && message.parts.length > 0)
+        message.role !== 'system' &&
+        (message.content.length > 0 || (Array.isArray(message.parts) && message.parts.length > 0))
       )
     })
 }

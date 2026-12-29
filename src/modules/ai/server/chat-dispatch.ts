@@ -49,9 +49,16 @@ export async function dispatchProviderChat({
   config,
   resolvedModel,
   messages,
-  params,
+  params: requested,
   conversationId,
 }: DispatchChatOptions): Promise<Response> {
+  // Nobody asks for a longer answer than the configuration allows.
+  const limit = config.parameters.max_tokens
+  const params =
+    requested?.maxTokens && requested.maxTokens > limit
+      ? { ...requested, maxTokens: limit }
+      : requested
+
   // The two paths want opposite message shapes and neither used to normalise,
   // so whichever shape the caller happened to send broke one of them:
   // Ollama's native API rejects an array with "cannot unmarshal array into ...

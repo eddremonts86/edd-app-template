@@ -33,6 +33,9 @@ vi.mock('@/shared/lib/auth/authorize', () => ({
     if (!caller.role) throw new Error('Unauthorized')
     if (!hasDefaultPermission(caller.role, permission)) throw new Error('Forbidden')
   }),
+  isAllowed: vi.fn(async (permission: string) =>
+    Boolean(caller.role && hasDefaultPermission(caller.role, permission)),
+  ),
   requireSuperAdmin: vi.fn(async () => {
     if (caller.role !== 'super_admin') throw new Error('Forbidden')
   }),
@@ -54,7 +57,7 @@ vi.mock('@/modules/ai/server', async () => ({
   normalizeIncomingChatMessages: (messages: unknown[]) => messages,
 }))
 vi.mock('@/modules/ai/rag/retrieval', () => ({ retrieveContext: vi.fn() }))
-vi.mock('@/modules/ai/audit', () => ({ logAudit: vi.fn() }))
+vi.mock('@/modules/ai/audit', () => ({ logAudit: vi.fn(async () => undefined) }))
 // Chat and search answer with their canned reply instead of calling a model.
 vi.mock('@/shared/lib/env', () => ({ isE2E: true }))
 

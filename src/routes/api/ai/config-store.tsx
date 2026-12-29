@@ -21,6 +21,20 @@ async function handleConfigStoreWrite(request: Request): Promise<Response> {
     // Only the providers sent are saved; the others keep their defaults when read.
     const store = body.data as AiConfigStore
     const saved = await writePersistedAiConfig(store, { connection: await isSuperAdmin() })
+
+    // Recorded here, from what was saved and who was signed in, not from what a browser reports.
+    const { logAudit } = await import('@/modules/ai/audit')
+    const { requireAuthUser } = await import('@/shared/lib/auth/server')
+    const actor = await requireAuthUser()
+    await logAudit({
+      timestamp: new Date().toISOString(),
+      locale: '',
+      query: 'AI settings saved',
+      providerId: saved.activeProvider,
+      model: saved.providers[saved.activeProvider]?.parameters.model ?? '',
+      contextLength: 0,
+      user: actor.email ?? actor.userId,
+    }).catch(() => undefined)
     return createJsonResponse(maskKeys(saved))
   } catch (error) {
     const { createJsonErrorResponse, getErrorMessage } = await import('@/modules/ai/server')

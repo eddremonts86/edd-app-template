@@ -72,13 +72,10 @@ export function createEmptyAiConfigStore() {
 }
 
 export function createAiConfigReadErrorPayload(error: unknown) {
-  const errorMessage = error instanceof Error ? error.message : String(error)
-  const errorStack = error instanceof Error ? error.stack : ''
+  console.error('[ai] the saved configuration could not be read:', error)
 
   return {
     activeProvider: 'lm-studio',
     providers: {},
-    _debug_error: errorMessage,
-    _debug_stack: errorStack,
   }
 }

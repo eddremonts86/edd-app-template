@@ -68,7 +68,8 @@ interface DataTableProps<TData extends RowData> {
   table: TableData<TData>
   columns: DataColumnDef<TData>[]
   filters?: DataTableFilter[]
-  exportFileName: string
+  /** Without it, the table offers no export. */
+  exportFileName?: string
   /** Detail shown under a row when it is clicked. Return null for rows without one. */
   renderExpanded?: (row: TData) => React.ReactNode
   /** Sizing of the scrolling area; the default caps it at most of the viewport. */
@@ -211,6 +212,7 @@ export function DataTable<TData extends RowData>({
   const selected = table.getSelectedRowModel().rows
 
   const handleExport = () => {
+    if (!exportFileName) return
     const exportable = table.getVisibleLeafColumns().filter((c) => c.accessorFn)
     // Every match of a server-paged table can be millions of rows: the server streams that file
     // and the browser writes it to disk, so it never has to fit in this page.
@@ -499,16 +501,18 @@ export function DataTable<TData extends RowData>({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          type="button"
-          variant="outline"
-          className={toolbarButton}
-          onClick={handleExport}
-          disabled={!rows.length}
-        >
-          <Download className="w-4 h-4" />
-          {t('dataTable.export')}
-        </Button>
+        {exportFileName && (
+          <Button
+            type="button"
+            variant="outline"
+            className={toolbarButton}
+            onClick={handleExport}
+            disabled={!rows.length}
+          >
+            <Download className="w-4 h-4" />
+            {t('dataTable.export')}
+          </Button>
+        )}
         <div
           className="ml-auto text-sm text-muted-foreground tabular-nums"
           data-testid="table-count"

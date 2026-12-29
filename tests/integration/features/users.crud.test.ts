@@ -23,7 +23,6 @@ vi.mock('@/shared/lib/db', () => ({
 vi.mock('@/shared/lib/auth/authorize', () => ({
   requirePermission: vi.fn().mockResolvedValue(undefined),
   can: vi.fn().mockResolvedValue(true),
-  canOnResource: vi.fn().mockResolvedValue(true),
 }))
 
 vi.mock('@/shared/lib/auth/server', () => ({
@@ -93,7 +92,11 @@ describe('Users CRUD server functions', () => {
       })),
       update: vi.fn(),
       delete: vi.fn(),
-      select: vi.fn(),
+      // No profile holds the address yet.
+      select: vi.fn(() => ({
+        from: () => ({ where: () => ({ limit: async () => [] }) }),
+      })),
+      transaction: vi.fn(async (run: (tx: unknown) => unknown): Promise<unknown> => run(dbMock)),
     }
 
     vi.mocked(getDb).mockReturnValue(dbMock as never)
@@ -178,6 +181,7 @@ describe('Users CRUD server functions', () => {
       insert: vi.fn(),
       update: vi.fn(),
       select: vi.fn(() => selectChain),
+      transaction: vi.fn(async (run: (tx: unknown) => unknown): Promise<unknown> => run(dbMock)),
     }
 
     vi.mocked(getDb).mockReturnValue(dbMock as never)

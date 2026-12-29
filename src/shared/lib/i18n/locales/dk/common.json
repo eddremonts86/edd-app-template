@@ -159,7 +159,8 @@
     "clear": "Ryd",
     "clearFilters": "Ryd filtre",
     "selected": "valgt",
-    "copy": "Kopiér"
+    "copy": "Kopiér",
+    "noAccess": "Din rolle har ikke adgang til denne side."
   },
   "theme": {
     "light": "Lys",
@@ -475,13 +476,20 @@
         "contact_messages": "Kontaktbeskeder",
         "site_settings": "Branding og sociale links",
         "ai_settings": "AI-indstillinger",
-        "ai_log": "AI-aktivitetslog"
+        "ai_log": "AI-aktivitetslog",
+        "ai_chat": "AI-assistent"
       },
       "actions": {
         "read": "Se",
         "create": "Opret",
         "update": "Rediger",
-        "delete": "Slet"
+        "delete": "Slet",
+        "set_credentials": "Sætte adgangskoder og e-mails",
+        "assign_role": "Ændre roller",
+        "export": "Eksportere",
+        "use": "Bruge",
+        "choose_model": "Vælge modellen",
+        "read_all": "Se alles"
       },
       "chat": "chat",
       "chatFor": "{{role}} i chatten"
@@ -1004,7 +1012,7 @@
       "roleUser": "Bruger",
       "roleAdmin": "Admin",
       "roleSuperAdmin": "Superadmin",
-      "roleLocked": "Kun administratorer kan ændre roller.",
+      "roleLocked": "Din rolle kan ikke ændre denne rolle.",
       "passwordLabel": "Adgangskode",
       "passwordPlaceholderCreate": "Lad være tom for en profil-kun bruger",
       "passwordPlaceholderEdit": "Lad være tom for at beholde nuværende adgangskode",
@@ -1534,9 +1542,7 @@
       },
       "messages": {
         "subscribedTitle": "Du er nu tilmeldt",
-        "subscribedDescription": "Vi sender kun release notes og praktiske guides én gang om måneden.",
-        "alreadyTitle": "Allerede tilmeldt",
-        "alreadyDescription": "Denne e-mail modtager allerede starter-opdateringer."
+        "subscribedDescription": "Vi sender kun release notes og praktiske guides én gang om måneden."
       }
     }
   },

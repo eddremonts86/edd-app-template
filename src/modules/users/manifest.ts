@@ -14,6 +14,10 @@ export const usersModule: AppModuleManifest = {
         create: { defaultRoles: ['admin'], chat: ['admin'] },
         update: { defaultRoles: ['admin'], chat: ['admin'] },
         delete: { defaultRoles: [], chat: [] },
+        // Somebody else's password or email is their account: super admins unless granted.
+        set_credentials: { defaultRoles: [] },
+        assign_role: { defaultRoles: ['admin'] },
+        export: { defaultRoles: ['admin'] },
       },
     },
   ],

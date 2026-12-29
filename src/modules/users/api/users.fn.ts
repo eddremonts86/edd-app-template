@@ -1,17 +1,18 @@
 import { createServerFn } from '@tanstack/react-start'
 import { hashPassword } from 'better-auth/crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { listPermissions, requirePermission } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
-import { authAccounts, authUsers, users } from '@/shared/lib/db/schema'
+import { authAccounts, authSessions, authUsers, users } from '@/shared/lib/db/schema'
 import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import {
   canAssignRole,
   canDeleteUser,
   canEditUser,
+  canSetCredentials,
   normalizeRoleKey,
   type AppRoleKey,
 } from '../model/permissions'
@@ -209,18 +210,29 @@ export const createUserFn = createServerFn({ method: 'POST' })
   .handler(async ({ data: input, context }): Promise<UserType> => {
     await requirePermission(context, 'users.create')
     const actorRole = await getActorRole()
-    if (input.roleKey && !canAssignRole(actorRole, 'user', input.roleKey)) {
-      forbidden('Insufficient privileges to assign this role')
+    if (input.roleKey && input.roleKey !== 'user') {
+      await requirePermission(context, 'users.assign_role')
+      if (!canAssignRole(actorRole, 'user', input.roleKey)) {
+        forbidden('Insufficient privileges to assign this role')
+      }
     }
 
     const db = await loadDb()
     const now = new Date()
     const role = input.roleKey ?? 'user'
 
+    const [existingProfile] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, input.email))
+      .limit(1)
+    if (existingProfile) throw new Error('An account with this email already exists')
+
     // Provision a Better Auth identity when a password is supplied so the
     // user can actually log in. Otherwise create a profile-only ("local") row.
     let authUserId: string | null = null
     let provider: UserProvider = 'local'
+    let hashed: string | null = null
 
     if (input.password) {
       // Ensure no Better Auth account already exists with this email.
@@ -235,42 +247,50 @@ export const createUserFn = createServerFn({ method: 'POST' })
 
       authUserId = crypto.randomUUID()
       provider = 'better-auth'
-      const hashed = await hashPassword(input.password)
-
-      await db.insert(authUsers).values({
-        id: authUserId,
-        name: input.name,
-        email: input.email,
-        emailVerified: true,
-        image: input.avatar ?? null,
-        role,
-        createdAt: now,
-        updatedAt: now,
-      })
-
-      await db.insert(authAccounts).values({
-        id: crypto.randomUUID(),
-        userId: authUserId,
-        accountId: input.email,
-        providerId: 'credential',
-        password: hashed,
-        createdAt: now,
-        updatedAt: now,
-      })
+      hashed = await hashPassword(input.password)
     }
 
-    const [u] = await db
-      .insert(users)
-      .values({
-        id: crypto.randomUUID(),
-        name: input.name,
-        email: input.email,
-        avatar: input.avatar ?? null,
-        role,
-        provider,
-        authUserId,
-      })
-      .returning()
+    // All or nothing: a login left behind without its profile could claim another one later.
+    const u = await db.transaction(async (tx) => {
+      if (authUserId && hashed) {
+        await tx.insert(authUsers).values({
+          id: authUserId,
+          name: input.name,
+          email: input.email,
+          emailVerified: true,
+          image: input.avatar ?? null,
+          role,
+          createdAt: now,
+          updatedAt: now,
+        })
+
+        await tx.insert(authAccounts).values({
+          id: crypto.randomUUID(),
+          userId: authUserId,
+          // Better Auth finds a password by the user id.
+          accountId: authUserId,
+          providerId: 'credential',
+          password: hashed,
+          createdAt: now,
+          updatedAt: now,
+        })
+      }
+
+      const [created] = await tx
+        .insert(users)
+        .values({
+          id: crypto.randomUUID(),
+          name: input.name,
+          email: input.email,
+          avatar: input.avatar ?? null,
+          role,
+          provider,
+          authUserId,
+        })
+        .returning()
+
+      return created
+    })
 
     return {
       id: u.id,
@@ -299,7 +319,7 @@ export const updateUserFn = createServerFn({ method: 'POST' })
 
     // Every change is checked against the target: a password or email is enough to take it over.
     const [targetRow] = await db
-      .select({ role: users.role })
+      .select({ role: users.role, email: users.email, authUserId: users.authUserId })
       .from(users)
       .where(eq(users.id, id))
       .limit(1)
@@ -308,8 +328,21 @@ export const updateUserFn = createServerFn({ method: 'POST' })
     if (!canEditUser(actorRole, targetRole)) {
       forbidden('Insufficient privileges to change this user')
     }
-    if (updates.roleKey !== undefined && !canAssignRole(actorRole, targetRole, updates.roleKey)) {
-      forbidden('Insufficient privileges to change this role')
+    if (updates.roleKey !== undefined && updates.roleKey !== targetRole) {
+      await requirePermission(context, 'users.assign_role')
+      if (!canAssignRole(actorRole, targetRole, updates.roleKey)) {
+        forbidden('Insufficient privileges to change this role')
+      }
+    }
+
+    // A password or an address is enough to take an account over.
+    const emailChanges = updates.email !== undefined && updates.email !== targetRow.email
+    const isSelf = targetRow.authUserId === (await requireAuthUser()).userId
+    if (updates.password || emailChanges) {
+      await requirePermission(context, 'users.set_credentials')
+      if (!isSelf && !canSetCredentials(actorRole, targetRole)) {
+        forbidden('Insufficient privileges to change how this user signs in')
+      }
     }
     if (targetRole === 'super_admin' && updates.roleKey && updates.roleKey !== 'super_admin') {
       await refuseToRemoveLastSuperAdmin()
@@ -336,26 +369,21 @@ export const updateUserFn = createServerFn({ method: 'POST' })
         await db.update(authUsers).set(authPatch).where(eq(authUsers.id, u.authUserId))
       }
 
-      // Rotate the credential account id when email changes (Better Auth uses
-      // `account_id = email` for the 'credential' provider).
-      if (updates.email !== undefined) {
-        await db
-          .update(authAccounts)
-          .set({ accountId: updates.email, updatedAt: new Date() })
-          .where(
-            and(eq(authAccounts.userId, u.authUserId), eq(authAccounts.providerId, 'credential')),
-          )
-      }
-
       // Update password if requested.
       if (updates.password) {
         const hashed = await hashPassword(updates.password)
         await db
           .update(authAccounts)
-          .set({ password: hashed, updatedAt: new Date() })
+          // Also repairs accounts that were stored under the address.
+          .set({ accountId: u.authUserId, password: hashed, updatedAt: new Date() })
           .where(
             and(eq(authAccounts.userId, u.authUserId), eq(authAccounts.providerId, 'credential')),
           )
+      }
+
+      // Whoever was signed in with the old password or address has to sign in again.
+      if (!isSelf && (updates.password || emailChanges)) {
+        await db.delete(authSessions).where(eq(authSessions.userId, u.authUserId))
       }
     } else if (updates.password) {
       // Editing a local/Clerk user but a password was supplied — surface clearly.
@@ -388,7 +416,7 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
     const db = await loadDb()
 
     const [targetRow] = await db
-      .select({ role: users.role })
+      .select({ role: users.role, email: users.email, authUserId: users.authUserId })
       .from(users)
       .where(eq(users.id, id))
       .limit(1)
@@ -400,7 +428,18 @@ export const deleteUserFn = createServerFn({ method: 'POST' })
       if (targetRole === 'super_admin') await refuseToRemoveLastSuperAdmin()
     }
 
-    await db.delete(users).where(eq(users.id, id))
+    await db.transaction(async (tx) => {
+      if (targetRow) {
+        // Sessions and passwords go with the login (cascade), so access ends here.
+        const byEmail = eq(authUsers.email, targetRow.email)
+        await tx
+          .delete(authUsers)
+          .where(
+            targetRow.authUserId ? or(eq(authUsers.id, targetRow.authUserId), byEmail) : byEmail,
+          )
+      }
+      await tx.delete(users).where(eq(users.id, id))
+    })
     return { success: true }
   })
 
@@ -412,6 +451,7 @@ async function findOrCreateProfile(data: {
   name: string
   avatar?: string | null
   email: string
+  emailVerified: boolean
   provider: UserProvider
   providerUserId: string
 }): Promise<UserType> {
@@ -446,6 +486,9 @@ async function findOrCreateProfile(data: {
     const [byEmail] = await db.select().from(users).where(eq(users.email, data.email)).limit(1)
 
     if (byEmail) {
+      // The profile carries a role, so claiming it takes proof that the address is yours.
+      if (!data.emailVerified) forbidden('Confirm your email address to use this account')
+
       // Link this auth identity (provider + providerUserId) to the existing profile.
       await db
         .update(users)

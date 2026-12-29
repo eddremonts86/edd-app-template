@@ -18,8 +18,8 @@ for the dashboard.
 - **`UserProvider` context** — exposes the current user (`useCurrentUser`)
   to the rest of the app. Other modules (e.g. the dashboard sidebar) read
   the role from here to decide what to render.
-- **Role helpers** — `AppRoleKey` type, `normalizeRoleKey`, `canManageUsers`,
-  `canAssignRole`, `canDeleteUser`, `isAdminRole`, `isSuperAdminRole`,
+- **Role helpers** — `AppRoleKey` type, `normalizeRoleKey`, `canAssignRole`,
+  `canEditUser`, `canSetCredentials`, `canDeleteUser`, `isSuperAdminRole`,
   `roleRank`. The role hierarchy is `user < admin < super_admin`.
 - **Dashboard widget** — `UserDirectoryStatsWidget` shows headcount and
   top departments, fed by the same server function the directory uses.

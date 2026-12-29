@@ -170,7 +170,7 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
       table={table}
       columns={columns}
       filters={filters}
-      exportFileName="users-export.csv"
+      exportFileName={can('users.export') ? 'users-export.csv' : undefined}
     />
   )
 }

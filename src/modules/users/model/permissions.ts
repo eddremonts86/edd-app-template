@@ -40,10 +40,6 @@ export function getAppRoleKey(roleLike?: unknown): AppRoleKey {
   return obj.isAdmin ? 'admin' : 'user'
 }
 
-export function isAdminRole(roleKey: AppRoleKey): boolean {
-  return roleKey === 'admin' || roleKey === 'super_admin'
-}
-
 export function isSuperAdminRole(roleKey: AppRoleKey): boolean {
   return roleKey === 'super_admin'
 }
@@ -68,6 +64,11 @@ export function canDeleteUser(actor: AppRoleKey, target: AppRoleKey): boolean {
 /** Can the actor change `target`'s account at all: name, email, password or role? */
 export function canEditUser(actor: AppRoleKey, target: AppRoleKey): boolean {
   return !outranks(target, actor)
+}
+
+/** Can the actor set somebody else's password or address? Only from above; super admins too. */
+export function canSetCredentials(actor: AppRoleKey, target: AppRoleKey): boolean {
+  return actor === 'super_admin' || outranks(actor, target)
 }
 
 export function roleRank(roleKey: AppRoleKey): number {

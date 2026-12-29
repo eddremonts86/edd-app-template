@@ -30,7 +30,7 @@ export const Route = createFileRoute('/api/auth/$')({
         }
 
         // A new password follows the same rule as the first one.
-        if (pathname.endsWith('/reset-password')) {
+        if (pathname.endsWith('/reset-password') || pathname.endsWith('/change-password')) {
           const { newPassword } = await request
             .clone()
             .json()

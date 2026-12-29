@@ -29,22 +29,12 @@ export async function getCurrentAppUser(): Promise<CurrentAppUser | null> {
 
   const db = await loadDb()
 
-  const findByAuthUserId = async () => {
-    const [record] = await db
-      .select()
-      .from(users)
-      .where(eq(users.authUserId, authUser.userId))
-      .limit(1)
-    return record ?? null
-  }
-
-  const findByEmail = async () => {
-    if (!authUser.email) return null
-    const [record] = await db.select().from(users).where(eq(users.email, authUser.email)).limit(1)
-    return record ?? null
-  }
-
-  const record = (await findByAuthUserId()) ?? (await findByEmail())
+  // Only the login the profile is linked to. An address alone proves nothing.
+  const [record] = await db
+    .select()
+    .from(users)
+    .where(eq(users.authUserId, authUser.userId))
+    .limit(1)
 
   if (!record) return null
 
@@ -78,10 +68,12 @@ export async function getSessionIdentity() {
   if (user.provider !== 'better-auth' && user.provider !== 'clerk') throw new Error('Forbidden')
 
   let email = user.email
+  let emailVerified = user.emailVerified === true
   if (!email && user.provider === 'clerk') {
     const { clerkClient } = await import('@clerk/tanstack-react-start/server')
     const account = await clerkClient().users.getUser(user.userId)
     email = account.primaryEmailAddress?.emailAddress ?? null
+    emailVerified = account.primaryEmailAddress?.verification?.status === 'verified'
   }
 
   return {
@@ -89,5 +81,6 @@ export async function getSessionIdentity() {
     providerUserId: user.userId,
     // A stand-in for accounts that have no address.
     email: email ?? `user-${user.userId}@example.com`,
+    emailVerified,
   }
 }

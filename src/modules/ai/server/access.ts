@@ -68,15 +68,23 @@ function overLimit(userId: string): Response | null {
 }
 
 /**
- * For the routes that call a model: a session, and no more requests than the
- * per-user limit. The local auth bypass is not limited, like it is not guarded.
+ * For the routes that call a model: the permission to use it, and no more requests
+ * than the per-user limit. The local auth bypass is not limited, like it is not guarded.
  */
 export async function refuseAiUse(): Promise<Response | null> {
   const { requireAuthUser } = await import('@/shared/lib/auth/server')
   let user: Awaited<ReturnType<typeof requireAuthUser>> | undefined
   const refusal = await refusalOf(async () => {
     user = await requireAuthUser()
+    const { requirePermission } = await import('@/shared/lib/auth/authorize')
+    await requirePermission({}, 'ai_chat.use')
   })
   if (refusal || !user) return refusal
   return user.provider === 'bypass' ? null : overLimit(user.userId)
+}
+
+/** Which model answers, and how much it writes, is only the caller's to say with the permission. */
+export async function modelChoice<T extends object>(body: T): Promise<T | Record<string, never>> {
+  const { isAllowed } = await import('@/shared/lib/auth/authorize')
+  return (await isAllowed('ai_chat.choose_model')) ? body : {}
 }

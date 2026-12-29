@@ -159,7 +159,8 @@
     "clear": "Clear",
     "clearFilters": "Clear filters",
     "selected": "selected",
-    "copy": "Copy"
+    "copy": "Copy",
+    "noAccess": "Your role doesn't have access to this page."
   },
   "theme": {
     "light": "Light",
@@ -475,13 +476,20 @@
         "contact_messages": "Contact messages",
         "site_settings": "Branding and social links",
         "ai_settings": "AI settings",
-        "ai_log": "AI activity log"
+        "ai_log": "AI activity log",
+        "ai_chat": "AI assistant"
       },
       "actions": {
         "read": "View",
         "create": "Create",
         "update": "Edit",
-        "delete": "Delete"
+        "delete": "Delete",
+        "set_credentials": "Set passwords and emails",
+        "assign_role": "Change roles",
+        "export": "Export",
+        "use": "Use",
+        "choose_model": "Choose the model",
+        "read_all": "View everyone's"
       },
       "chat": "chat",
       "chatFor": "{{role}} in chat"
@@ -1002,7 +1010,7 @@
       "roleLabel": "Role",
       "rolePlaceholder": "Select role",
       "roleHelp": "The role defines the user's permissions.",
-      "roleLocked": "Only administrators can change roles.",
+      "roleLocked": "Your role cannot change this role.",
       "passwordLabel": "Password",
       "passwordPlaceholderCreate": "Leave empty for a profile-only user",
       "passwordPlaceholderEdit": "Leave empty to keep current password",
@@ -1534,9 +1542,7 @@
       },
       "messages": {
         "subscribedTitle": "You're on the list",
-        "subscribedDescription": "We'll only send release notes and practical guidance once a month.",
-        "alreadyTitle": "Already subscribed",
-        "alreadyDescription": "This email is already receiving starter updates."
+        "subscribedDescription": "We'll only send release notes and practical guidance once a month."
       }
     }
   },

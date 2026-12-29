@@ -3,6 +3,7 @@ import { ClientOnly, Link } from '@tanstack/react-router'
 import { AlertTriangle, Mail, MailOpen, MailPlus, RefreshCcw, ScrollText } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCurrentUser } from '@/modules/users'
 import {
   Badge,
   Button,
@@ -55,6 +56,7 @@ function ContactMessagesTable({
   onMarkRead: (id: string, read: boolean) => void
 }) {
   const { t } = useTranslation()
+  const { can } = useCurrentUser()
   const table = useTableData<ContactMessageRow>({
     collection: contactMessagesCollection(useQueryClient()),
     searchFields: SEARCH_FIELDS,
@@ -176,7 +178,7 @@ function ContactMessagesTable({
       table={table}
       columns={columns}
       filters={filters}
-      exportFileName="contact-messages.csv"
+      exportFileName={can('contact_messages.export') ? 'contact-messages.csv' : undefined}
     />
   )
 }

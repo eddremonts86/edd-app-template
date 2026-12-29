@@ -9,7 +9,7 @@ export const settingsModule: AppModuleManifest = {
   permissions: [
     {
       resource: 'site_settings',
-      actions: { read: { defaultRoles: ['admin'] }, update: { defaultRoles: ['admin'] } },
+      actions: { update: { defaultRoles: ['admin'] } },
     },
   ],
   routes: [
