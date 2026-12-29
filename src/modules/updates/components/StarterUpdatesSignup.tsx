@@ -26,14 +26,7 @@ export function StarterUpdatesSignup() {
     defaultValues: { email: '' },
     validators: { onChange: schema },
     onSubmit: async ({ value }) => {
-      const result = await subscription.mutateAsync({ email: value.email.trim() })
-
-      if (result.status === 'already-subscribed') {
-        toast.info(t('updates.subscribe.messages.alreadyTitle'), {
-          description: t('updates.subscribe.messages.alreadyDescription'),
-        })
-        return
-      }
+      await subscription.mutateAsync({ email: value.email.trim() })
 
       toast.success(t('updates.subscribe.messages.subscribedTitle'), {
         description: t('updates.subscribe.messages.subscribedDescription'),

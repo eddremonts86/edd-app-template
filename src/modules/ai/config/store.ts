@@ -1,13 +1,11 @@
 import { buildDefaultConfig, LMSTUDIO_BASE_URL, normalizeStore } from './defaults'
 import type { AiConfigFormData, AiConfigStore } from './schema'
 
-async function loadFileStoreModule() {
-  const modulePath = './file-store'
-  return await import(/* @vite-ignore */ modulePath)
-}
-
 async function loadAiConfigStore() {
-  const { readAiConfig } = await loadFileStoreModule()
+  // Files are read on the server only. The browser build drops the import with the branch, and
+  // the server build needs it written out: a path held in a variable is not bundled.
+  if (!import.meta.env.SSR) throw new Error('The saved AI configuration is server-only')
+  const { readAiConfig } = await import('./file-store')
   return readAiConfig()
 }
 

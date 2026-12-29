@@ -8,6 +8,7 @@ const EXPORT_COLUMNS = ['name', 'email', 'roleKey', 'provider', 'createdAt'] as 
 export async function exportUsers(request: Request): Promise<Response> {
   try {
     await requirePermission(undefined, 'users.read')
+    await requirePermission(undefined, 'users.export')
   } catch {
     return new Response('Forbidden', { status: 403 })
   }

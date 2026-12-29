@@ -10,6 +10,8 @@ export interface ServerAuthUser {
   provider: ServerAuthProvider
   userId: string | null
   email: string | null
+  /** The provider has seen the person open a message sent to the address. */
+  emailVerified?: boolean
   name: string | null
   image: string | null
   role: string | null
@@ -42,6 +44,7 @@ export const getAuthUser = async (): Promise<ServerAuthUser> => {
         provider: 'better-auth',
         userId: session.user.id,
         email: session.user.email ?? null,
+        emailVerified: session.user.emailVerified === true,
         name: session.user.name ?? null,
         image: session.user.image ?? null,
         role: (session.user as { role?: string }).role ?? 'user',

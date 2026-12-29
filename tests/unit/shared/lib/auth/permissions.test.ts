@@ -46,7 +46,7 @@ describe('permissions', () => {
   })
 
   it('gives each role what the modules declare while nothing is stored', async () => {
-    await expect(listPermissions('user')).resolves.toEqual([])
+    await expect(listPermissions('user')).resolves.toEqual(['ai_chat.use'])
     const admin = await listPermissions('admin')
     expect(admin).toContain('users.read')
     expect(admin).not.toContain('users.delete')
@@ -58,7 +58,7 @@ describe('permissions', () => {
     override('admin', 'users.create', false)
 
     await expect(can('1', 'users.read')).resolves.toBe(true)
-    await expect(listPermissions('user')).resolves.toEqual(['users.read'])
+    expect((await listPermissions('user')).sort()).toEqual(['ai_chat.use', 'users.read'])
     stored.role = 'admin'
     await expect(can('1', 'users.create')).resolves.toBe(false)
     await expect(can('1', 'users.update')).resolves.toBe(true)

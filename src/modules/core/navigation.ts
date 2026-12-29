@@ -32,7 +32,7 @@ interface SidebarNavigationOptions {
 
 function isVisible(
   item: AppModuleNavigationItem,
-  { roleKey = 'user', can }: SidebarNavigationOptions,
+  { roleKey = 'user', can }: Pick<SidebarNavigationOptions, 'roleKey' | 'can'>,
 ) {
   if (!hasRequiredRole(item.requiredRole, roleKey)) return false
   return !item.requiredPermission || Boolean(can?.(item.requiredPermission))
@@ -144,6 +144,23 @@ export function getSettingsNavigation(options: SidebarNavigationOptions): Settin
   }
 
   return [...sections.values()].sort((left, right) => left.order - right.order)
+}
+
+/**
+ * Whether the reader may open a screen a module put in the navigation. The screen's data is
+ * checked by the server again; this only keeps people off pages that would not work for them.
+ */
+export function canOpenPage(
+  pathname: string,
+  options: Pick<SidebarNavigationOptions, 'roleKey' | 'can'>,
+) {
+  const [closest] = getEnabledModules()
+    .flatMap((module) => module.navigation ?? [])
+    .flatMap((section) => section.items)
+    .filter(({ to }) => to && (pathname === to || pathname.startsWith(`${to}/`)))
+    .sort((left, right) => right.to!.length - left.to!.length)
+
+  return !closest || isVisible(closest, options)
 }
 
 export function getDashboardPageTitle(pathname: string, t: TFunction): string {

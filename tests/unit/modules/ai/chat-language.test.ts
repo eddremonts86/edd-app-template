@@ -5,7 +5,10 @@ const dispatch = vi.hoisted(() =>
   vi.fn(async (_request: { messages: unknown }) => new Response('ok')),
 )
 
-vi.mock('@/modules/ai/server/access', () => ({ refuseAiUse: vi.fn(async () => null) }))
+vi.mock('@/modules/ai/server/access', () => ({
+  refuseAiUse: vi.fn(async () => null),
+  modelChoice: vi.fn(async () => ({})),
+}))
 vi.mock('@/modules/ai/server/chat-dispatch', () => ({ dispatchProviderChat: dispatch }))
 vi.mock('@/modules/ai/server/provider-runtime', () => ({
   resolveProviderRuntime: vi.fn(async () => ({ ok: true, runtime: {} })),

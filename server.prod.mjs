@@ -82,10 +82,41 @@ if (!app || typeof app.fetch !== 'function') {
   process.exit(1)
 }
 
-const server = createServer(async (req, res) => {
-  const protocol = 'http'
-  const host = req.headers.host ?? `localhost:${PORT}`
-  const url = new URL(req.url ?? '/', `${protocol}://${host}`)
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  // The theme editor frames a page of this app, so same origin stays allowed.
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Content-Security-Policy': "frame-ancestors 'self'",
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  // Browsers ignore this over plain HTTP, so it only takes effect behind TLS.
+  'Strict-Transport-Security': 'max-age=31536000',
+}
+
+const PRIVATE_ADDRESS =
+  /^(::1$|f[cd][0-9a-f]{2}:|(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.))/i
+
+// The address that the sign-in and form limits count by. Anyone can write an X-Forwarded-For,
+// so it is read only from a proxy on a private network, and only the entry that proxy added.
+// ponytail: assumes one proxy. With a CDN in front of it, the last entry is the CDN's address;
+// make the number of trusted hops a setting if that happens.
+function clientAddress(req) {
+  const socket = req.socket.remoteAddress ?? ''
+  const forwarded = req.headers['x-forwarded-for']
+  if (forwarded && PRIVATE_ADDRESS.test(socket)) return String(forwarded).split(',').at(-1).trim()
+  return socket
+}
+
+async function handle(req, res) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
+
+  let url
+  try {
+    url = new URL(req.url ?? '/', `http://${req.headers.host ?? `localhost:${PORT}`}`)
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' })
+    res.end('Bad Request')
+    return
+  }
 
   // Serve static files from dist/client/ before hitting the SSR handler
   if (req.method === 'GET' || req.method === 'HEAD') {
@@ -102,6 +133,8 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  headers.set('x-forwarded-for', clientAddress(req))
+
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD'
   const webRequest = new Request(url.href, {
     method: req.method,
@@ -109,21 +142,16 @@ const server = createServer(async (req, res) => {
     ...(hasBody ? { body: req, duplex: 'half' } : {}),
   })
 
-  let webResponse
-  try {
-    webResponse = await app.fetch(webRequest)
-  } catch (err) {
-    console.error('[server] Handler error:', err)
-    res.writeHead(500, { 'Content-Type': 'text/plain' })
-    res.end('Internal Server Error')
-    return
-  }
+  const webResponse = await app.fetch(webRequest)
 
   // Forward status + headers
   const resHeaders = {}
   for (const [k, v] of webResponse.headers.entries()) {
     resHeaders[k] = v
   }
+  // The loop above keeps one value per name, and a response can set several cookies.
+  const cookies = webResponse.headers.getSetCookie()
+  if (cookies.length > 0) resHeaders['set-cookie'] = cookies
   res.writeHead(webResponse.status, resHeaders)
 
   // Stream body
@@ -140,6 +168,16 @@ const server = createServer(async (req, res) => {
     }
   }
   res.end()
+}
+
+// Nothing a request holds may take the process down with it.
+const server = createServer((req, res) => {
+  handle(req, res).catch((err) => {
+    console.error('[server] Handler error:', err)
+    if (res.headersSent) return res.destroy()
+    res.writeHead(500, { 'Content-Type': 'text/plain' })
+    res.end('Internal Server Error')
+  })
 })
 
 server.listen(PORT, HOST, () => {

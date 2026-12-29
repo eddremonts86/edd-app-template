@@ -13,8 +13,11 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { getDashboardPageTitle } from '@/modules'
+import { canOpenPage } from '@/modules/core/navigation'
 import { AiSearchProvider, useAiSearch } from '@/modules/ai'
-import { UserProvider } from '@/modules/users'
+import { useCurrentUser, UserProvider } from '@/modules/users'
+import { NoAccess } from '@/shared/ui/NoAccess'
+import { Spinner } from '@/components/ui/spinner'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
 import { isClientAuthBypassEnabled } from '@/shared/lib/auth/bypass'
 import { cn } from '@/shared/lib/utils'
@@ -66,6 +69,14 @@ export function DashboardLayout() {
   )
 }
 
+function PageOutlet() {
+  const { pathname } = useLocation()
+  const { roleKey, can, isLoading } = useCurrentUser()
+
+  if (canOpenPage(pathname, { roleKey, can })) return <Outlet />
+  return isLoading ? <Spinner className="m-6" /> : <NoAccess />
+}
+
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const { isPinned, isOpen } = useAiSearch()
   const { t } = useTranslation()
@@ -109,7 +120,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
           isPinned && isOpen && 'mr-140',
         )}
       >
-        <Outlet />
+        <PageOutlet />
       </div>
     </SidebarInset>
   )

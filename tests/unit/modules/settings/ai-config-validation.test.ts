@@ -5,6 +5,11 @@ import { aiConfigStoreSchema, createAiConfigSchema } from '@/modules/ai/config/s
 import { Route } from '@/routes/api/ai/config-store'
 
 const write = vi.hoisted(() => vi.fn(async (config: object) => config))
+const record = vi.hoisted(() => vi.fn(async (_entry: object) => undefined))
+vi.mock('@/modules/ai/audit', () => ({ logAudit: record }))
+vi.mock('@/shared/lib/auth/server', () => ({
+  requireAuthUser: async () => ({ userId: 'user-1', email: 'me@example.com' }),
+}))
 vi.mock('@/modules/ai/server', async () => ({
   ...(await import('@/modules/ai/server/http')),
   ...(await import('@/modules/ai/server/secrets')),
@@ -65,5 +70,8 @@ describe('AI settings validation', () => {
 
     expect(response.status).toBe(200)
     expect(write).toHaveBeenCalledOnce()
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ query: 'AI settings saved', user: 'me@example.com' }),
+    )
   })
 })

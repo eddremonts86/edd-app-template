@@ -13,7 +13,8 @@ export const Route = createFileRoute('/api/auth/$')({
         const { auth } = await import('@/shared/lib/auth/better-auth.server')
         return await auth.handler(request)
       },
-      POST: async ({ request }: { request: Request }) => {
+      POST: async ({ request: received }: { request: Request }) => {
+        let request = received
         const pathname = new URL(request.url).pathname
 
         if (pathname.endsWith('/sign-up/email')) {
@@ -30,14 +31,25 @@ export const Route = createFileRoute('/api/auth/$')({
         }
 
         // A new password follows the same rule as the first one.
-        if (pathname.endsWith('/reset-password')) {
-          const { newPassword } = await request
+        if (pathname.endsWith('/reset-password') || pathname.endsWith('/change-password')) {
+          const body = await request
             .clone()
             .json()
             .catch(() => ({}))
 
-          if (!isStrongPassword(String(newPassword ?? ''))) {
+          if (!isStrongPassword(String(body.newPassword ?? ''))) {
             return createSignUpValidationErrorResponse('AUTH_PASSWORD_TOO_WEAK')
+          }
+
+          // Changing a password ends every other session, whatever the caller asked for.
+          if (pathname.endsWith('/change-password')) {
+            const headers = new Headers(request.headers)
+            headers.delete('content-length')
+            request = new Request(request.url, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ ...body, revokeOtherSessions: true }),
+            })
           }
         }
 

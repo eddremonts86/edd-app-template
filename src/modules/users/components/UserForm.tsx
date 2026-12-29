@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { useAppForm } from '@/shared/ui/form'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import type { AppRoleKey } from '../model/permissions'
-import { canAssignRole, isAdminRole } from '../model/permissions'
+import { canAssignRole, canEditUser, canSetCredentials } from '../model/permissions'
 import type { User } from '../model/types'
 
 export type UserFormValues = {
@@ -38,13 +38,18 @@ export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserF
   const { t } = useTranslation()
   const currentUser = useCurrentUser()
   const actorRole: AppRoleKey = currentUser.roleKey
-  const canEditRoles = isAdminRole(actorRole)
   const targetRole: AppRoleKey = defaultValues?.roleKey ?? 'user'
+  const canEditRoles = currentUser.can('users.assign_role') && canEditUser(actorRole, targetRole)
   const [avatarPreview, setAvatarPreview] = React.useState(defaultValues?.avatar ?? '')
 
   const isCreate = !defaultValues?.id
   const targetProvider = defaultValues?.provider
-  const showPasswordField = isCreate || targetProvider === 'better-auth'
+  // Somebody else's password or address needs its own permission and a higher role.
+  const canChangeSignIn =
+    isCreate ||
+    (currentUser.can('users.set_credentials') &&
+      (defaultValues?.id === currentUser.syncedUserId || canSetCredentials(actorRole, targetRole)))
+  const showPasswordField = isCreate || (targetProvider === 'better-auth' && canChangeSignIn)
 
   const schema = z.object({
     name: z.string().trim().min(1, t('validation.required')),
@@ -134,6 +139,7 @@ export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserF
               <field.TextField
                 type="email"
                 label={t('users.form.emailLabel', 'Email')}
+                disabled={!canChangeSignIn}
                 inputClassName="bg-muted/10"
               />
             )}
@@ -190,7 +196,7 @@ export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserF
                   description={
                     canEditRoles
                       ? t('users.form.roleHelp')
-                      : t('users.form.roleLocked', 'Only administrators can change roles.')
+                      : t('users.form.roleLocked', 'Your role cannot change this role.')
                   }
                 />
               )

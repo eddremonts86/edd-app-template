@@ -3,7 +3,7 @@ import { hasDefaultPermission, permissionCatalogue } from '@/modules/core/permis
 import { getCurrentAppUser, requireCurrentAppUser } from '@/modules/users/api/current-user.server'
 import type { AppRoleKey } from '@/modules/users/model/permissions'
 import { loadDb } from '@/shared/lib/db/load'
-import { resourceRoles, rolePermissions, users } from '@/shared/lib/db/schema'
+import { rolePermissions, users } from '@/shared/lib/db/schema'
 import { requireAuthUser } from './server'
 
 /** A stored row overrides the module's default for that role; no row means the default. */
@@ -59,33 +59,6 @@ export async function rolesWithPermission(permission: string): Promise<AppRoleKe
     (role) =>
       role === 'super_admin' || (overrides.get(role) ?? hasDefaultPermission(role, permission)),
   )
-}
-
-export async function canOnResource(
-  userId: string,
-  permission: string,
-  resourceType: string,
-  resourceId: string,
-): Promise<boolean> {
-  if (await can(userId, permission)) return true
-
-  const db = await loadDb()
-  const [resourceGrant] = await db
-    .select({ role: resourceRoles.role })
-    .from(resourceRoles)
-    .innerJoin(rolePermissions, eq(rolePermissions.role, resourceRoles.role))
-    .where(
-      and(
-        eq(resourceRoles.userId, userId),
-        eq(resourceRoles.resourceType, resourceType),
-        eq(resourceRoles.resourceId, resourceId),
-        eq(rolePermissions.permissionId, permission),
-        eq(rolePermissions.allowed, true),
-      ),
-    )
-    .limit(1)
-
-  return Boolean(resourceGrant)
 }
 
 export async function requirePermission(context: unknown, permission: string): Promise<void> {

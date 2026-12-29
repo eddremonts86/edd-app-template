@@ -7,6 +7,7 @@ import {
   createJsonResponse,
   getErrorMessage,
   dispatchProviderChat,
+  modelChoice,
   refuseAiUse,
   resolveProviderRuntime,
 } from '@/modules/ai/server'
@@ -35,9 +36,11 @@ const handleSearchPost = async ({ request }: { request: Request }) => {
       })
     }
 
+    const choice: Partial<SearchRequestBody> = await modelChoice(body)
+
     const providerRuntime = await resolveProviderRuntime({
-      requestedProviderId: body.providerId,
-      requestedModel: body.model,
+      requestedProviderId: choice.providerId,
+      requestedModel: choice.model,
       autoModelFallback: DEFAULT_OLLAMA_SEARCH_MODEL,
     })
     if (!providerRuntime.ok) {
@@ -64,10 +67,12 @@ const handleSearchPost = async ({ request }: { request: Request }) => {
       config: finalConfig,
       resolvedModel,
       messages: messages as unknown as ChatMessages,
-      params: body.params,
+      params: choice.params,
     })
   } catch (error) {
-    return createJsonErrorResponse(getErrorMessage(error), 500)
+    // eslint-disable-next-line no-console
+    console.error('[ai] search failed:', getErrorMessage(error))
+    return createJsonErrorResponse('SEARCH_FAILED', 500)
   }
 }
 

@@ -17,6 +17,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { getSettingsNavigation } from '@/modules'
 import { useCurrentUser } from '@/modules/users'
 import { cn } from '@/shared/lib/utils'
+import { NoAccess } from '@/shared/ui/NoAccess'
 
 interface NavItem {
   label: string
@@ -164,6 +165,11 @@ export function SettingsLayout() {
     .filter((section) => section.visible && section.items.length > 0)
     .sort((left, right) => left.order - right.order)
 
+  // A section's address typed by hand is as closed as its missing link.
+  const closed = sections.some(
+    (section) => !section.visible && section.items.some((item) => pathname.startsWith(item.to)),
+  )
+
   return (
     // A screen with a table brings its own heading and takes the height of the window.
     <div className="group/settings flex w-full flex-col pb-6 md:has-[[data-table-page]]:h-full md:has-[[data-table-page]]:min-h-0 md:has-[[data-table-page]]:pb-0">
@@ -184,7 +190,7 @@ export function SettingsLayout() {
 
         {/* Content */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Outlet />
+          {closed ? <NoAccess /> : <Outlet />}
         </div>
       </div>
     </div>

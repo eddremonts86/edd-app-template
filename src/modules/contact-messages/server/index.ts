@@ -8,6 +8,7 @@ const EXPORT_COLUMNS = ['email', 'createdAt', 'projectType', 'message', 'status'
 export async function exportContactMessages(request: Request): Promise<Response> {
   try {
     await requirePermission(undefined, 'contact_messages.read')
+    await requirePermission(undefined, 'contact_messages.export')
   } catch {
     return new Response('Forbidden', { status: 403 })
   }

@@ -10,7 +10,21 @@ export const aiModule: AppModuleManifest = {
       resource: 'ai_settings',
       actions: { read: { defaultRoles: ['admin'] }, update: { defaultRoles: ['admin'] } },
     },
-    { resource: 'ai_log', actions: { read: { defaultRoles: ['admin'] } } },
+    {
+      resource: 'ai_log',
+      actions: {
+        read: { defaultRoles: ['admin'] },
+        // Other people's questions, not only your own.
+        read_all: { defaultRoles: [] },
+      },
+    },
+    {
+      resource: 'ai_chat',
+      actions: {
+        use: { defaultRoles: ['admin', 'user'] },
+        choose_model: { defaultRoles: ['admin'] },
+      },
+    },
   ],
   routes: [
     { path: '/api/ai/audit', kind: 'api' },
@@ -34,6 +48,7 @@ export const aiModule: AppModuleManifest = {
           titleKey: 'sidebar.secondary.search',
           fallbackTitle: 'Search',
           action: 'open-ai-search',
+          requiredPermission: 'ai_chat.use',
           icon: IconSearch,
           order: 10,
         },

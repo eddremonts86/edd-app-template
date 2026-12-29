@@ -4,7 +4,10 @@ import { hasDefaultPermission } from '@/modules/core/permissions'
 
 const caller = vi.hoisted(() => ({ role: null as string | null }))
 const store = vi.hoisted(() => ({
-  readAuditData: vi.fn(async () => ({ logs: [], settings: {} })),
+  readAuditData: vi.fn(async () => ({
+    logs: [{ user: 'me@example.com' }, { user: 'them@example.com' }],
+    settings: {},
+  })),
   writeAuditSettings: vi.fn(async (settings: object) => settings),
 }))
 
@@ -14,6 +17,12 @@ vi.mock('@/shared/lib/auth/authorize', () => ({
     if (!caller.role) throw new Error('Unauthorized')
     if (!hasDefaultPermission(caller.role, permission)) throw new Error('Forbidden')
   }),
+  isAllowed: vi.fn(async (permission: string) =>
+    Boolean(caller.role && hasDefaultPermission(caller.role, permission)),
+  ),
+}))
+vi.mock('@/shared/lib/auth/server', () => ({
+  requireAuthUser: vi.fn(async () => ({ userId: 'user-1', email: 'me@example.com' })),
 }))
 vi.mock('@/modules/ai/server', async () => ({
   ...(await import('@/modules/ai/server/http')),
@@ -24,11 +33,11 @@ type Handler = (context: { request: Request }) => Promise<Response>
 const handlers = (Route.options as unknown as { server: { handlers: Record<string, Handler> } })
   .server.handlers
 
-const call = (method: 'GET' | 'POST') =>
+const call = (method: 'GET' | 'POST', sent: object = { forceLocale: 'es' }) =>
   handlers[method]({
     request: new Request('http://localhost/api/ai/audit', {
       method,
-      body: method === 'POST' ? JSON.stringify({ forceLocale: 'es' }) : undefined,
+      body: method === 'POST' ? JSON.stringify(sent) : undefined,
     }),
   })
 
@@ -49,5 +58,22 @@ describe('/api/ai/audit access', () => {
     const served = status === 200 ? 1 : 0
     expect(store.readAuditData).toHaveBeenCalledTimes(served)
     expect(store.writeAuditSettings).toHaveBeenCalledTimes(served)
+  })
+
+  it('writes nothing a browser made up', async () => {
+    caller.role = 'admin'
+
+    expect((await call('POST', { id: 'x', action: 'update', changes: {} })).status).toBe(400)
+    expect(store.writeAuditSettings).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['admin', ['me@example.com']],
+    ['super_admin', ['me@example.com', 'them@example.com']],
+  ])('shows %s the questions of %j', async (role, askers) => {
+    caller.role = role
+
+    const { logs } = (await (await call('GET')).json()) as { logs: Array<{ user: string }> }
+    expect(logs.map((entry) => entry.user)).toEqual(askers)
   })
 })

@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import { getRequestHeader } from '@tanstack/react-start/server'
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { listUserIdsByRoles, requireCurrentAppUser } from '@/modules/users/api/current-user.server'
@@ -6,6 +7,7 @@ import { isAllowed, requirePermission, rolesWithPermission } from '@/shared/lib/
 import { loadDb } from '@/shared/lib/db/load'
 import { contactMessages, notifications } from '@/shared/lib/db/schema'
 import { cappedCount, keyset, rethrowTimeout, searchCondition } from '@/shared/lib/db/table-query'
+import { secondsToWait } from '@/shared/lib/rate-limit'
 import { tableQuerySchema } from '@/shared/lib/table/query'
 import type { ContactMessagesListResponse, ContactNotification } from '../model/types'
 
@@ -39,6 +41,13 @@ export type ContactMessageInput = z.infer<typeof contactMessageInputSchema>
 export const createContactMessageFn = createServerFn({ method: 'POST' })
   .validator(contactMessageInputSchema)
   .handler(async ({ data }) => {
+    // Open to anyone, and every message notifies people. The production server sets the
+    // address; without one (the dev server) there is nothing to count by.
+    const address = getRequestHeader('x-forwarded-for')
+    if (address && secondsToWait(`contact:${address}`, 5, 10 * 60_000) > 0) {
+      throw new Error('Too many messages. Try again in a few minutes.')
+    }
+
     const db = await loadDb()
     const now = new Date()
 

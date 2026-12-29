@@ -12,7 +12,7 @@ export const contactMessagesModule: AppModuleManifest = {
       actions: {
         read: { defaultRoles: ['admin'], chat: [] },
         update: { defaultRoles: ['admin'] },
-        delete: { defaultRoles: ['admin'] },
+        export: { defaultRoles: ['admin'] },
       },
     },
   ],

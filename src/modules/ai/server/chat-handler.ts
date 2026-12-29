@@ -3,7 +3,7 @@ import type { AiProviderId } from '@/modules/ai/config'
 import { buildChatSystemPrompt, resolveLanguageName } from '@/modules/ai/prompts'
 import { isE2E } from '@/shared/lib/env'
 import { readLocaleCookie } from '@/shared/lib/i18n/locale-cookie'
-import { refuseAiUse } from './access'
+import { modelChoice, refuseAiUse } from './access'
 import { dispatchProviderChat } from './chat-dispatch'
 import type { ChatMessages } from './chat-execution'
 import {
@@ -71,9 +71,11 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       content: systemPrompt,
     })
 
+    const choice: Partial<ChatRequestBody> = await modelChoice(body)
+
     const providerRuntime = await resolveProviderRuntime({
-      requestedProviderId: body.providerId,
-      requestedModel: body.model,
+      requestedProviderId: choice.providerId,
+      requestedModel: choice.model,
       autoModelFallback: DEFAULT_OLLAMA_CHAT_MODEL,
     })
     if (!providerRuntime.ok) {
@@ -108,10 +110,12 @@ export const handleChatPost = async ({ request }: { request: Request }) => {
       config: finalConfig,
       resolvedModel,
       messages: consolidatedMessages as ChatMessages,
-      params: body.params,
+      params: choice.params,
       conversationId: body.conversationId,
     })
   } catch (error) {
-    return createJsonErrorResponse(getErrorMessage(error), 500)
+    // The reason stays in the server log: it can name hosts, files and queries.
+    console.error('[ai] chat failed:', getErrorMessage(error))
+    return createJsonErrorResponse('CHAT_FAILED', 500)
   }
 }
