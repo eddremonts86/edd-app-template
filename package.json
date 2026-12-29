@@ -48,7 +48,7 @@
     "type-check": "tsc --noEmit",
     "auth:generate": "pnpm dlx auth@latest generate",
     "rag:ingest": "vpx --env-file-if-exists=.env scripts/ai/ingest-rag.ts",
-    "db:up": "docker inspect actives-postgres --format '{{.State.Running}}' 2>/dev/null | grep -q true || docker compose --profile standalone up -d db",
+    "db:up": "docker inspect actives-postgres --format '{{.State.Running}}' 2>/dev/null | grep -q true || if [ -f ../.infra/docker-compose.yml ]; then docker compose -f ../.infra/docker-compose.yml up -d --wait postgres; else docker compose --profile standalone up -d db; fi",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "vpx --env-file=.env scripts/db/create-db.ts && vpx --env-file=.env scripts/db/migrate.ts",

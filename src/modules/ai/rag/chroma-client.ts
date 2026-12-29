@@ -6,7 +6,7 @@ export const getChromaClient = async () => {
   if (!chromaClientInstance) {
     const { ChromaClient } = await import('chromadb')
     chromaClientInstance = new ChromaClient({
-      path: process.env.CHROMADB_URL || 'http://localhost:8000',
+      path: process.env.CHROMADB_URL || 'http://localhost:8001',
     })
   }
   return chromaClientInstance

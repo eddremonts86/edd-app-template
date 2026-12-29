@@ -1,17 +1,17 @@
 {
   "forceLocale": "",
   "source": "playwright",
-  "id": "62ddc612-1fdd-4e4f-8465-bfcce9892f25",
-  "timestamp": "2026-06-03T13:03:58.509Z",
+  "id": "46c4534c-2101-4101-ad24-41bdf45032d3",
+  "timestamp": "2026-12-27T18:48:20.714Z",
   "action": "update",
   "changes": {
-    "provider": "llama-cpp",
-    "baseUrl": "http://localhost:8080/v1",
-    "port": 8080,
+    "provider": "ollama",
+    "baseUrl": "http://localhost:11500/v1",
+    "port": 11500,
     "token": "",
     "apiKey": "",
     "parameters": {
-      "model": "auto",
+      "model": "gemma3:12b",
       "temperature": 0.7,
       "max_tokens": 2048,
       "top_p": 0.9,
@@ -21,11 +21,11 @@
     "endpoints": {
       "chat": "/chat/completions",
       "models": "/models",
-      "load": "",
-      "download": "",
+      "load": "/api/pull",
+      "download": "/api/pull",
       "status": ""
     },
-    "timeout": 60000,
+    "timeout": 30000,
     "additionalParams": ""
   }
 }

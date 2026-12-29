@@ -11,10 +11,10 @@ services:
     depends_on: [db, ollama, llama-cpp, lmstudio, chromadb] # ← all must be healthy
 
   db:
-    image: postgres:15-alpine
+    image: postgres:19-alpine
     container_name: tanstack-template-db
     ports: ['5433:5432'] # host:container (5433 to avoid conflicts)
-    volumes: ['.docker_data/postgres:/var/lib/postgresql/data']
+    volumes: ['.docker_data/postgres:/var/lib/postgresql']
     environment:
       POSTGRES_DB: tanstack_template
       POSTGRES_USER: postgres
