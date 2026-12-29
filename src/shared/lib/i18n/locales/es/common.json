@@ -339,6 +339,7 @@
       "department": "Departamento"
     },
     "roles": {
+      "super_admin": "Superadministrador",
       "admin": "Administrador",
       "user": "Usuario"
     },
@@ -411,13 +412,6 @@
       "item1": "Comprueba que tienes los permisos correctos (se requiere rol de administrador).",
       "item2": "Comprueba que has iniciado sesión en el espacio de trabajo.",
       "item3": "Consulta la guía técnica sobre gestión de roles."
-    },
-    "widget": {
-      "title": "Mensajes de contacto sin leer",
-      "description": "Sigue los briefs entrantes que esperan seguimiento.",
-      "refresh": "Actualizar mensajes de contacto sin leer",
-      "empty": "No hay briefs sin leer por ahora.",
-      "viewAll": "Abrir bandeja de contacto"
     },
     "backToDashboard": "Volver al panel"
   },
@@ -609,66 +603,66 @@
   },
   "dashboard": {
     "overview": {
-      "welcome": {
-        "morning": "Buenos días",
-        "afternoon": "Buenas tardes",
-        "evening": "Buenas noches",
-        "fallbackName": "amigo",
-        "salute": "Bienvenido de nuevo, {{name}}",
-        "subtitle": "Esto es lo que está pasando hoy en tu espacio de trabajo."
+      "summary": {
+        "accounts_one": "{{value}} cuenta nueva en los últimos 7 días",
+        "accounts": "{{value}} cuentas nuevas en los últimos 7 días",
+        "more": "{{value}} más que en los 7 días anteriores",
+        "fewer": "{{value}} menos que en los 7 días anteriores",
+        "same": "igual que en los 7 días anteriores",
+        "unread_one": "{{value}} mensaje sin leer, recibido: {{when}}.",
+        "unread": "{{value}} mensajes sin leer, el más antiguo: {{when}}.",
+        "allRead": "No hay mensajes sin leer."
       },
-      "stats": {
-        "totalUsers": "Total de usuarios",
-        "registeredUsers": "Usuarios registrados",
-        "activeSessions": "Sesiones activas",
-        "activeSessionsHint": "Conectados ahora",
-        "unreadMessages": "Mensajes sin leer",
-        "unreadMessagesHint": "{{count}} llegaron en los últimos 7 días",
-        "trendUp": "vs semana pasada",
-        "trendDown": "vs semana pasada"
+      "updatedAt": "Actualizado {{time}}",
+      "openInbox": "Abrir bandeja",
+      "openUsers": "Ver usuarios",
+      "undo": "Deshacer",
+      "other": "Otros",
+      "queue": {
+        "title": "Mensajes sin leer",
+        "received": "{{week}} recibidos en los últimos 7 días, {{total}} en total",
+        "reply": "Responder",
+        "replyTo": "Responder a {{email}} por correo",
+        "markReadOf": "Marcar leído: mensaje de {{email}}",
+        "showing": "Los {{shown}} más antiguos de {{total}}",
+        "emptyTitle": "Nada pendiente",
+        "emptyDescription": "Los mensajes nuevos del formulario de contacto aparecen aquí."
       },
-      "usersOverview": {
-        "title": "Resumen de usuarios",
-        "description": "Distribución por rol y proveedor de autenticación.",
-        "totalLabel": "Total de usuarios",
-        "vsLastWeek": "vs. semana pasada",
-        "byRole": "Por rol",
-        "byProvider": "Por proveedor"
+      "projectTypes": {
+        "saas": "SaaS",
+        "landing": "Landing",
+        "webapp": "Aplicación web"
+      },
+      "trend": {
+        "title": "Cuentas nuevas",
+        "thisWeek": "últimos 7 días",
+        "lastWeek": "7 días anteriores",
+        "empty": "No hay cuentas nuevas en los últimos 14 días.",
+        "bars": "Cada barra son 24 horas, hasta las {{time}}."
       },
       "recentSignups": {
-        "title": "Registros recientes",
-        "description": "Las últimas personas que se unieron a tu espacio.",
-        "empty": "Aún no hay registros.",
-        "viewAll": "Ver todos los usuarios"
+        "title": "Últimas cuentas",
+        "empty": "Aún no hay cuentas."
       },
-      "contactByType": {
-        "title": "Solicitudes de contacto",
-        "description": "Distribución por tipo de proyecto.",
-        "totalLabel": "Total recibido",
-        "empty": "Aún no hay mensajes de contacto.",
-        "viewAll": "Ver bandeja",
-        "types": {
-          "saas": "SaaS",
-          "landing": "Landing",
-          "webapp": "Aplicación web"
-        }
+      "accounts": {
+        "title": "Todas las cuentas",
+        "sessions_one": "{{value}} sesión de Better Auth aún válida",
+        "sessions": "{{value}} sesiones de Better Auth aún válidas",
+        "byRole": "Por rol",
+        "byProvider": "Por método de acceso"
       },
-      "quickLinks": {
-        "title": "Accesos rápidos",
-        "description": "Salta a los módulos que más usas.",
-        "users": "Usuarios",
-        "usersDesc": "Gestiona miembros y roles",
-        "messages": "Bandeja",
-        "messagesDesc": "Revisa solicitudes de contacto",
-        "help": "Ayuda",
-        "helpDesc": "Documentos y atajos",
-        "settings": "Configuración",
-        "settingsDesc": "Sistema y preferencias"
+      "stale": {
+        "title": "No se pudo actualizar",
+        "description": "Los números de abajo son de la última actualización que funcionó."
+      },
+      "noAccess": {
+        "title": "No hay números para tu rol",
+        "description": "Las cuentas y los mensajes de contacto se muestran a quien los gestiona. Pídeselos a un administrador si los necesitas."
       },
       "providers": {
         "better-auth": "Better Auth",
         "clerk": "Clerk",
-        "local": "Local"
+        "local": "Sin acceso aún"
       }
     },
     "widgets": {
@@ -738,13 +732,6 @@
       "pending": "pendientes",
       "title": "Notificaciones",
       "toggle": "Mostrar u ocultar notificaciones"
-    },
-    "starterRoutes": {
-      "label": "Rutas del starter",
-      "architecture": "Guía de arquitectura",
-      "moduleMap": "Mapa de módulos",
-      "designTokens": "Tokens de diseño",
-      "conventions": "Convenciones del proyecto"
     }
   },
   "updates": {

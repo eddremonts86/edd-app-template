@@ -32,3 +32,6 @@ export function normalizeLocale(value?: string | null): SupportedLanguage | null
   const base = value.toLowerCase().split('-')[0]
   return supportedLanguages.includes(base as SupportedLanguage) ? (base as SupportedLanguage) : null
 }
+
+/** The tag `Intl` knows: the app calls Danish `dk`, which is a country, not a language. */
+export const intlLocale = (language: string) => (language === 'dk' ? 'da' : language)

@@ -2,7 +2,7 @@
 
 The protected, authenticated shell of the app. Owns the `/dashboard` layout,
 the sidebar, the user menu, the notification bell, and the default dashboard
-page (with its stat-card widgets).
+page (what waits first, then the numbers).
 
 > This module is the heart of the authenticated experience. Most other
 > modules in this catalog assume the dashboard shell is present.
@@ -14,8 +14,8 @@ page (with its stat-card widgets).
   `@/modules/core` to render the sidebar from the registry of enabled
   modules.
 - Provides `DashboardPage` — the default page rendered at `/dashboard`,
-  composed of stat cards (users, contact by type, recent signups, quick
-  links, etc.).
+  in this order: summary line, unread message queue, new accounts per
+  day with the newest accounts, all accounts by role and sign-in method.
 - Owns the navigation chrome: `AppSidebar`, `NavMain`, `NavSecondary`,
   `NavUser`, and the `NotificationBell`.
 - Declares one widget (`stats-cards`) that is always visible on the
@@ -35,15 +35,18 @@ src/modules/dashboard/
 │   ├── DashboardPage.tsx
 │   ├── index.ts
 │   └── widgets/
+│       ├── AccountTrendCard.tsx
+│       ├── AccountTrendChart.tsx   # Recharts, loaded on demand
+│       ├── AccountsCard.tsx
 │       ├── BreakdownBars.tsx
-│       ├── ContactByTypeWidget.tsx
-│       ├── QuickLinksWidget.tsx
+│       ├── DashboardHeader.tsx
 │       ├── RecentSignupsWidget.tsx
-│       ├── StatCard.tsx
-│       ├── UsersOverviewWidget.tsx
-│       └── WelcomeHero.tsx
+│       ├── UnreadQueueCard.tsx
+│       └── useAccountTrendText.ts
 ├── model/
+│   ├── format.ts             # ages and numbers in the reader's language
 │   ├── index.ts
+│   ├── stats.ts              # counts whose parts add up
 │   └── types.ts
 └── ui/
     ├── navigation/
@@ -78,8 +81,8 @@ expect their pages to be rendered inside `DashboardLayout`.
 
 - `@/modules/core` — `getSidebarNavigation` to build the sidebar.
 - `@/modules/users` — for `UserProvider` (current user, role).
-- `@/modules/contact-messages` — the `ContactByTypeWidget` reads the
-  contact-messages dataset.
+- `@/modules/contact-messages` — the unread queue marks messages as read; the
+  bell reads its notifications.
 - `@/modules/ai` — the `NotificationBell` calls the AI status endpoint.
 
 ### NPM packages used
@@ -92,7 +95,7 @@ expect their pages to be rendered inside `DashboardLayout`.
 - `framer-motion` — `LazyMotion`, `m.div` for the page transitions.
 - `react-i18next` — translation keys for the sidebar.
 - `react`, `react-dom`.
-- `recharts` — used by `BreakdownBars.tsx` for the bar chart.
+- `recharts` — used by `AccountTrendChart.tsx`.
 
 ### Environment variables
 

@@ -623,66 +623,66 @@
   },
   "dashboard": {
     "overview": {
-      "welcome": {
-        "morning": "Godmorgen",
-        "afternoon": "God eftermiddag",
-        "evening": "Godaften",
-        "fallbackName": "ven",
-        "salute": "Velkommen tilbage, {{name}}",
-        "subtitle": "Her er, hvad der sker i dit arbejdsområde i dag."
+      "summary": {
+        "accounts_one": "{{value}} ny konto i de sidste 7 dage",
+        "accounts": "{{value}} nye konti i de sidste 7 dage",
+        "more": "{{value}} flere end i de 7 dage før",
+        "fewer": "{{value}} færre end i de 7 dage før",
+        "same": "det samme som i de 7 dage før",
+        "unread_one": "{{value}} ulæst besked, modtaget: {{when}}.",
+        "unread": "{{value}} ulæste beskeder, den ældste: {{when}}.",
+        "allRead": "Ingen ulæste beskeder."
       },
-      "stats": {
-        "totalUsers": "Brugere i alt",
-        "registeredUsers": "Registrerede brugere",
-        "activeSessions": "Aktive sessioner",
-        "activeSessionsHint": "Logget ind nu",
-        "unreadMessages": "Ulæste beskeder",
-        "unreadMessagesHint": "{{count}} ankom i de sidste 7 dage",
-        "trendUp": "ift. sidste uge",
-        "trendDown": "ift. sidste uge"
+      "updatedAt": "Opdateret {{time}}",
+      "openInbox": "Åbn indbakke",
+      "openUsers": "Vis brugere",
+      "undo": "Fortryd",
+      "other": "Andre",
+      "queue": {
+        "title": "Ulæste beskeder",
+        "received": "{{week}} modtaget i de sidste 7 dage, {{total}} i alt",
+        "reply": "Svar",
+        "replyTo": "Svar {{email}} via e-mail",
+        "markReadOf": "Markér som læst: besked fra {{email}}",
+        "showing": "Viser de {{shown}} ældste af {{total}}",
+        "emptyTitle": "Intet venter",
+        "emptyDescription": "Nye beskeder fra kontaktformularen vises her."
       },
-      "usersOverview": {
-        "title": "Brugeroversigt",
-        "description": "Fordeling efter rolle og loginudbyder.",
-        "totalLabel": "Brugere i alt",
-        "vsLastWeek": "ift. sidste uge",
-        "byRole": "Efter rolle",
-        "byProvider": "Efter udbyder"
+      "projectTypes": {
+        "saas": "SaaS",
+        "landing": "Landing",
+        "webapp": "Webapplikation"
+      },
+      "trend": {
+        "title": "Nye konti",
+        "thisWeek": "sidste 7 dage",
+        "lastWeek": "7 dage før",
+        "empty": "Ingen nye konti i de sidste 14 dage.",
+        "bars": "Hver søjle er 24 timer, frem til kl. {{time}}."
       },
       "recentSignups": {
-        "title": "Seneste tilmeldinger",
-        "description": "De seneste personer der er kommet til.",
-        "empty": "Ingen tilmeldinger endnu.",
-        "viewAll": "Vis alle brugere"
+        "title": "Nyeste konti",
+        "empty": "Ingen konti endnu."
       },
-      "contactByType": {
-        "title": "Kontaktanmodninger",
-        "description": "Fordeling efter projekttype.",
-        "totalLabel": "Modtaget i alt",
-        "empty": "Ingen kontaktbeskeder endnu.",
-        "viewAll": "Vis indbakke",
-        "types": {
-          "saas": "SaaS",
-          "landing": "Landing",
-          "webapp": "Webapplikation"
-        }
+      "accounts": {
+        "title": "Alle konti",
+        "sessions_one": "{{value}} Better Auth-session stadig gyldig",
+        "sessions": "{{value}} Better Auth-sessioner stadig gyldige",
+        "byRole": "Efter rolle",
+        "byProvider": "Efter loginmetode"
       },
-      "quickLinks": {
-        "title": "Hurtige links",
-        "description": "Hop til de moduler du bruger mest.",
-        "users": "Brugere",
-        "usersDesc": "Administrér medlemmer og roller",
-        "messages": "Indbakke",
-        "messagesDesc": "Gennemse kontaktanmodninger",
-        "help": "Hjælp",
-        "helpDesc": "Dokumentation og genveje",
-        "settings": "Indstillinger",
-        "settingsDesc": "System og præferencer"
+      "stale": {
+        "title": "Kunne ikke opdatere",
+        "description": "Tallene nedenfor er fra den seneste opdatering, der lykkedes."
+      },
+      "noAccess": {
+        "title": "Ingen tal for din rolle",
+        "description": "Konti og kontaktbeskeder vises til dem, der administrerer dem. Spørg en administrator, hvis du har brug for dem."
       },
       "providers": {
         "better-auth": "Better Auth",
         "clerk": "Clerk",
-        "local": "Lokal"
+        "local": "Intet login endnu"
       }
     },
     "error": {
@@ -752,13 +752,6 @@
       "pending": "afventer",
       "title": "Notifikationer",
       "toggle": "Vis eller skjul notifikationer"
-    },
-    "starterRoutes": {
-      "label": "Starter-ruter",
-      "architecture": "Arkitekturguide",
-      "moduleMap": "Moduloversigt",
-      "designTokens": "Designtokens",
-      "conventions": "Projektkonventioner"
     }
   },
   "analytics": {
@@ -1083,6 +1076,7 @@
     "edit": "Rediger Bruger",
     "delete": "Slet Bruger",
     "roles": {
+      "super_admin": "Superadministrator",
       "admin": "Administrator",
       "user": "Bruger"
     },
@@ -1137,13 +1131,6 @@
       "item1": "Kontrollér, at du har de rette tilladelser (administratorrolle kræves).",
       "item2": "Kontrollér, at du er logget ind i arbejdsområdet.",
       "item3": "Se den tekniske vejledning om rollestyring."
-    },
-    "widget": {
-      "title": "Ulæste kontaktbeskeder",
-      "description": "Hold styr på nye henvendelser, der venter på opfølgning.",
-      "refresh": "Opdater ulæste kontaktbeskeder",
-      "empty": "Ingen ulæste henvendelser lige nu.",
-      "viewAll": "Åbn kontaktindbakke"
     },
     "backToDashboard": "Tilbage til oversigten"
   },

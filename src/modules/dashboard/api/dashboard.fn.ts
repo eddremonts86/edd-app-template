@@ -1,11 +1,19 @@
 import { createServerFn } from '@tanstack/react-start'
-import { and, count, desc, eq, gt, gte, lt } from 'drizzle-orm'
+import { asc, count, desc, eq, gt, gte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { isAllowed } from '@/shared/lib/auth/authorize'
 import { requireAuthUser } from '@/shared/lib/auth/server'
 import { loadDb } from '@/shared/lib/db/load'
 import { authSessions, contactMessages, users } from '@/shared/lib/db/schema'
 import { isE2E } from '@/shared/lib/env'
+import { accountTrend, DAY_MS, tally, TREND_DAYS } from '../model/stats'
+
+const ROLES = ['super_admin', 'admin', 'user'] as const
+const PROVIDERS = ['better-auth', 'clerk', 'local'] as const
+const PROJECT_TYPES = ['saas', 'landing', 'webapp'] as const
+const QUEUE_ROWS = 3
+const RECENT_ACCOUNTS = 5
+const PREVIEW_LENGTH = 300
 
 export interface RecentSignup {
   id: string
@@ -17,21 +25,36 @@ export interface RecentSignup {
   createdAt: string
 }
 
+export interface UnreadMessage {
+  id: string
+  email: string
+  projectType: string
+  message: string | null
+  createdAt: string
+}
+
 export interface DashboardStats {
+  /** When the numbers were read. */
+  asOf: string
   /** Null, like `sessions`, for a caller without `users.read`. */
   users: {
     total: number
     newThisWeek: number
     newLastWeek: number
-    byRole: { super_admin: number; admin: number; user: number }
-    byProvider: { 'better-auth': number; clerk: number; local: number }
+    /** Accounts per 24 hours, counted back from `asOf`; the first is the last 24 hours. */
+    newByDay: number[]
+    /** An undeclared role or provider is counted under `other`. */
+    byRole: Record<string, number>
+    byProvider: Record<string, number>
   } | null
   /** Null for a caller without `contact_messages.read`. */
   contactMessages: {
     total: number
     unread: number
     newThisWeek: number
-    byType: { saas: number; landing: number; webapp: number }
+    unreadByType: Record<string, number>
+    /** The ones that have waited longest, first. */
+    oldestUnread: UnreadMessage[]
   } | null
   sessions: {
     active: number
@@ -39,99 +62,122 @@ export interface DashboardStats {
   recentSignups: RecentSignup[]
 }
 
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** Invented numbers for test runs. They add up like real ones do. */
+function sampleStats(now: Date): DashboardStats {
+  const ago = (days: number) => new Date(now.getTime() - days * DAY_MS).toISOString()
+  const account = (name: string, days: number, role: string, provider: string): RecentSignup => ({
+    id: `sample-${name.toLowerCase()}`,
+    name: `${name} Sample`,
+    email: `${name.toLowerCase()}@example.com`,
+    avatar: null,
+    role,
+    provider,
+    createdAt: ago(days),
+  })
+  const recentSignups = [
+    account('Ada', 1.2, 'user', 'better-auth'),
+    account('Ben', 4.5, 'user', 'clerk'),
+    account('Cleo', 9.5, 'user', 'local'),
+    account('Dan', 40, 'admin', 'better-auth'),
+    account('Eva', 90, 'super_admin', 'local'),
+  ]
+  const countBy = (key: 'role' | 'provider', known: readonly string[]) =>
+    tally(
+      recentSignups.map((row) => ({ key: row[key], total: 1 })),
+      known,
+    )
+  const byRole = countBy('role', ROLES)
 
-function sampleStats(): DashboardStats {
   return {
+    asOf: now.toISOString(),
     users: {
-      total: 5,
-      newThisWeek: 2,
-      newLastWeek: 1,
-      byRole: { super_admin: 1, admin: 1, user: 3 },
-      byProvider: { 'better-auth': 2, clerk: 1, local: 2 },
+      total: byRole.total,
+      byRole: byRole.parts,
+      byProvider: countBy('provider', PROVIDERS).parts,
+      ...accountTrend([1, 4, 9].map((day) => ({ day, total: 1 }))),
     },
     contactMessages: {
       total: 4,
       unread: 2,
       newThisWeek: 2,
-      byType: { saas: 2, landing: 1, webapp: 1 },
+      unreadByType: { saas: 1, landing: 1, webapp: 0 },
+      oldestUnread: [
+        {
+          id: 'sample-message-1',
+          email: 'fran@example.com',
+          projectType: 'saas',
+          message: 'We are moving a billing portal to a new stack and need an estimate this month.',
+          createdAt: ago(3.2),
+        },
+        {
+          id: 'sample-message-2',
+          email: 'gil@example.com',
+          projectType: 'landing',
+          message: null,
+          createdAt: ago(0.2),
+        },
+      ],
     },
     sessions: { active: 1 },
-    recentSignups: [],
+    recentSignups,
   }
 }
 
-async function readContactStats(db: Awaited<ReturnType<typeof loadDb>>, weekAgo: Date) {
-  const [{ total }] = await db.select({ total: count() }).from(contactMessages)
-  const [{ total: unread }] = await db
-    .select({ total: count() })
-    .from(contactMessages)
-    .where(eq(contactMessages.status, 'new'))
-  const [{ total: newThisWeek }] = await db
-    .select({ total: count() })
-    .from(contactMessages)
-    .where(gte(contactMessages.createdAt, weekAgo))
-  const byTypeRows = await db
-    .select({ projectType: contactMessages.projectType, total: count() })
-    .from(contactMessages)
-    .groupBy(contactMessages.projectType)
+type Db = Awaited<ReturnType<typeof loadDb>>
 
-  const byType = { saas: 0, landing: 0, webapp: 0 }
-  for (const row of byTypeRows) {
-    const key = (row.projectType ?? '') as keyof typeof byType
-    if (key in byType) byType[key] = Number(row.total) || 0
-  }
+async function readContactStats(db: Db, weekAgo: Date) {
+  const isUnread = eq(contactMessages.status, 'new')
+  const [byStatus, [{ total: newThisWeek }], byTypeRows, oldestUnread] = await Promise.all([
+    db
+      .select({ status: contactMessages.status, total: count() })
+      .from(contactMessages)
+      .groupBy(contactMessages.status),
+    db
+      .select({ total: count() })
+      .from(contactMessages)
+      .where(gte(contactMessages.createdAt, weekAgo)),
+    db
+      .select({ key: contactMessages.projectType, total: count() })
+      .from(contactMessages)
+      .where(isUnread)
+      .groupBy(contactMessages.projectType),
+    db
+      .select({
+        id: contactMessages.id,
+        email: contactMessages.email,
+        projectType: contactMessages.projectType,
+        message: sql<string | null>`left(${contactMessages.message}, ${PREVIEW_LENGTH})`,
+        createdAt: contactMessages.createdAt,
+      })
+      .from(contactMessages)
+      .where(isUnread)
+      .orderBy(asc(contactMessages.createdAt))
+      .limit(QUEUE_ROWS),
+  ])
+  const unread = tally(byTypeRows, PROJECT_TYPES)
 
   return {
-    total: Number(total) || 0,
-    unread: Number(unread) || 0,
-    newThisWeek: Number(newThisWeek) || 0,
-    byType,
+    total: byStatus.reduce((total, row) => total + Number(row.total), 0),
+    unread: unread.total,
+    newThisWeek: Number(newThisWeek),
+    unreadByType: unread.parts,
+    oldestUnread: oldestUnread.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
   }
 }
 
-export const getDashboardStatsFn = createServerFn({ method: 'GET' })
-  .validator(z.void())
-  .handler(async (): Promise<DashboardStats> => {
-    if (isE2E) return sampleStats()
-    await requireAuthUser()
-
-    const db = await loadDb()
-    const now = new Date()
-    const weekAgo = new Date(now.getTime() - ONE_WEEK_MS)
-    const twoWeeksAgo = new Date(now.getTime() - 2 * ONE_WEEK_MS)
-
-    const contactStats = (await isAllowed('contact_messages.read'))
-      ? await readContactStats(db, weekAgo)
-      : null
-
-    // Accounts, sign-ups and sessions describe other people.
-    if (!(await isAllowed('users.read'))) {
-      return { users: null, contactMessages: contactStats, sessions: null, recentSignups: [] }
-    }
-
-    const [{ total: usersTotal }] = await db.select({ total: count() }).from(users)
-    const [{ total: usersThisWeek }] = await db
-      .select({ total: count() })
+async function readUserStats(db: Db, now: Date) {
+  // Whole 24-hour steps back from now. Both sides are UTC without a zone, as the column is.
+  const day = sql<number>`floor(extract(epoch from (${now.toISOString()}::timestamp - ${users.createdAt})) / 86400)::int`
+  const [roleRows, providerRows, dayRows, [{ total: active }], recentRows] = await Promise.all([
+    db.select({ key: users.role, total: count() }).from(users).groupBy(users.role),
+    db.select({ key: users.provider, total: count() }).from(users).groupBy(users.provider),
+    db
+      .select({ day, total: count() })
       .from(users)
-      .where(gte(users.createdAt, weekAgo))
-    const [{ total: usersLastWeek }] = await db
-      .select({ total: count() })
-      .from(users)
-      .where(and(gte(users.createdAt, twoWeeksAgo), lt(users.createdAt, weekAgo)))
-    const usersByRoleRows = await db
-      .select({ role: users.role, total: count() })
-      .from(users)
-      .groupBy(users.role)
-    const usersByProviderRows = await db
-      .select({ provider: users.provider, total: count() })
-      .from(users)
-      .groupBy(users.provider)
-    const [{ total: sessionsActive }] = await db
-      .select({ total: count() })
-      .from(authSessions)
-      .where(gt(authSessions.expiresAt, now))
-    const recentSignupsRows = await db
+      .where(gt(users.createdAt, new Date(now.getTime() - TREND_DAYS * DAY_MS)))
+      .groupBy(sql`1`),
+    db.select({ total: count() }).from(authSessions).where(gt(authSessions.expiresAt, now)),
+    db
       .select({
         id: users.id,
         name: users.name,
@@ -143,40 +189,41 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
       })
       .from(users)
       .orderBy(desc(users.createdAt))
-      .limit(5)
+      .limit(RECENT_ACCOUNTS),
+  ])
+  const byRole = tally(roleRows, ROLES)
 
-    const byRole = { super_admin: 0, admin: 0, user: 0 }
-    for (const row of usersByRoleRows) {
-      const key = (row.role ?? 'user') as keyof typeof byRole
-      if (key in byRole) byRole[key] = Number(row.total) || 0
-    }
+  return {
+    users: {
+      total: byRole.total,
+      byRole: byRole.parts,
+      byProvider: tally(providerRows, PROVIDERS).parts,
+      ...accountTrend(dayRows),
+    },
+    sessions: { active: Number(active) },
+    recentSignups: recentRows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+  }
+}
 
-    const byProvider = { 'better-auth': 0, clerk: 0, local: 0 }
-    for (const row of usersByProviderRows) {
-      const key = (row.provider ?? 'local') as keyof typeof byProvider
-      if (key in byProvider) byProvider[key] = Number(row.total) || 0
-    }
+export const getDashboardStatsFn = createServerFn({ method: 'GET' })
+  .validator(z.void())
+  .handler(async (): Promise<DashboardStats> => {
+    const now = new Date()
+    if (isE2E) return sampleStats(now)
+    await requireAuthUser()
 
-    return {
-      users: {
-        total: Number(usersTotal) || 0,
-        newThisWeek: Number(usersThisWeek) || 0,
-        newLastWeek: Number(usersLastWeek) || 0,
-        byRole,
-        byProvider,
-      },
-      contactMessages: contactStats,
-      sessions: {
-        active: Number(sessionsActive) || 0,
-      },
-      recentSignups: recentSignupsRows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        avatar: row.avatar,
-        role: row.role,
-        provider: row.provider,
-        createdAt: row.createdAt.toISOString(),
-      })),
-    }
+    const db = await loadDb()
+    const [mayReadMessages, mayReadUsers] = await Promise.all([
+      isAllowed('contact_messages.read'),
+      // Accounts, sign-ups and sessions describe other people.
+      isAllowed('users.read'),
+    ])
+    const [contactStats, userStats] = await Promise.all([
+      mayReadMessages ? readContactStats(db, new Date(now.getTime() - 7 * DAY_MS)) : null,
+      mayReadUsers
+        ? readUserStats(db, now)
+        : { users: null, sessions: null, recentSignups: [] as RecentSignup[] },
+    ])
+
+    return { asOf: now.toISOString(), contactMessages: contactStats, ...userStats }
   })

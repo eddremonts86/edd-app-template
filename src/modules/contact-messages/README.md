@@ -14,8 +14,8 @@ dashboard.
   `contact_messages` table, returns the saved record.
 - **`/dashboard/contact-messages`** — admin-only inbox: list, mark
   as read, mark as resolved, delete.
-- **Dashboard widget** — `UnreadContactMessagesWidget` shows the
-  unread count and links to the inbox.
+- **Dashboard** — the unread queue on `/dashboard` lives in the
+  `dashboard` module and marks messages as read through this one.
 - **Sidebar entry** — appears in the "Administration" section, only
   for users with `admin` or `super_admin` role.
 
@@ -30,8 +30,7 @@ src/modules/contact-messages/
 │   ├── contact-messages.table.ts    # collection behind the messages table
 │   └── contact-messages.queries.ts  # TanStack Query hooks
 ├── components/
-│   ├── ContactMessagesPage.tsx
-│   └── UnreadContactMessagesWidget.tsx
+│   └── ContactMessagesPage.tsx
 └── model/
     └── types.ts              # ContactMessage, ContactMessageStatus
 ```
@@ -43,7 +42,6 @@ src/modules/contact-messages/
 export * from './api/contact-messages.fn'
 export * from './api/contact-messages.queries'
 export { ContactMessagesPage } from './components/ContactMessagesPage'
-export { UnreadContactMessagesWidget } from './components/UnreadContactMessagesWidget'
 export { contactMessagesModule } from './manifest'
 export * from './model/types'
 ```

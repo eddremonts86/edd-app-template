@@ -4,6 +4,7 @@ import { HeadContent, Scripts, useRouteContext } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import * as React from 'react'
 import { useDevtoolsVisibility } from '@/modules/settings'
+import { intlLocale } from '@/shared/lib/i18n/locales'
 import { AppProviders } from '@/shared/providers'
 import { RootErrorContent } from './-root-components/RootErrorContent'
 
@@ -42,7 +43,7 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
   const { locale } = useRouteContext({ from: '__root__' })
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={intlLocale(locale)} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

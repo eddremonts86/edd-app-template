@@ -228,7 +228,13 @@ export const getInboxNotificationsFn = createServerFn({ method: 'GET' })
     const db = await loadDb()
     const limit = Math.max(1, Math.min(data.limit, 25))
     const [rows, unreadCount] = await Promise.all([
-      db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt)).limit(limit),
+      // Unread only: the newest messages can all be read while older ones still wait.
+      db
+        .select()
+        .from(contactMessages)
+        .where(eq(contactMessages.status, 'new'))
+        .orderBy(desc(contactMessages.createdAt))
+        .limit(limit),
       cappedCount(db, contactMessages, eq(contactMessages.status, 'new')),
     ])
 

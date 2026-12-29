@@ -1,124 +1,129 @@
-import { IconMail, IconShieldCheck, IconUsers } from '@tabler/icons-react'
+import { IconAlertTriangle, IconLock } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { UnreadContactMessagesWidget } from '@/modules/contact-messages'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { Card } from '@/components/ui/card'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useCurrentUser } from '@/modules/users'
+import { cn } from '@/shared/lib/utils'
 import { useDashboardStats } from '../api/dashboard.queries'
-import { ContactByTypeWidget } from './widgets/ContactByTypeWidget'
-import { QuickLinksWidget } from './widgets/QuickLinksWidget'
+import { AccountsCard } from './widgets/AccountsCard'
+import { AccountTrendCard } from './widgets/AccountTrendCard'
+import { DashboardHeader } from './widgets/DashboardHeader'
 import { RecentSignupsWidget } from './widgets/RecentSignupsWidget'
-import { StatCard } from './widgets/StatCard'
-import { UsersOverviewWidget } from './widgets/UsersOverviewWidget'
-import { WelcomeHero } from './widgets/WelcomeHero'
+import { UnreadQueueCard } from './widgets/UnreadQueueCard'
 
-// Internal routes: a ChevronRight, not an ExternalLink icon that promises a new tab.
-const STARTER_ROUTES = [
-  { to: '/starter/architecture', labelKey: 'dashboard.starterRoutes.architecture' },
-  { to: '/starter/module-map', labelKey: 'dashboard.starterRoutes.moduleMap' },
-  { to: '/starter/design-tokens', labelKey: 'dashboard.starterRoutes.designTokens' },
-  { to: '/starter/conventions', labelKey: 'dashboard.starterRoutes.conventions' },
-] as const
+const TREND_ROW = 'grid grid-cols-1 gap-6 xl:grid-cols-5'
+
+function SkeletonCard({ className }: Readonly<{ className: string }>) {
+  return (
+    <Card data-card className={cn('flex flex-col gap-4 p-6', className)}>
+      <Skeleton className="h-6 w-40" />
+      <Skeleton className="flex-1" />
+    </Card>
+  )
+}
+
+/** Nothing loaded, or a refresh failed over numbers that are now old. Never a zero. */
+function LoadError({ isStale, onRetry }: Readonly<{ isStale: boolean; onRetry: () => void }>) {
+  const { t } = useTranslation()
+  return (
+    <Alert variant={isStale ? 'warning' : 'destructive'}>
+      <IconAlertTriangle className="size-5" aria-hidden />
+      {/* AlertTitle is an h5, a level this page skips. */}
+      <h2 className="mb-1 text-sm font-semibold">
+        {isStale ? t('dashboard.overview.stale.title') : t('dashboard.error.title')}
+      </h2>
+      <AlertDescription className="space-y-3 text-sm text-foreground opacity-100">
+        <p>
+          {isStale ? t('dashboard.overview.stale.description') : t('dashboard.error.description')}
+        </p>
+        <Button variant="outline" className="h-11 md:h-9" onClick={onRetry}>
+          {t('common.retry')}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+function NothingToShow() {
+  const { t } = useTranslation()
+  return (
+    <Card data-card className="flex min-h-80">
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <IconLock aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle>{t('dashboard.overview.noAccess.title')}</EmptyTitle>
+          <EmptyDescription>{t('dashboard.overview.noAccess.description')}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Link
+            to="/dashboard/help"
+            className={cn(buttonVariants({ variant: 'outline' }), 'h-11 md:h-9')}
+          >
+            {t('sidebar.secondary.help')}
+          </Link>
+        </EmptyContent>
+      </Empty>
+    </Card>
+  )
+}
 
 export function DashboardPage() {
-  const { t } = useTranslation()
-  const { data, isLoading } = useDashboardStats()
+  const { can, isReady } = useCurrentUser()
+  const { data, isPending, isError, isFetching, refetch } = useDashboardStats()
+  const retry = () => void refetch()
 
+  const messages = data?.contactMessages
   const users = data?.users
-  const cm = data?.contactMessages
-  const sessions = data?.sessions
-  const newDelta = users ? users.newThisWeek - users.newLastWeek : 0
-  // The server sends null for what the caller may not read: leave those cards out.
-  const showUsers = users !== null
-  const showMessages = cm !== null
+  // While loading, draw only the boxes this person will get.
+  const expects = (permission: string) => isPending && (!isReady || can(permission))
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-500">
-      <WelcomeHero />
+    <div className="flex flex-col gap-6" aria-busy={isPending}>
+      <DashboardHeader
+        data={data}
+        isLoading={isPending}
+        isFetching={isFetching}
+        onRefresh={retry}
+      />
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-border/70 bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{t('dashboard.starterRoutes.label')}</span>
-        <div className="flex items-center gap-4 flex-wrap">
-          {STARTER_ROUTES.map(({ to, labelKey }) => (
-            <Link
-              key={to}
-              to={to}
-              className="hover:text-primary transition-colors flex items-center gap-1"
-            >
-              {t(labelKey)}
-              <ChevronRight className="h-3 w-3" aria-hidden />
-            </Link>
-          ))}
-        </div>
-      </div>
+      {isError ? <LoadError isStale={data !== undefined} onRetry={retry} /> : null}
+      {data && !messages && !users ? <NothingToShow /> : null}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {/* Core KPIs Row */}
-        <div className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {showUsers ? (
-            <>
-              <StatCard
-                label={t('dashboard.overview.stats.totalUsers')}
-                value={users?.total ?? 0}
-                hint={t('dashboard.overview.stats.registeredUsers')}
-                icon={<IconUsers className="h-5 w-5" aria-hidden />}
-                isLoading={isLoading}
-                accent="primary"
-                trend={
-                  users
-                    ? {
-                        value: Math.abs(newDelta),
-                        label: t(
-                          newDelta >= 0
-                            ? 'dashboard.overview.stats.trendUp'
-                            : 'dashboard.overview.stats.trendDown',
-                        ),
-                      }
-                    : undefined
-                }
-              />
-              <StatCard
-                label={t('dashboard.overview.stats.activeSessions')}
-                value={sessions?.active ?? 0}
-                hint={t('dashboard.overview.stats.activeSessionsHint')}
-                icon={<IconShieldCheck className="h-5 w-5" aria-hidden />}
-                isLoading={isLoading}
-                accent="violet"
-              />
-            </>
-          ) : null}
-          {showMessages ? (
-            <StatCard
-              label={t('dashboard.overview.stats.unreadMessages')}
-              value={cm?.unread ?? 0}
-              hint={t('dashboard.overview.stats.unreadMessagesHint', {
-                count: cm?.newThisWeek ?? 0,
-              })}
-              icon={<IconMail className="h-5 w-5" aria-hidden />}
-              isLoading={isLoading}
-              accent="amber"
-            />
-          ) : null}
-        </div>
+      {messages ? <UnreadQueueCard messages={messages} /> : null}
+      {expects('contact_messages.read') ? <SkeletonCard className="min-h-72" /> : null}
 
-        {/* Users Overview & Recent Signups */}
-        {showUsers ? (
-          <>
-            <UsersOverviewWidget className="md:col-span-2 xl:col-span-2" />
-            <RecentSignupsWidget className="md:col-span-1 xl:col-span-1" />
-          </>
-        ) : null}
-
-        {/* Feedback / Contact & Action Links */}
-        {showMessages ? (
-          <>
-            <div className="md:col-span-1 xl:col-span-1">
-              <UnreadContactMessagesWidget />
-            </div>
-            <ContactByTypeWidget className="md:col-span-1 xl:col-span-1" />
-          </>
-        ) : null}
-        <QuickLinksWidget className="md:col-span-1 xl:col-span-1" />
-      </div>
+      {data && users ? (
+        <>
+          <div className={TREND_ROW}>
+            <AccountTrendCard users={users} asOf={data.asOf} isHero={!messages} />
+            <RecentSignupsWidget accounts={data.recentSignups} />
+          </div>
+          <AccountsCard users={users} activeSessions={data.sessions?.active ?? 0} />
+        </>
+      ) : null}
+      {expects('users.read') ? (
+        <>
+          <div className={TREND_ROW}>
+            <SkeletonCard className="min-h-96 xl:col-span-3" />
+            <SkeletonCard className="min-h-96 xl:col-span-2" />
+          </div>
+          <SkeletonCard className="min-h-60" />
+        </>
+      ) : null}
     </div>
   )
 }

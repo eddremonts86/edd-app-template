@@ -625,66 +625,66 @@
     "title": "Dashboard",
     "description": "Welcome to your dashboard.",
     "overview": {
-      "welcome": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening",
-        "fallbackName": "there",
-        "salute": "Welcome back, {{name}}",
-        "subtitle": "Here is what is happening across your workspace today."
+      "summary": {
+        "accounts_one": "{{value}} new account in the last 7 days",
+        "accounts": "{{value}} new accounts in the last 7 days",
+        "more": "{{value}} more than in the 7 days before",
+        "fewer": "{{value}} fewer than in the 7 days before",
+        "same": "the same as in the 7 days before",
+        "unread_one": "{{value}} unread message, it arrived {{when}}.",
+        "unread": "{{value}} unread messages, the oldest arrived {{when}}.",
+        "allRead": "No unread messages."
       },
-      "stats": {
-        "totalUsers": "Total users",
-        "registeredUsers": "Registered users",
-        "activeSessions": "Active sessions",
-        "activeSessionsHint": "Currently signed in",
-        "unreadMessages": "Unread messages",
-        "unreadMessagesHint": "{{count}} arrived in the last 7 days",
-        "trendUp": "vs last week",
-        "trendDown": "vs last week"
+      "updatedAt": "Updated {{time}}",
+      "openInbox": "Open inbox",
+      "openUsers": "View users",
+      "undo": "Undo",
+      "other": "Other",
+      "queue": {
+        "title": "Unread messages",
+        "received": "{{week}} received in the last 7 days, {{total}} in total",
+        "reply": "Reply",
+        "replyTo": "Reply to {{email}} by email",
+        "markReadOf": "Mark as read: message from {{email}}",
+        "showing": "Showing the {{shown}} oldest of {{total}}",
+        "emptyTitle": "Nothing waiting",
+        "emptyDescription": "New messages from the contact form appear here."
       },
-      "usersOverview": {
-        "title": "Users overview",
-        "description": "Breakdown by role and authentication provider.",
-        "totalLabel": "Total users",
-        "vsLastWeek": "vs. last week",
-        "byRole": "By role",
-        "byProvider": "By provider"
+      "projectTypes": {
+        "saas": "SaaS",
+        "landing": "Landing",
+        "webapp": "Web app"
+      },
+      "trend": {
+        "title": "New accounts",
+        "thisWeek": "last 7 days",
+        "lastWeek": "7 days before",
+        "empty": "No new accounts in the last 14 days.",
+        "bars": "Each bar is 24 hours, ending at {{time}}."
       },
       "recentSignups": {
-        "title": "Recent signups",
-        "description": "The latest people to join your workspace.",
-        "empty": "No signups yet.",
-        "viewAll": "View all users"
+        "title": "Newest accounts",
+        "empty": "No accounts yet."
       },
-      "contactByType": {
-        "title": "Contact requests",
-        "description": "Distribution by project type.",
-        "totalLabel": "Total received",
-        "empty": "No contact messages yet.",
-        "viewAll": "View inbox",
-        "types": {
-          "saas": "SaaS",
-          "landing": "Landing",
-          "webapp": "Web app"
-        }
+      "accounts": {
+        "title": "All accounts",
+        "sessions_one": "{{value}} Better Auth session still valid",
+        "sessions": "{{value}} Better Auth sessions still valid",
+        "byRole": "By role",
+        "byProvider": "By sign-in method"
       },
-      "quickLinks": {
-        "title": "Quick links",
-        "description": "Jump to the modules you use the most.",
-        "users": "Users",
-        "usersDesc": "Manage members and roles",
-        "messages": "Inbox",
-        "messagesDesc": "Review contact requests",
-        "help": "Help",
-        "helpDesc": "Docs and shortcuts",
-        "settings": "Settings",
-        "settingsDesc": "System and preferences"
+      "stale": {
+        "title": "Could not refresh",
+        "description": "The numbers below are from the last update that worked."
+      },
+      "noAccess": {
+        "title": "No numbers for your role",
+        "description": "Accounts and contact messages are shown to people who manage them. Ask an administrator if you need them."
       },
       "providers": {
         "better-auth": "Better Auth",
         "clerk": "Clerk",
-        "local": "Local"
+        "local": "No sign-in yet"
       }
     },
     "stats": {
@@ -752,13 +752,6 @@
       "pending": "pending",
       "title": "Notifications",
       "toggle": "Toggle notifications"
-    },
-    "starterRoutes": {
-      "label": "Starter routes",
-      "architecture": "Architecture guide",
-      "moduleMap": "Module map",
-      "designTokens": "Design tokens",
-      "conventions": "Project conventions"
     }
   },
   "analytics": {
@@ -1083,6 +1076,7 @@
     "edit": "Edit User",
     "delete": "Delete User",
     "roles": {
+      "super_admin": "Super admin",
       "admin": "Administrator",
       "user": "User"
     },
@@ -1137,13 +1131,6 @@
       "item1": "Make sure you have the correct permissions (administrator role required).",
       "item2": "Make sure you are authenticated in the workspace.",
       "item3": "Consult the technical guide on role management."
-    },
-    "widget": {
-      "title": "Unread contact messages",
-      "description": "Track new inbound briefs waiting for follow-up.",
-      "refresh": "Refresh unread contact messages",
-      "empty": "No unread briefs right now.",
-      "viewAll": "Open contact inbox"
     },
     "backToDashboard": "Back to Dashboard"
   },
