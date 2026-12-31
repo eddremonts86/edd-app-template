@@ -55,3 +55,8 @@ jobs:
       # and fails the deploy. Built, not pushed.
       - name: Build the image Coolify will build
         run: docker build --target prod -t edd-app-template:ci .
+
+      # The container migrates its own database before it serves, so a deploy
+      # depends on this. Fresh database, restart, and a migration that fails.
+      - name: The image migrates before it serves
+        run: bash scripts/verify/image-migrates.sh edd-app-template:ci

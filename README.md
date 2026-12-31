@@ -290,6 +290,21 @@ The image build is the step that matters. Coolify does not run `pnpm build` — 
 builds this `Dockerfile`. A lockfile that drifted or a dependency added without
 committing the lock passes every other check and fails the deploy.
 
+### Migrations
+
+The container applies pending migrations before it serves (`CMD` in the
+`Dockerfile`), so a deploy needs no manual step. If one fails, its transaction
+rolls back, the container exits, the deploy fails and the previous version keeps
+serving. Two rules follow:
+
+- **The released version must survive the new schema.** It keeps serving until
+  the new container is healthy, so drop or rename a column one deploy after the
+  code stops using it.
+- **Run a slow migration by hand first.** The health check gives the container
+  about two minutes to start serving.
+
+`scripts/verify/image-migrates.sh` checks this in CI on a throwaway Postgres.
+
 ### Enabling it
 
 Three repository secrets. Without them `deploy.yml` skips with a notice rather

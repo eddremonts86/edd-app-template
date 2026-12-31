@@ -29,6 +29,9 @@ COPY . .
 
 RUN pnpm build
 
+# What the production container needs to migrate, with its paths kept: a COPY with globs would flatten them.
+RUN mkdir /migrator && cp --parents scripts/db/migrate.ts drizzle/*.sql src/modules/*/migrations/*.sql /migrator
+
 # Production dependencies, pruned in their own stage: pruning after the COPY in `prod` only hides the dev
 # packages, which stay in the layer below. Native binaries come compiled from `base`.
 FROM base AS prod-deps
@@ -57,6 +60,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 
 COPY --from=builder /app/dist ./dist
 COPY server.prod.mjs ./server.prod.mjs
+COPY --from=builder /migrator ./
 
 EXPOSE 2999
 
@@ -72,4 +76,9 @@ EXPOSE 2999
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||2999)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", "server.prod.mjs"]
+# Migrate, then serve. A failed migration exits before the server listens, so the deploy fails its health
+# check and the previous container keeps serving. That container also runs against the new schema until the
+# switch, so a migration must not break the released version. Node runs the .ts by stripping its types.
+# ponytail: no lock, one container starts per deploy; add one before running several replicas. The health
+# check allows about two minutes: run a longer migration by hand before the deploy.
+CMD ["sh", "-c", "node scripts/db/migrate.ts && exec node server.prod.mjs"]
