@@ -70,7 +70,8 @@ jobs:
           set -euo pipefail
 
           response=$(mktemp)
-          status=$(curl -sS -o "$response" -w '%{http_code}' \
+          # Coolify 4.7 answers 405 to a GET here.
+          status=$(curl -sS -X POST -o "$response" -w '%{http_code}' \
             -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
             "${COOLIFY_API_URL%/}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}&force=false")
 
