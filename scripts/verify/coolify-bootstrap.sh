@@ -72,7 +72,7 @@ put_env BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
 put_env DB_CONFIG_SECRET "$(openssl rand -base64 32)"
 
 echo "==> 3/4  deploy"
-DEPLOY=$(api "$API/api/v1/deploy?uuid=$APP_UUID&force=false")
+DEPLOY=$(api -X POST "$API/api/v1/deploy?uuid=$APP_UUID&force=false")
 echo "$DEPLOY"
 DEPLOY_UUID=$(echo "$DEPLOY" | python3 -c 'import json,sys; d=json.load(sys.stdin).get("deployments",[{}])[0]; print(d.get("deployment_uuid",""))')
 # Optional here, mandatory in CI: no id means nothing was queued.
