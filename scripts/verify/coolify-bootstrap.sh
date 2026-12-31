@@ -89,7 +89,7 @@ for _ in $(seq 1 120); do
 done
 
 echo
-echo "Now run the migrations once, from the app container's terminal in Coolify:"
-echo "    pnpm db:migrate && pnpm db:seed:admin"
+echo "The container migrated the database before it started. It creates no account: the image has no"
+echo "seed script, so run pnpm db:seed:admin from a checkout that can reach the database."
 echo
 curl -sS -o /dev/null -w "$DOMAIN/api/health -> HTTP %{http_code}\n" "$DOMAIN/api/health" || true
