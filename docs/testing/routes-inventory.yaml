@@ -1,5 +1,5 @@
 metadata:
-  generatedAt: 2026-09-14
+  generatedAt: 2026-12-29
   source:
     - src/routes
     - src/routeTree.gen.ts
@@ -40,11 +40,6 @@ uiRoutes:
     authRequired: true
     nestedUnder: /dashboard
     params: []
-  - path: /dashboard/admin/database
-    module: database
-    authRequired: true
-    nestedUnder: /dashboard/admin
-    params: []
   - path: /dashboard/contact-messages
     module: contact-messages
     authRequired: true
@@ -72,6 +67,16 @@ uiRoutes:
     authRequired: true
     nestedUnder: /dashboard/settings
     params: []
+  - path: /dashboard/settings/billing
+    module: billing
+    authRequired: true
+    nestedUnder: /dashboard/settings
+    params: []
+  - path: /dashboard/settings/database
+    module: database
+    authRequired: true
+    nestedUnder: /dashboard/settings
+    params: []
   - path: /dashboard/settings/dev_tools
     module: dev-tools
     authRequired: true
@@ -79,6 +84,11 @@ uiRoutes:
     params: []
   - path: /dashboard/settings/ia_config
     module: settings-ai
+    authRequired: true
+    nestedUnder: /dashboard/settings
+    params: []
+  - path: /dashboard/settings/permissions
+    module: permissions
     authRequired: true
     nestedUnder: /dashboard/settings
     params: []
@@ -91,6 +101,21 @@ uiRoutes:
     module: system
     authRequired: true
     nestedUnder: /dashboard/settings
+    params: []
+  - path: /dashboard/settings/themes
+    module: themes
+    authRequired: true
+    nestedUnder: /dashboard/settings
+    params: []
+  - path: /dashboard/settings/users
+    module: users
+    authRequired: true
+    nestedUnder: /dashboard/settings
+    params: []
+  - path: /dashboard/system
+    module: system
+    authRequired: true
+    nestedUnder: /dashboard
     params: []
   - path: /dashboard/users
     module: users
@@ -179,6 +204,11 @@ uiRoutes:
     params: []
   - path: /support/guides
     module: guides
+    authRequired: false
+    nestedUnder: null
+    params: []
+  - path: /theme-preview
+    module: theme-preview
     authRequired: false
     nestedUnder: null
     params: []

@@ -29,7 +29,7 @@ test.describe('Entities CRUD E2E', () => {
     const userName = unique('PW User')
     const updatedUserName = `${userName} Updated`
     const userEmail = `${userName.toLowerCase().replace(/\s+/g, '-')}@example.com`
-    await page.goto('/dashboard/users')
+    await page.goto('/dashboard/settings/users')
     await ensureUsersPageReady(page)
 
     const newUserButton = page.getByRole('button', {

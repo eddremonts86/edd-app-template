@@ -17,9 +17,10 @@ const WITHOUT_PERMISSION: Record<string, string> = {
   getAppAuthSession: 'public: who is signed in, if anyone',
   getPasswordResetAvailability: 'public: the sign-in page',
   ensureAppAuthSession: 'signed in: the caller’s own session',
+  getMyAccountFn: 'signed in: the caller’s own profile and sessions',
+  closeMySessionsFn: 'signed in: the caller’s own sessions',
+  readMyNoticesFn: 'signed in: the caller’s own notices',
   syncAuthenticatedUserFn: 'signed in: the caller’s own profile',
-  getBillingPanelFn: 'signed in: the caller’s own subscription',
-  createPortalLinkFn: 'signed in: the caller’s own subscription',
   'routes/api/ai/chat/route.tsx': 'signed in: checked in the chat handler',
   'routes/api/ai/chat/completions.tsx': 'signed in: checked in the chat handler',
   'routes/api/ai/search.tsx': 'signed in: documentation search',
@@ -72,7 +73,7 @@ describe('permission guard', () => {
 
   it('checks only permissions that a module declares', () => {
     const used =
-      /(?:requirePermission\([^,()]*,\s*|isAllowed\(|chatMay\(|refuseAccess\(|denied\(|\bcan\((?:\w+, )?|requiredPermission: |rolesWithPermission\()'([\w.-]+)'/g
+      /(?:requirePermission\([^,()]*,\s*|isAllowed\(|chatMay\(|refuseAccess\(|denied\(|\bcan\((?:\w+, )?|requiredPermission: |listUserIdsWithPermission\()'([\w.-]+)'/g
     const unknown = sources.flatMap(({ file, code }) =>
       [...code.matchAll(used)]
         .filter(([, permission]) => !permissionCatalogue.has(permission))
@@ -100,6 +101,12 @@ describe('permission guard', () => {
       .filter(({ file }) => file !== 'modules/ai/server/chat-sources.ts')
       .filter(({ code }) => /shared\/lib\/db|\bgetDb\b|\bloadDb\b/.test(code))
 
-    expect(elsewhere.map(({ file }) => file)).toEqual([])
+    // The token counter has the module's own table, and must never know of any other.
+    expect(elsewhere.map(({ file }) => file)).toEqual(['modules/ai/server/usage-store.ts'])
+    expect(elsewhere[0]!.code).not.toMatch(/shared\/lib\/db\/(schema|index)|chat-sources/)
+    expect(elsewhere[0]!.code.match(/\.(from|insert|update|delete)\(\w*/g)).toEqual([
+      '.insert(aiUsage',
+      '.from(aiUsage',
+    ])
   })
 })

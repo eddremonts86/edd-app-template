@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { AiChatSurface, createChatConfig, welcomeTexts } from '../chat'
 
 /**
@@ -26,11 +27,8 @@ export function HelpChatPage() {
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
-      <div className="shrink-0 space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">{t('ai.chat.title')}</h1>
-        <p className="text-muted-foreground">{t('ai.chat.emptyDescription')}</p>
-      </div>
+    <div className="flex h-full min-h-0 flex-col gap-6">
+      <PageHeader title={t('sidebar.secondary.help')} description={t('ai.chat.emptyDescription')} />
 
       <AiChatSurface
         config={config}

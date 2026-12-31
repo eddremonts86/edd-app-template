@@ -1,3 +1,5 @@
+import { IconArrowLeft, IconEye, IconPencil } from '@tabler/icons-react'
+import { useBlocker } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,79 +12,115 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCurrentUser } from '@/modules/users'
+import { cn } from '@/shared/lib/utils'
 import type { ActiveSlots, StoredTheme } from '../../api/theme-store.server'
 import { useThemeActions } from '../../api/theme.queries'
-import { contrastRatio, fixLightness } from '../../model/color'
-import { contrastFailures, effectiveColors, isReadable } from '../../model/contrast'
+import { effectiveColors, isReadable } from '../../model/contrast'
 import { completeMode, DEFAULT_FONTS, DEFAULT_RADIUS } from '../../model/defaults'
 import {
+  BRAND_TOKENS,
   type ColorToken,
   type FontKind,
   FONTS,
   type Oklch,
-  oklchToCss,
   type Shadow,
   type ShadowLevel,
   THEME_MODES,
   type ThemeMode,
   type ThemeVersion,
 } from '../../model/theme'
-import { ColorControl } from './ColorControl'
+import { ColorList } from './ColorList'
 import { CssExchange } from './CssExchange'
 import { NumberSlider } from './NumberSlider'
+import { Readability } from './Readability'
 import { ShadowEditor } from './ShadowEditor'
+import { ThemeHistory } from './ThemeHistory'
 import { ThemePreview } from './ThemePreview'
 
-/** The brand colour shows up under these names too; linked, they move as one. */
-const BRAND: ColorToken[] = ['primary', 'ring', 'sidebar-primary', 'sidebar-ring']
-
-/** A surface and the text written on it sit in the same row. */
-const GROUPS: Array<{ id: string; rows: Array<[ColorToken, ColorToken?]> }> = [
-  { id: 'brand', rows: [['primary', 'primary-foreground']] },
+/** Every colour, by where in the app it is seen. */
+const COLOR_TABS: Array<{ id: string; groups: Array<{ id: string; tokens: ColorToken[] }> }> = [
   {
-    id: 'status',
-    rows: [
-      ['success', 'success-foreground'],
-      ['warning', 'warning-foreground'],
-      ['info', 'info-foreground'],
+    id: 'brand',
+    groups: [
+      {
+        id: 'brand',
+        tokens: [
+          'primary',
+          'primary-foreground',
+          'secondary',
+          'secondary-foreground',
+          'accent',
+          'accent-foreground',
+          'ring',
+        ],
+      },
     ],
   },
   {
     id: 'surfaces',
-    rows: [
-      ['background', 'foreground'],
-      ['card', 'card-foreground'],
-      ['popover', 'popover-foreground'],
-    ],
-  },
-  {
-    id: 'soft',
-    rows: [
-      ['secondary', 'secondary-foreground'],
-      ['muted', 'muted-foreground'],
-      ['accent', 'accent-foreground'],
-      ['destructive', 'destructive-foreground'],
+    groups: [
+      {
+        id: 'surfaces',
+        tokens: [
+          'background',
+          'foreground',
+          'card',
+          'card-foreground',
+          'popover',
+          'popover-foreground',
+          'muted',
+          'muted-foreground',
+          'border',
+          'input',
+        ],
+      },
     ],
   },
   {
     id: 'sidebar',
-    rows: [
-      ['sidebar', 'sidebar-foreground'],
-      ['sidebar-primary', 'sidebar-primary-foreground'],
-      ['sidebar-accent', 'sidebar-accent-foreground'],
-      ['sidebar-border', 'sidebar-ring'],
+    groups: [
+      {
+        id: 'sidebar',
+        tokens: [
+          'sidebar',
+          'sidebar-foreground',
+          'sidebar-accent',
+          'sidebar-accent-foreground',
+          'sidebar-primary',
+          'sidebar-primary-foreground',
+          'sidebar-border',
+          'sidebar-ring',
+        ],
+      },
     ],
   },
-  { id: 'lines', rows: [['border', 'input'], ['ring']] },
-  { id: 'charts', rows: [['chart-1', 'chart-2'], ['chart-3', 'chart-4'], ['chart-5']] },
+  {
+    id: 'status',
+    groups: [
+      {
+        id: 'status',
+        tokens: [
+          'success',
+          'success-foreground',
+          'warning',
+          'warning-foreground',
+          'info',
+          'info-foreground',
+          'destructive',
+          'destructive-foreground',
+        ],
+      },
+      { id: 'charts', tokens: ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] },
+    ],
+  },
 ]
+const TABS = [...COLOR_TABS.map((tab) => tab.id), 'shape', 'history', 'css']
 
 export function ThemeEditor({
   theme,
@@ -97,14 +135,19 @@ export function ThemeEditor({
 }>) {
   const { t } = useTranslation()
   const actions = useThemeActions()
+  const { can } = useCurrentUser()
   const nameId = useId()
-  const linkId = useId()
+  const fontId = useId()
 
   const modes = THEME_MODES.filter((mode) => theme.applied[mode])
   const [mode, setMode] = useState<ThemeMode>(modes[0]!)
-  const [selected, setSelected] = useState<ColorToken | null>(null)
+  const [tab, setTab] = useState('brand')
+  const [selected, setSelected] = useState<ColorToken | null>('primary')
   const [linked, setLinked] = useState(true)
+  // Only matters where the preview does not fit beside the controls.
+  const [previewing, setPreviewing] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [closing, setClosing] = useState(false)
 
   // The working copy starts over whenever the stored theme changes.
   const [seen, setSeen] = useState(theme.updatedAt)
@@ -118,9 +161,14 @@ export function ThemeEditor({
 
   const values = draft[mode] ?? {}
   const colors = effectiveColors(mode, values)
-  const failures = contrastFailures(mode, values)
 
   const dirty = name !== theme.name || JSON.stringify(draft) !== JSON.stringify(theme.draft)
+  // Going back to the list is not a navigation, so `closing` covers that one.
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => dirty && current.pathname !== next.pathname,
+    enableBeforeUnload: dirty,
+    withResolver: true,
+  })
   const unapplied = JSON.stringify(theme.draft) !== JSON.stringify(theme.applied)
   const busy = actions.save.isPending || actions.apply.isPending || actions.restore.isPending
   const canSave = dirty && !!name.trim() && !busy
@@ -136,7 +184,7 @@ export function ThemeEditor({
     })
 
   const setColor = (token: ColorToken, color: Oklch | undefined) => {
-    const tokens = linked && BRAND.includes(token) ? BRAND : [token]
+    const tokens = linked && BRAND_TOKENS.includes(token) ? BRAND_TOKENS : [token]
     setColors(Object.fromEntries(tokens.map((key) => [key, color])))
   }
 
@@ -157,44 +205,28 @@ export function ThemeEditor({
       return { ...current, [mode]: { ...current[mode], shadows: next } }
     })
 
-  const swatch = (token: ColorToken) => (
-    <button
-      type="button"
-      aria-pressed={selected === token}
-      onClick={() => setSelected(selected === token ? null : token)}
-      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border p-2 text-left text-xs hover:bg-accent aria-pressed:border-ring aria-pressed:ring-2 aria-pressed:ring-ring/50"
-    >
-      <span
-        className="size-6 shrink-0 rounded-full border"
-        style={{ backgroundColor: oklchToCss(colors[token]) }}
-        aria-hidden
-      />
-      <span className="truncate font-mono">{token}</span>
-      {values.colors?.[token] && (
-        <span className="ml-auto text-primary" title={t('settings.themes.changed')}>
-          •
-        </span>
-      )}
-    </button>
-  )
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <Button variant="ghost" onClick={onClose}>
-          {t('settings.themes.back')}
+    <div className="@container space-y-5">
+      <h2 className="sr-only">{theme.name}</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => (dirty ? setClosing(true) : onClose())}>
+          <IconArrowLeft aria-hidden /> {t('settings.themes.title')}
         </Button>
-        <div className="min-w-48 flex-1 space-y-1">
-          <Label htmlFor={nameId}>{t('settings.themes.name')}</Label>
+        <div className="flex min-w-48 flex-1 items-center gap-1">
           <Input
             id={nameId}
             value={name}
             maxLength={60}
             onChange={(event) => setName(event.target.value)}
+            className="field-sizing-content w-auto max-w-72 min-w-24 border-transparent bg-transparent text-lg font-semibold shadow-none hover:border-input md:text-lg dark:bg-transparent"
           />
+          <Label htmlFor={nameId} className="cursor-pointer p-1 text-muted-foreground">
+            <IconPencil className="size-4" aria-hidden />
+            <span className="sr-only">{t('settings.themes.name')}</span>
+          </Label>
         </div>
         <Button
-          variant="outline"
+          variant="ghost"
           disabled={busy}
           onClick={() => {
             setName(theme.name)
@@ -204,189 +236,195 @@ export function ThemeEditor({
         >
           {t('settings.themes.discard')}
         </Button>
-        <Button variant="secondary" disabled={!canSave} onClick={() => void save()}>
+        <Button variant="outline" disabled={!canSave} onClick={() => void save()}>
           {t('settings.themes.saveDraft')}
         </Button>
-        <Button disabled={!canApply} onClick={() => setConfirming(true)}>
-          {t('settings.themes.apply')}
+        {can('themes.publish') && (
+          <Button disabled={!canApply} onClick={() => setConfirming(true)}>
+            {t('settings.themes.apply')}
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2" role="group" aria-label={t('settings.themes.modes')}>
+          {modes.map((option) => (
+            <Button
+              key={option}
+              size="sm"
+              variant={option === mode ? 'default' : 'outline'}
+              aria-pressed={option === mode}
+              onClick={() => setMode(option)}
+            >
+              {t(`settings.themes.mode.${option}`)}
+            </Button>
+          ))}
+        </div>
+        <p role="status" className="text-sm text-muted-foreground">
+          {(dirty || unapplied) && t(dirty ? 'settings.themes.unsaved' : 'settings.themes.pending')}
+        </p>
+        <Button
+          size="sm"
+          variant={previewing ? 'default' : 'outline'}
+          aria-pressed={previewing}
+          className="@2xl:hidden"
+          onClick={() => setPreviewing(!previewing)}
+        >
+          <IconEye aria-hidden /> {t('settings.themes.preview')}
         </Button>
       </div>
 
-      {(dirty || unapplied) && (
-        <p className="text-sm text-muted-foreground" role="status">
-          {t(dirty ? 'settings.themes.unsaved' : 'settings.themes.pending')}
-        </p>
-      )}
-
-      <div className="flex gap-2" role="group" aria-label={t('settings.themes.modes')}>
-        {modes.map((option) => (
-          <Button
-            key={option}
-            size="sm"
-            variant={option === mode ? 'default' : 'outline'}
-            aria-pressed={option === mode}
-            onClick={() => setMode(option)}
-          >
-            {t(`settings.themes.mode.${option}`)}
-          </Button>
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t('settings.themes.readability')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          {failures.length === 0 && <p>{t('settings.themes.allReadable')}</p>}
-          {failures.map((failure) => {
-            const fixed = fixLightness(
-              colors[failure.front],
-              colors[failure.back],
-              failure.min,
-              colors.background,
-            )
-            return (
-              <div key={`${failure.front}-${failure.back}`} className="flex flex-wrap gap-2">
-                <Badge variant={failure.blocks ? 'destructive' : 'secondary'}>
-                  {t(failure.blocks ? 'settings.themes.blocking' : 'settings.themes.warning')}
-                </Badge>
-                <span className="flex-1">
-                  {t('settings.themes.ratio', {
-                    front: failure.front,
-                    back: failure.back,
-                    ratio: failure.ratio.toFixed(2),
-                    min: failure.min,
-                  })}
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!fixed}
-                  onClick={() => fixed && setColor(failure.front, fixed)}
-                >
-                  {t('settings.themes.fix')}
-                </Button>
-              </div>
-            )
-          })}
-        </CardContent>
-      </Card>
-
-      <div className="flex items-center gap-3">
-        <Switch id={linkId} checked={linked} onCheckedChange={setLinked} />
-        <Label htmlFor={linkId}>{t('settings.themes.linkBrand')}</Label>
-      </div>
-
-      {GROUPS.map((group) => (
-        <section key={group.id} className="space-y-2">
-          <h3 className="text-sm font-semibold">{t(`settings.themes.group.${group.id}`)}</h3>
-          {group.rows.map(([back, front]) => (
-            <div key={back} className="space-y-2">
-              <div className="flex items-center gap-2">
-                {swatch(back)}
-                {front && swatch(front)}
-                <span className="w-14 shrink-0 text-right font-mono text-xs text-muted-foreground">
-                  {front?.endsWith('foreground') &&
-                    contrastRatio(colors[front], colors[back], colors.background).toFixed(1)}
-                </span>
-              </div>
-              {selected && (selected === back || selected === front) && (
-                <ColorControl
-                  key={`${mode}-${selected}`}
-                  value={colors[selected]}
-                  isSet={!!values.colors?.[selected]}
-                  onChange={(color) => setColor(selected, color)}
-                  onReset={() => setColor(selected, undefined)}
-                />
-              )}
-            </div>
+      <Tabs
+        value={tab}
+        className="gap-5"
+        // On a narrow screen the preview covers the controls; choosing a tab brings them back.
+        onValueChange={(next) => {
+          setTab(next as string)
+          setPreviewing(false)
+        }}
+      >
+        <TabsList variant="line" className="h-auto! w-full flex-wrap justify-start border-b">
+          {TABS.map((id) => (
+            <TabsTrigger key={id} value={id} className="h-9 flex-none">
+              {t(`settings.themes.tab.${id}`)}
+            </TabsTrigger>
           ))}
-        </section>
-      ))}
-
-      <section className="space-y-2">
-        <NumberSlider
-          label={t('settings.themes.radius')}
-          value={draft.radius ?? DEFAULT_RADIUS}
-          max={2}
-          step={0.05}
-          onChange={(radius) => setDraft((current) => ({ ...current, radius }))}
-        />
-        <div className="flex flex-wrap gap-3">
-          {(Object.keys(FONTS) as FontKind[]).map((kind) => (
-            <div key={kind} className="space-y-1">
-              <Label htmlFor={`${linkId}-${kind}`}>{t(`settings.themes.font.${kind}`)}</Label>
-              <NativeSelect
-                id={`${linkId}-${kind}`}
-                value={draft.fonts?.[kind] ?? DEFAULT_FONTS[kind]}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    fonts: { ...current.fonts, [kind]: event.target.value },
-                  }))
-                }
-              >
-                {Object.keys(FONTS[kind]).map((font) => (
-                  <NativeSelectOption key={font} value={font}>
-                    {t(`settings.themes.fontName.${font}`)}
-                  </NativeSelectOption>
+        </TabsList>
+        <div className="grid gap-6 @2xl:grid-cols-2 @5xl:grid-cols-[28rem_minmax(0,1fr)]">
+          <div className={cn('min-w-0 space-y-4', previewing && 'hidden @2xl:block')}>
+            {/* The history has nothing to read, but it still has to say why applying is off. */}
+            {(tab !== 'history' || !isReadable(draft)) && (
+              <Readability
+                draft={draft}
+                modes={modes}
+                mode={mode}
+                onMode={setMode}
+                onFix={setColor}
+              />
+            )}
+            {COLOR_TABS.map(({ id, groups }) => (
+              <TabsContent key={id} value={id} className="space-y-5">
+                {groups.map((group) => (
+                  <section key={group.id} className="space-y-1">
+                    <h3 className={cn('text-sm font-semibold', groups.length === 1 && 'sr-only')}>
+                      {t(`settings.themes.group.${group.id}`)}
+                    </h3>
+                    <ColorList
+                      key={mode}
+                      tokens={group.tokens}
+                      colors={colors}
+                      changed={values.colors}
+                      selected={selected}
+                      linked={linked}
+                      onSelect={setSelected}
+                      onLinked={setLinked}
+                      onChange={setColor}
+                    />
+                  </section>
                 ))}
-              </NativeSelect>
+              </TabsContent>
+            ))}
+            <TabsContent value="shape" className="space-y-6">
+              <section className="space-y-4">
+                <NumberSlider
+                  label={t('settings.themes.radius')}
+                  value={draft.radius ?? DEFAULT_RADIUS}
+                  max={2}
+                  step={0.05}
+                  onChange={(radius) => setDraft((current) => ({ ...current, radius }))}
+                />
+                <div className="flex flex-wrap gap-3">
+                  {(Object.keys(FONTS) as FontKind[]).map((kind) => (
+                    <div key={kind} className="space-y-1">
+                      <Label htmlFor={`${fontId}-${kind}`}>
+                        {t(`settings.themes.font.${kind}`)}
+                      </Label>
+                      <NativeSelect
+                        id={`${fontId}-${kind}`}
+                        value={draft.fonts?.[kind] ?? DEFAULT_FONTS[kind]}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            fonts: { ...current.fonts, [kind]: event.target.value },
+                          }))
+                        }
+                      >
+                        {Object.keys(FONTS[kind]).map((font) => (
+                          <NativeSelectOption key={font} value={font}>
+                            {t(`settings.themes.fontName.${font}`)}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                  ))}
+                </div>
+              </section>
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">{t('settings.themes.shadows')}</h3>
+                <ShadowEditor
+                  key={mode}
+                  shadows={completeMode(mode, values).shadows}
+                  changed={values.shadows ?? {}}
+                  onChange={setShadows}
+                />
+              </section>
+            </TabsContent>
+            <TabsContent value="history">
+              <ThemeHistory
+                history={theme.history}
+                mode={mode}
+                busy={busy}
+                dirty={dirty}
+                onRestore={(index) =>
+                  actions.restore.mutate({ id: theme.id, updatedAt: seen, index })
+                }
+              />
+            </TabsContent>
+            <TabsContent value="css" className="space-y-4">
+              <h3 className="text-base font-semibold">{t('settings.themes.css')}</h3>
+              <CssExchange draft={draft} modes={modes} onImport={setDraft} />
+            </TabsContent>
+          </div>
+
+          <section
+            aria-label={t('settings.themes.preview')}
+            className={cn('min-w-0', !previewing && 'hidden @2xl:block')}
+          >
+            <div className="sticky top-4">
+              {/* Both frames stay loaded, so changing mode does not reload one. */}
+              {modes.map((option) => (
+                <div key={option} hidden={option !== mode}>
+                  <ThemePreview mode={option} draft={draft} />
+                </div>
+              ))}
             </div>
-          ))}
+          </section>
         </div>
-      </section>
+      </Tabs>
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">{t('settings.themes.shadows')}</h3>
-        <ShadowEditor
-          key={mode}
-          shadows={completeMode(mode, values).shadows}
-          changed={values.shadows ?? {}}
-          onChange={setShadows}
-        />
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">{t('settings.themes.preview')}</h3>
-        <div className="grid gap-3 2xl:grid-cols-2">
-          {modes.map((option) => (
-            <ThemePreview key={option} mode={option} draft={draft} />
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">{t('settings.themes.css')}</h3>
-        <CssExchange draft={draft} modes={modes} onImport={setDraft} />
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">{t('settings.themes.history')}</h3>
-        {theme.history.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('settings.themes.historyEmpty')}</p>
-        )}
-        <ul className="space-y-1">
-          {theme.history.map((entry, index) => (
-            <li key={entry.at} className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="flex-1">
-                {t('settings.themes.replaced', {
-                  date: new Date(entry.at).toLocaleString(),
-                  by: entry.by,
-                })}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy || dirty}
-                onClick={() => actions.restore.mutate({ id: theme.id, updatedAt: seen, index })}
-              >
-                {t('settings.themes.restore')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <AlertDialog
+        open={closing || blocker.status === 'blocked'}
+        onOpenChange={(open) => {
+          if (open) return
+          setClosing(false)
+          blocker.reset?.()
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('settings.themes.leaveTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('settings.themes.leaveBody', { name: theme.name })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('settings.themes.stay')}</AlertDialogCancel>
+            <AlertDialogAction onClick={closing ? onClose : blocker.proceed}>
+              {t('settings.themes.leave')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

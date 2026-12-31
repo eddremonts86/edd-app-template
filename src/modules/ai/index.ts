@@ -1,4 +1,5 @@
 export * from './api/search.fn'
+export { getAllAiUsageFn, getMyAiUsageFn } from './api/usage.fn'
 export { HelpChatPage } from './components/HelpChatPage'
 export { AiSearchProvider } from './context/AiSearchContext'
 export { useAiSearch } from './context/useAiSearch'

@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { type DataColumnDef, DataTable, RowActions, useTableData } from '@/shared/ui/tables'
+import { useRoleLabel, useRoles } from '../api/access.queries'
 import { type UserRow, usersCollection, usersSource } from '../api/users.table'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { canDeleteUser, canEditUser } from '../model/permissions'
+import { BUILT_IN_ROLES } from '../model/permissions'
 import type { User } from '../model/types'
 
 interface UserTableProps {
@@ -21,7 +22,16 @@ const DEFAULT_SORT = { column: 'createdAt', direction: 'desc' } as const
 
 export function UserTable({ onEdit, onDelete }: UserTableProps) {
   const { t } = useTranslation()
-  const { roleKey: actorRole, can } = useCurrentUser()
+  const { can } = useCurrentUser()
+  const { data: roles } = useRoles()
+  const label = useRoleLabel()
+  // Its text changes with the roles and the language, not with every render.
+  const roleNames = JSON.stringify(
+    (roles ?? BUILT_IN_ROLES.map((key) => ({ key, name: null }))).map((role) => [
+      role.key,
+      label(role),
+    ]),
+  )
   const table = useTableData<UserRow>({
     collection: usersCollection(useQueryClient()),
     searchFields: SEARCH_FIELDS,
@@ -77,17 +87,10 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
         className: 'w-[18%]',
         cell: ({ row }) => {
           const role = row.original.roleKey ?? 'user'
-          const labelKeyMap = {
-            super_admin: 'users.form.roleSuperAdmin',
-            admin: 'users.form.roleAdmin',
-            user: 'users.form.roleUser',
-          } as const
-          const variantMap = {
-            super_admin: 'destructive',
-            admin: 'default',
-            user: 'secondary',
-          } as const
-          return <Badge variant={variantMap[role]}>{t(labelKeyMap[role])}</Badge>
+          const name = new Map(JSON.parse(roleNames) as Array<[string, string]>).get(role)
+          const variant =
+            role === 'super_admin' ? 'destructive' : role === 'admin' ? 'default' : 'secondary'
+          return <Badge variant={variant}>{name ?? role}</Badge>
         },
       },
       {
@@ -117,16 +120,15 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
         enableHiding: false,
         // Only what the server would accept: the permission, and nobody above the actor.
         cell: ({ row }) => {
-          const target = row.original.roleKey ?? 'user'
           const actions = []
-          if (can('users.update') && canEditUser(actorRole, target)) {
+          if (can('users.update') && row.original.mayEdit) {
             actions.push({
               label: t('common.edit'),
               icon: Pencil,
               onClick: () => onEdit(row.original),
             })
           }
-          if (can('users.delete') && canDeleteUser(actorRole, target)) {
+          if (can('users.delete') && row.original.mayEdit) {
             actions.push({
               label: t('common.delete'),
               icon: Trash2,
@@ -138,7 +140,7 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
         },
       },
     ],
-    [t, onEdit, onDelete, actorRole, can],
+    [t, onEdit, onDelete, roleNames, can],
   )
 
   const filters = React.useMemo(
@@ -146,11 +148,10 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
       {
         id: 'roleKey',
         label: t('users.filters.role'),
-        options: [
-          { label: t('users.form.roleUser'), value: 'user' },
-          { label: t('users.form.roleAdmin'), value: 'admin' },
-          { label: t('users.form.roleSuperAdmin'), value: 'super_admin' },
-        ],
+        options: (JSON.parse(roleNames) as Array<[string, string]>).map(([value, name]) => ({
+          value,
+          label: name,
+        })),
       },
       {
         id: 'provider',
@@ -162,7 +163,7 @@ export function UserTable({ onEdit, onDelete }: UserTableProps) {
         ],
       },
     ],
-    [t],
+    [t, roleNames],
   )
 
   return (

@@ -1,7 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { ThemesPage } from '@/modules/settings'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// Themes live in Appearance now; saved links still arrive.
 export const Route = createFileRoute('/_dashboard/dashboard/settings/themes')({
-  head: () => ({ meta: [{ title: 'Themes · edd App Template' }] }),
-  component: ThemesPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/dashboard/settings/system', replace: true })
+  },
 })

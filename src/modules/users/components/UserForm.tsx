@@ -5,16 +5,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useAppForm } from '@/shared/ui/form'
+import { useRoleLabel, useRoles } from '../api/access.queries'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import type { AppRoleKey } from '../model/permissions'
-import { canAssignRole, canEditUser, canSetCredentials } from '../model/permissions'
 import type { User } from '../model/types'
 
 export type UserFormValues = {
   name: string
   email: string
   avatar: string | null
-  roleKey: AppRoleKey
+  /** Left out when the role is changed elsewhere, so saving this form cannot undo it. */
+  roleKey?: AppRoleKey
   password?: string
 }
 
@@ -22,6 +23,7 @@ type UserFormProps = {
   defaultValues?: Partial<User>
   onSubmit: (values: UserFormValues) => void | Promise<void>
   onCancel: () => void
+  hideRole?: boolean
   isLoading?: boolean
 }
 
@@ -34,21 +36,28 @@ function getInitials(name: string) {
     .toUpperCase()
 }
 
-export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserFormProps) {
+export function UserForm({
+  defaultValues,
+  onSubmit,
+  onCancel,
+  hideRole,
+  isLoading,
+}: UserFormProps) {
   const { t } = useTranslation()
   const currentUser = useCurrentUser()
-  const actorRole: AppRoleKey = currentUser.roleKey
-  const targetRole: AppRoleKey = defaultValues?.roleKey ?? 'user'
-  const canEditRoles = currentUser.can('users.assign_role') && canEditUser(actorRole, targetRole)
+  const { data: roles } = useRoles()
+  const roleLabel = useRoleLabel()
   const [avatarPreview, setAvatarPreview] = React.useState(defaultValues?.avatar ?? '')
 
   const isCreate = !defaultValues?.id
+  const canEditRoles =
+    currentUser.can('users.assign_role') && (isCreate || Boolean(defaultValues?.mayEdit))
   const targetProvider = defaultValues?.provider
   // Somebody else's password or address needs its own permission and a higher role.
   const canChangeSignIn =
     isCreate ||
     (currentUser.can('users.set_credentials') &&
-      (defaultValues?.id === currentUser.syncedUserId || canSetCredentials(actorRole, targetRole)))
+      (defaultValues?.id === currentUser.syncedUserId || defaultValues?.maySetSignIn))
   const showPasswordField = isCreate || (targetProvider === 'better-auth' && canChangeSignIn)
 
   const schema = z.object({
@@ -58,7 +67,7 @@ export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserF
       .min(1, { message: t('validation.required'), abort: true })
       .email(t('validation.invalidEmail')),
     avatar: z.string(),
-    roleKey: z.enum(['super_admin', 'admin', 'user']),
+    roleKey: z.string(),
     password: z
       .string()
       .refine(
@@ -82,7 +91,7 @@ export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserF
         name: value.name.trim(),
         email: value.email.trim(),
         avatar: value.avatar?.trim() || null,
-        roleKey: value.roleKey ?? 'user',
+        roleKey: hideRole ? undefined : value.roleKey,
         password: trimmedPwd || undefined,
       })
     },
@@ -147,62 +156,44 @@ export function UserForm({ defaultValues, onSubmit, onCancel, isLoading }: UserF
         </div>
 
         {/* Section 2: Permissions */}
-        <div className="space-y-4 pt-2">
-          <div className="flex flex-col gap-0.5">
-            <h4 className="text-sm font-semibold text-foreground">
-              {t('users.form.accessPermissions', 'Access Permissions')}
-            </h4>
-            <p className="text-[11px] text-muted-foreground">
-              {t('users.form.accessPermissionsDesc', 'Define role rank inside the workspace')}
-            </p>
+        {!hideRole && (
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-col gap-0.5">
+              <h4 className="text-sm font-semibold text-foreground">
+                {t('users.form.accessPermissions', 'Access Permissions')}
+              </h4>
+              <p className="text-[11px] text-muted-foreground">
+                {t('users.form.accessPermissionsDesc', 'Define role rank inside the workspace')}
+              </p>
+            </div>
+
+            <Separator className="opacity-50" />
+
+            <form.AppField name="roleKey">
+              {(field) => {
+                const currentValue = field.state.value ?? 'user'
+                return (
+                  <field.SelectField
+                    label={t('users.form.roleLabel', 'Role')}
+                    disabled={!canEditRoles}
+                    triggerClassName="bg-muted/10"
+                    options={(roles ?? []).map((role) => ({
+                      value: role.key,
+                      label: roleLabel(role),
+                      // Only what the server would accept: no role that can do more than the actor.
+                      disabled: !role.assignable && role.key !== currentValue,
+                    }))}
+                    description={
+                      canEditRoles
+                        ? t('users.form.roleHelp')
+                        : t('users.form.roleLocked', 'Your role cannot change this role.')
+                    }
+                  />
+                )
+              }}
+            </form.AppField>
           </div>
-
-          <Separator className="opacity-50" />
-
-          <form.AppField name="roleKey">
-            {(field) => {
-              const currentValue = field.state.value ?? 'user'
-              const locked = (role: AppRoleKey) =>
-                !canAssignRole(actorRole, targetRole, role) && currentValue !== role
-              const showSuperAdmin =
-                canAssignRole(actorRole, targetRole, 'super_admin') ||
-                currentValue === 'super_admin'
-              return (
-                <field.SelectField
-                  label={t('users.form.roleLabel', 'Role')}
-                  disabled={!canEditRoles}
-                  triggerClassName="bg-muted/10"
-                  options={[
-                    {
-                      value: 'user',
-                      label: t('users.form.roleUser', 'User'),
-                      disabled: locked('user'),
-                    },
-                    {
-                      value: 'admin',
-                      label: t('users.form.roleAdmin', 'Admin'),
-                      disabled: locked('admin'),
-                    },
-                    ...(showSuperAdmin
-                      ? [
-                          {
-                            value: 'super_admin',
-                            label: t('users.form.roleSuperAdmin', 'Super Admin'),
-                            disabled: locked('super_admin'),
-                          },
-                        ]
-                      : []),
-                  ]}
-                  description={
-                    canEditRoles
-                      ? t('users.form.roleHelp')
-                      : t('users.form.roleLocked', 'Your role cannot change this role.')
-                  }
-                />
-              )
-            }}
-          </form.AppField>
-        </div>
+        )}
 
         {/* Section 3: Credentials & Media */}
         <div className="space-y-4 pt-2">

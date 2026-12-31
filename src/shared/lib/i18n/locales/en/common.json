@@ -135,11 +135,6 @@
       "url": "https://"
     },
     "autoOs": "Auto (OS Detected)",
-    "confirmDialog": {
-      "title": "Are you sure?",
-      "devtoolsReset": "This action will restore all display settings back to default values.",
-      "settingsReset": "This action will restore all display settings back to default values."
-    },
     "langDanish": "Danish (dk)",
     "langEnglish": "English (en)",
     "langSpanish": "Spanish (es)",
@@ -188,7 +183,8 @@
       "projects": "Projects",
       "budgets": "Budgets",
       "team": "Team",
-      "settings": "Settings"
+      "settings": "Settings",
+      "systemInfo": "System info"
     },
     "secondary": {
       "help": "Get Help",
@@ -312,52 +308,37 @@
   "settings": {
     "title": "Settings",
     "description": "Manage your dashboard preferences and application settings.",
-    "sections": {
-      "interface": "Interface Settings",
-      "development": "Development Tools"
-    },
     "nav": {
-      "config": "Config",
-      "configDesc": "Language, theme",
-      "developer": "Developer",
-      "developerDesc": "AI, dev tools",
+      "config": "Preferences",
+      "configDesc": "Appearance",
+      "ai": "AI",
+      "aiDesc": "Models, logs",
       "system": "Advanced",
-      "systemDesc": "DB, logs, tokens",
-      "languageTheme": "Language & Theme",
+      "systemDesc": "DB, dev tools",
       "aiConfig": "AI Configuration",
       "devTools": "Dev Tools",
       "aiLogs": "AI Logs",
       "branding": "Branding",
-      "brandingDesc": "Social, identity",
+      "brandingDesc": "Social links",
       "socialLinks": "Social Links",
       "access": "Access",
       "permissions": "Permissions",
-      "themes": "Themes"
+      "appearance": "Appearance"
     },
     "language": {
-      "title": "Language",
-      "description": "Select your preferred display language. Changes apply immediately."
+      "title": "Language"
     },
     "theme": {
-      "title": "Theme",
-      "description": "Choose your preferred color scheme for the interface.",
       "label": "Theme"
     },
     "devtools": {
-      "title": "Developer Tools",
-      "description": "Show or hide TanStack DevTools in the interface.",
+      "description": "For debugging the app. Saved as you choose, in this browser only.",
       "show": "Show DevTools",
       "showDescription": "Display TanStack DevTools panel for debugging."
     },
     "actions": {
       "save": "Save Changes",
-      "reset": "Restore Defaults",
       "saving": "Saving..."
-    },
-    "messages": {
-      "saved": "Settings saved successfully.",
-      "reset": "Settings restored to defaults.",
-      "error": "Failed to save settings. Please try again."
     },
     "ai": {
       "title": "AI Configuration",
@@ -365,12 +346,12 @@
       "sections": {
         "status": "System Status",
         "configurations": "Configurations",
-        "logs": "Logs",
         "statusDescription": "Check the availability of your local and remote models.",
         "fallback": "System Fallback Priority",
         "connection": "Connection Details",
         "parameters": "Model Parameters",
-        "endpoints": "Endpoints Configuration"
+        "endpoints": "Endpoints Configuration",
+        "usage": "Usage"
       },
       "tabs": {
         "system": "System",
@@ -425,7 +406,7 @@
         "modelsCount": "{{count}} models",
         "updateError": "Failed to update provider."
       },
-      "connectionLocked": "Only a super admin can change the address and keys.",
+      "connectionLocked": "You do not have permission to change the address and keys.",
       "statusTab": {
         "title": "System Status & Priority",
         "summary": "Current system status and intelligent fallback priority sequence.",
@@ -453,31 +434,51 @@
     },
     "socialLinks": {
       "title": "Social Links",
-      "subtitle": "Configure social media links shown in the footer."
-    },
-    "interface": {
-      "description": "Adjust global display properties, application language, and user interface themes."
-    },
-    "devTools": {
-      "description": "Control developer tools and debugging utilities inside the environment."
+      "subtitle": "Links shown in the footer of your site.",
+      "saved": "Social links saved.",
+      "loadError": "The social links could not be loaded.",
+      "empty": "No networks shown yet. Add the first one.",
+      "add": "Add network",
+      "remove": "Remove {{name}}",
+      "invalid": "Enter the full address, for example https://x.com/yourcompany",
+      "preview": "How it looks in the footer",
+      "previewEmpty": "No social links",
+      "search": "Search networks…",
+      "other": "Not listed? Another link…",
+      "edit": "Change {{name}}",
+      "customTitle": "Another link",
+      "customDesc": "For anything not on the list: a website, a booking page, a podcast…",
+      "customName": "Name",
+      "customHref": "Link",
+      "customIcon": "Icon",
+      "customAdd": "Add",
+      "customDone": "Done",
+      "icon": {
+        "link": "Link",
+        "globe": "Website",
+        "calendar": "Calendar",
+        "mail": "Mail",
+        "rss": "RSS feed",
+        "microphone": "Microphone",
+        "shop": "Shop",
+        "star": "Star"
+      }
     },
     "permissions": {
       "title": "Permissions",
-      "subtitle": "What each role can do, and what the AI chat may do for them: the chat also needs the role to have the permission. Every account that signs up is a User. Super admin always has everything.",
-      "permission": "Permission",
-      "saved": "Permissions saved.",
-      "history": "Recent changes",
-      "historyDesc": "The last 20 switches, newest first.",
       "noChanges": "Nothing has been changed yet.",
-      "on": "on",
-      "off": "off",
       "resources": {
         "users": "Users",
         "contact_messages": "Contact messages",
-        "site_settings": "Branding and social links",
+        "site_settings": "Social links",
         "ai_settings": "AI settings",
         "ai_log": "AI activity log",
-        "ai_chat": "AI assistant"
+        "ai_chat": "AI assistant",
+        "themes": "Themes",
+        "dev_tools": "Developer tools",
+        "billing": "Own subscription",
+        "database": "Database",
+        "system": "System"
       },
       "actions": {
         "read": "View",
@@ -489,16 +490,24 @@
         "export": "Export",
         "use": "Use",
         "choose_model": "Choose the model",
-        "read_all": "View everyone's"
+        "read_all": "View everyone's",
+        "publish": "Apply for everyone",
+        "manage": "Manage payment",
+        "manage_connection": "Change address and keys",
+        "manage_connections": "Change connections",
+        "run_migrations": "Run migrations"
       },
       "chat": "chat",
-      "chatFor": "{{role}} in chat"
+      "hints": {
+        "manage_connection": "Decides where the chats are sent.",
+        "manage_connections": "Gives control of all the data of the app.",
+        "run_migrations": "Changes the structure of the database."
+      }
     },
     "themes": {
       "title": "Themes",
-      "subtitle": "Create looks for the app and choose the one everyone sees in light and in dark mode.",
+      "subtitle": "Choose the look everyone sees in light mode and in dark mode.",
       "default": "Default",
-      "defaultDesc": "The look that ships with the app. It cannot be edited or deleted.",
       "name": "Name",
       "modes": "Covers",
       "startFrom": "Start from",
@@ -510,9 +519,13 @@
       "deleteTitle": "Delete “{{name}}”?",
       "deleteBody": "The theme and its history are removed for good.",
       "cancel": "Cancel",
+      "use": "Use",
+      "useNamed": "Use “{{name}}”",
+      "inUse": "In use",
+      "more": "More actions for “{{name}}”",
+      "withoutMode": "No {{mode}} mode",
+      "createDesc": "Choose a starting point. You change its colors in the editor afterwards.",
       "activeIn": "In use in {{mode}} mode",
-      "useIn": "Use in {{mode}} mode",
-      "back": "Back",
       "discard": "Discard changes",
       "saveDraft": "Save draft",
       "apply": "Apply",
@@ -521,17 +534,17 @@
       "applyIdle": "{{mode}} mode: saved, not in use yet.",
       "unsaved": "Unsaved changes.",
       "pending": "The saved draft has not been applied.",
-      "readability": "Readability",
-      "allReadable": "Every check passes.",
+      "allReadable": "Everything is easy to read",
       "blocking": "Blocks",
       "warning": "Warning",
       "ratio": "{{front}} on {{back}}: {{ratio}}, needs {{min}}",
       "fix": "Fix contrast",
       "linkBrand": "Keep the brand color the same everywhere",
       "radius": "Corner radius (rem)",
-      "lightness": "Lightness",
-      "chroma": "Chroma",
-      "hue": "Hue",
+      "lightness": "Brightness",
+      "chroma": "Intensity",
+      "hue": "Color",
+      "pick": "Pick a color",
       "hex": "Hex",
       "reset": "Reset",
       "outOfSrgb": "This color is outside what hex can show. The hex value is the closest one.",
@@ -540,8 +553,7 @@
       "previewOf": "Preview in {{mode}} mode",
       "history": "History",
       "historyEmpty": "No earlier versions yet.",
-      "replaced": "Replaced on {{date}} by {{by}}",
-      "restore": "Restore as draft",
+      "restore": "Restore",
       "loadError": "The themes could not be loaded.",
       "sample": {
         "dashboard": "Dashboard",
@@ -579,12 +591,10 @@
       },
       "group": {
         "brand": "Brand",
-        "surfaces": "Surfaces",
-        "soft": "Soft tones and alerts",
+        "surfaces": "Backgrounds and text",
         "sidebar": "Sidebar",
-        "lines": "Lines and focus",
-        "charts": "Charts",
-        "status": "Status"
+        "status": "Alerts",
+        "charts": "Charts"
       },
       "softer": "Softer shadows",
       "stronger": "Stronger shadows",
@@ -618,73 +628,158 @@
         "summer": "Summer",
         "valentine": "Valentine's Day",
         "christmas": "Christmas"
-      }
+      },
+      "token": {
+        "primary": "Main color",
+        "secondary": "Secondary color",
+        "accent": "Accent color",
+        "ring": "Focus outline",
+        "background": "Page background",
+        "card": "Card background",
+        "popover": "Menu and popup background",
+        "muted": "Soft background",
+        "border": "Lines and borders",
+        "input": "Field border",
+        "sidebar": "Sidebar background",
+        "sidebar-accent": "Current page",
+        "sidebar-primary": "Sidebar highlight",
+        "sidebar-border": "Sidebar lines",
+        "sidebar-ring": "Sidebar focus outline",
+        "success": "Success",
+        "warning": "Warning",
+        "info": "Information",
+        "destructive": "Delete and errors",
+        "primary-foreground": "Text on the main color",
+        "secondary-foreground": "Text on the secondary color",
+        "accent-foreground": "Text on the accent color",
+        "foreground": "Page text",
+        "card-foreground": "Card text",
+        "popover-foreground": "Menu and popup text",
+        "muted-foreground": "Secondary text",
+        "sidebar-foreground": "Sidebar text",
+        "sidebar-accent-foreground": "Current page text",
+        "sidebar-primary-foreground": "Text on the highlight",
+        "success-foreground": "Text on success",
+        "warning-foreground": "Text on warning",
+        "info-foreground": "Text on information",
+        "destructive-foreground": "Text on delete",
+        "chart": "Chart color {{number}}"
+      },
+      "hint": {
+        "primary": "Buttons, links and focus",
+        "secondary": "Less important buttons",
+        "accent": "Options you hover or pick",
+        "ring": "Outline of what has focus",
+        "background": "Behind everything",
+        "card": "Panels and cards",
+        "popover": "Dropdowns and popups",
+        "muted": "Quiet areas and tags",
+        "border": "Dividers and outlines",
+        "input": "Boxes you type in",
+        "sidebar": "The whole sidebar",
+        "sidebar-accent": "The page you are on",
+        "sidebar-primary": "Highlighted items",
+        "sidebar-border": "Sidebar dividers",
+        "sidebar-ring": "When moving by keyboard",
+        "success": "All went well",
+        "warning": "Something to check",
+        "info": "News without urgency",
+        "destructive": "Dangerous actions and failures"
+      },
+      "tab": {
+        "brand": "Brand",
+        "surfaces": "Backgrounds and text",
+        "sidebar": "Sidebar",
+        "status": "Alerts and charts",
+        "shape": "Shape and type",
+        "history": "History",
+        "css": "CSS"
+      },
+      "contrastGood": "Contrast {{ratio}} · easy to read",
+      "contrastLow": "Contrast {{ratio}} · hard to read",
+      "otherMode": "{{mode}} mode: {{number}} to fix",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your unsaved changes to “{{name}}” will be lost.",
+      "stay": "Keep editing",
+      "leave": "Leave without saving",
+      "createAndEdit": "Create and edit colors",
+      "modesQuestion": "Which mode is it for?",
+      "historyDesc": "Each time you apply changes, the previous version is kept here with the time and who replaced it. Restoring brings it back as a draft: nobody sees it until you apply it.",
+      "historyDirty": "You have unsaved changes. Save or discard them to restore a version.",
+      "restoreNamed": "Restore the version from {{time}}",
+      "dark": "Dark",
+      "light": "Light",
+      "muted": "Muted",
+      "vivid": "Vivid",
+      "unreadable": "Hard to read: {{number}} to fix"
+    },
+    "appearance": {
+      "forYou": "For you",
+      "forYouDesc": "Only you see it. Saved as you choose.",
+      "mode": "Mode",
+      "modeDesc": "Light, dark or your device's",
+      "languageDesc": "Text, dates and numbers",
+      "forEveryone": "For everyone",
+      "description": "How the app looks: for you, and for everyone."
     }
   },
   "dashboard": {
     "title": "Dashboard",
     "description": "Welcome to your dashboard.",
     "overview": {
-      "welcome": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening",
-        "fallbackName": "there",
-        "salute": "Welcome back, {{name}}",
-        "subtitle": "Here is what is happening across your workspace today."
+      "summary": {
+        "accounts_one": "{{value}} new account in the last 7 days",
+        "accounts": "{{value}} new accounts in the last 7 days",
+        "more": "{{value}} more than in the 7 days before",
+        "fewer": "{{value}} fewer than in the 7 days before",
+        "same": "the same as in the 7 days before"
       },
-      "stats": {
-        "totalUsers": "Total users",
-        "registeredUsers": "Registered users",
-        "activeSessions": "Active sessions",
-        "activeSessionsHint": "Currently signed in",
-        "unreadMessages": "Unread messages",
-        "unreadMessagesHint": "{{count}} arrived in the last 7 days",
-        "trendUp": "vs last week",
-        "trendDown": "vs last week"
+      "updatedAt": "Updated {{time}}",
+      "openInbox": "Open inbox",
+      "openUsers": "View users",
+      "undo": "Undo",
+      "other": "Other",
+      "queue": {
+        "title": "Unread messages",
+        "received": "{{week}} received in the last 7 days, {{total}} in total",
+        "reply": "Reply",
+        "replyTo": "Reply to {{email}} by email",
+        "markReadOf": "Mark as read: message from {{email}}",
+        "showing": "Showing the {{shown}} oldest of {{total}}",
+        "emptyTitle": "Nothing waiting",
+        "emptyDescription": "New messages from the contact form appear here."
       },
-      "usersOverview": {
-        "title": "Users overview",
-        "description": "Breakdown by role and authentication provider.",
-        "totalLabel": "Total users",
-        "vsLastWeek": "vs. last week",
-        "byRole": "By role",
-        "byProvider": "By provider"
+      "projectTypes": {
+        "saas": "SaaS",
+        "landing": "Landing",
+        "webapp": "Web app"
+      },
+      "trend": {
+        "title": "New accounts",
+        "thisWeek": "last 7 days",
+        "lastWeek": "7 days before",
+        "empty": "No new accounts in the last 14 days.",
+        "bars": "Each bar is 24 hours, ending at {{time}}."
       },
       "recentSignups": {
-        "title": "Recent signups",
-        "description": "The latest people to join your workspace.",
-        "empty": "No signups yet.",
-        "viewAll": "View all users"
+        "title": "Newest accounts",
+        "empty": "No accounts yet."
       },
-      "contactByType": {
-        "title": "Contact requests",
-        "description": "Distribution by project type.",
-        "totalLabel": "Total received",
-        "empty": "No contact messages yet.",
-        "viewAll": "View inbox",
-        "types": {
-          "saas": "SaaS",
-          "landing": "Landing",
-          "webapp": "Web app"
-        }
+      "accounts": {
+        "title": "All accounts",
+        "sessions_one": "{{value}} Better Auth session still valid",
+        "sessions": "{{value}} Better Auth sessions still valid",
+        "byRole": "By role",
+        "byProvider": "By sign-in method"
       },
-      "quickLinks": {
-        "title": "Quick links",
-        "description": "Jump to the modules you use the most.",
-        "users": "Users",
-        "usersDesc": "Manage members and roles",
-        "messages": "Inbox",
-        "messagesDesc": "Review contact requests",
-        "help": "Help",
-        "helpDesc": "Docs and shortcuts",
-        "settings": "Settings",
-        "settingsDesc": "System and preferences"
+      "stale": {
+        "title": "Could not refresh",
+        "description": "The numbers below are from the last update that worked."
       },
       "providers": {
         "better-auth": "Better Auth",
         "clerk": "Clerk",
-        "local": "Local"
+        "local": "No sign-in yet"
       }
     },
     "stats": {
@@ -753,12 +848,91 @@
       "title": "Notifications",
       "toggle": "Toggle notifications"
     },
-    "starterRoutes": {
-      "label": "Starter routes",
-      "architecture": "Architecture guide",
-      "moduleMap": "Module map",
-      "designTokens": "Design tokens",
-      "conventions": "Project conventions"
+    "panel": {
+      "description": "Yours: only you see it.",
+      "tabs": {
+        "ai": "AI use",
+        "notices": "Notices",
+        "account": "My account"
+      },
+      "notices": {
+        "title": "Your notices",
+        "readAll": "Mark all as read",
+        "read": "Read",
+        "unread": "Unread",
+        "failed": "Could not mark them as read.",
+        "emptyTitle": "No notices",
+        "emptyDescription": "You will see here when something about your account changes.",
+        "kinds": {
+          "contact-message": "New message from the contact form",
+          "role-changed": "You now have the role {{role}}"
+        }
+      },
+      "account": {
+        "title": "Your account",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "signIn": "Sign-in method",
+        "plan": "Subscription",
+        "sessions": "Your open sessions",
+        "thisSession": "This session",
+        "unknownDevice": "Unknown device",
+        "started": "Opened {{when}}",
+        "close": "Close",
+        "closeOne": "Close the session on {{device}}, opened {{when}}",
+        "closeOthers": "Close the others",
+        "closed": "Signed out there.",
+        "closeFailed": "Could not close it.",
+        "showAll": "Show all {{total}}",
+        "confirmTitle": "Close the other sessions?",
+        "confirmDescription_one": "{{count}} device will have to sign in again. You stay signed in here.",
+        "confirmDescription": "{{count}} devices will have to sign in again. You stay signed in here."
+      }
+    },
+    "system": {
+      "description": "How the app is doing: services, errors, accounts and messages.",
+      "tabs": {
+        "status": "Status",
+        "errors": "Errors",
+        "people": "People",
+        "activity": "Messages and AI"
+      },
+      "services": {
+        "title": "Services",
+        "open": "Open",
+        "answers": "Answers in {{ms}} ms",
+        "noAnswer": "Does not answer",
+        "notUsed": "Does not answer, and the app is not using it",
+        "searchDown": "Does not answer: the chat works without its documents",
+        "migrationsDone": "Up to date",
+        "migrationsPending_one": "{{count}} pending",
+        "migrationsPending": "{{count}} pending",
+        "migrationsUnknown": "Could not be checked",
+        "kinds": {
+          "database": "Database",
+          "migrations": "Database migrations",
+          "ai": "AI",
+          "search": "Document search (ChromaDB)"
+        },
+        "states": {
+          "ok": "Working",
+          "warning": "Needs attention",
+          "error": "Failing",
+          "off": "Not in use"
+        }
+      },
+      "errors": {
+        "title": "Server errors in the last 30 days",
+        "latest": "Latest errors",
+        "showAll": "View all {{total}}",
+        "empty": "No errors recorded in the last 30 days.",
+        "recent": "In the last 24 hours",
+        "older": "More than 24 hours ago",
+        "chat": "AI chat ({{provider}})",
+        "times_one": "{{value}} time",
+        "times": "{{value}} times"
+      }
     }
   },
   "analytics": {
@@ -1083,6 +1257,7 @@
     "edit": "Edit User",
     "delete": "Delete User",
     "roles": {
+      "super_admin": "Super admin",
       "admin": "Administrator",
       "user": "User"
     },
@@ -1095,40 +1270,31 @@
     "title": "Contact Messages",
     "subtitle": "Review briefs submitted from the landing page and keep the follow-up queue clean.",
     "unreadBadge": "{{count}} unread",
-    "filters": {
-      "status": "Status",
-      "statusNew": "New",
-      "statusRead": "Read"
-    },
     "table": {
       "email": "Email",
       "projectType": "Project Type",
       "message": "Message",
-      "view": "Read",
       "createdAt": "Received at",
-      "fullMessage": "Full message",
       "status": "Status",
-      "actions": "Actions",
       "emptyMessage": "No details provided"
     },
     "actions": {
       "refresh": "Refresh",
-      "readFull": "Read full message",
       "markRead": "Mark as read",
-      "markNew": "Mark as new",
-      "reply": "Reply by email"
-    },
-    "sheet": {
-      "title": "Message details",
-      "description": "Review the complete content and context of this brief."
+      "markNew": "Mark as unread",
+      "reply": "Reply",
+      "archive": "Archive",
+      "unarchive": "Move to inbox"
     },
     "messages": {
       "markReadSuccess": "Message marked as read",
-      "markNewSuccess": "Message marked as new",
-      "markError": "We couldn't update this message"
+      "markNewSuccess": "Message marked as unread",
+      "markError": "We couldn't update this message",
+      "archiveSuccess": "Message archived",
+      "unarchiveSuccess": "Message moved to the inbox"
     },
     "empty": {
-      "noData": "No contact briefs yet."
+      "folder": "No messages in this folder."
     },
     "error": {
       "title": "Failed to load contact messages",
@@ -1138,14 +1304,27 @@
       "item2": "Make sure you are authenticated in the workspace.",
       "item3": "Consult the technical guide on role management."
     },
-    "widget": {
-      "title": "Unread contact messages",
-      "description": "Track new inbound briefs waiting for follow-up.",
-      "refresh": "Refresh unread contact messages",
-      "empty": "No unread briefs right now.",
-      "viewAll": "Open contact inbox"
+    "backToDashboard": "Back to Dashboard",
+    "search": "Search messages",
+    "list": "Message list",
+    "reading": "Open message",
+    "listOptions": "Sort and search mode",
+    "pickOne": "Pick a message to read it",
+    "allTypes": "All types",
+    "backToList": "Back to the list",
+    "folders": {
+      "label": "Folders",
+      "inbox": "Inbox",
+      "unread": "Unread",
+      "read": "Read",
+      "archived": "Archived"
     },
-    "backToDashboard": "Back to Dashboard"
+    "sort": {
+      "label": "Sort by",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "sender": "Sender"
+    }
   },
   "transactions": {
     "title": "Transactions",
@@ -2105,7 +2284,8 @@
       "result": "Result",
       "details": "Details",
       "empty": "No audit entries yet"
-    }
+    },
+    "subtitle": "Connections, migrations and the log of changes."
   },
   "aiLanguageAudit": {
     "filters": {
@@ -2117,11 +2297,66 @@
       "provider": "Provider",
       "querySnippet": "Query Snippet",
       "timestamp": "Timestamp",
-      "user": "User"
+      "user": "User",
+      "status": "Result",
+      "duration": "Time",
+      "tokens": "Tokens",
+      "sources": "Data used"
     },
-    "title": "Language Enforcement Audit",
-    "description": "Monitor and control AI language compliance in real time.",
-    "forceLanguage": "Force language:"
+    "description": "Every question to the AI: what was asked, how it ended and which data it used.",
+    "forceLanguage": "Force language:",
+    "status": {
+      "ok": "Answered",
+      "error": "Failed",
+      "stopped": "Stopped"
+    },
+    "error": {
+      "unreachable": "Could not connect",
+      "timeout": "Took too long",
+      "limit": "Usage limit reached",
+      "credentials": "Key not valid",
+      "model": "Model not available",
+      "other": "Provider error"
+    },
+    "tokens": {
+      "in": "{{value}} sent",
+      "out": "{{value}} received"
+    },
+    "summary": {
+      "title": "Last 7 days",
+      "questions": "Questions",
+      "failed": "Failed",
+      "average": "Average time"
+    },
+    "usage": {
+      "total": "Tokens used in total",
+      "since": "Counted since {{date}}. Only adds what each provider reports.",
+      "none": "No tokens counted yet.",
+      "byProvider": "Use by provider",
+      "groupBy": "Group by",
+      "others": "Others",
+      "period": "Period",
+      "weekOf": "Week of {{date}}",
+      "units": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "year": "Year"
+      },
+      "measures": {
+        "questions": "Interactions",
+        "tokens": "Tokens"
+      },
+      "title": "AI use",
+      "description": "Tokens used, interactions and response times by provider.",
+      "failed": "The use could not be loaded. Try refreshing.",
+      "mine": {
+        "title": "Your AI use",
+        "total": "Your AI tokens",
+        "byProvider": "Your AI use by provider",
+        "empty": "You have not used the AI yet. Once you ask it something, your interactions and tokens show here."
+      }
+    }
   },
   "widgets": {
     "configure": "Widgets",
@@ -2137,5 +2372,114 @@
     "title": "Page not found",
     "description": "Sorry, we couldn't find the page you're looking for. It might have been removed, renamed, or doesn't exist.",
     "backHome": "Back to Home"
+  },
+  "access": {
+    "subtitle": "Each person has one role. On top of it you can add or remove single permissions.",
+    "tabs": {
+      "roles": "Roles",
+      "people": "People",
+      "history": "History"
+    },
+    "builtIn": {
+      "super_admin": {
+        "name": "Super admin",
+        "description": "Can always do everything. Nothing can be taken away."
+      },
+      "admin": {
+        "name": "Admin",
+        "description": "Manages people and content."
+      },
+      "user": {
+        "name": "User",
+        "description": "The role of everyone who signs up."
+      }
+    },
+    "createRole": "Create role",
+    "createRoleDesc": "Next you choose its permissions one by one.",
+    "name": "Name",
+    "description": "What it is for",
+    "basedOn": "Based on",
+    "basedOnDesc": "Tick one or more: the new role starts with all their permissions together. It is a copy, and goes its own way afterwards.",
+    "startsWith_one": "Starts with {{count}} permission.",
+    "startsWith": "Starts with {{count}} permissions.",
+    "createAndChoose": "Create and choose permissions",
+    "yours": "Yours",
+    "permissions_one": "{{count}} permission",
+    "permissions": "{{count}} permissions",
+    "permissionsOf": "{{count}} of {{total}} permissions",
+    "countOf": "{{count}} of {{total}}",
+    "people_one": "{{count}} person",
+    "people": "{{count}} people",
+    "searchPermission": "Search permissions",
+    "noPermissions": "No permissions to show.",
+    "alsoInChat": "Also in the AI chat",
+    "searchPerson": "Search by name or email",
+    "noPeople": "Nobody found.",
+    "withExceptions": "People with exceptions",
+    "peopleWithRole_one": "{{count}} person with this role",
+    "peopleWithRole": "{{count}} people with this role",
+    "addPerson": "Add person",
+    "addPersonTo": "Add to {{role}}",
+    "addPersonDesc": "Choose someone. You will see their permissions before saving.",
+    "firstOnly": "Showing the first 20.",
+    "changes_one": "{{count}} change.",
+    "changes": "{{count}} changes.",
+    "affects_one": "Affects {{count}} person.",
+    "affects": "Affects {{count}} people.",
+    "discard": "Discard",
+    "deleteRole": "Delete role",
+    "deleteTitle": "Delete {{role}}?",
+    "deleteBody_one": "{{count}} person has this role and will lose what it gave. Their exceptions stay.",
+    "deleteBody": "{{count}} people have this role and will lose what it gave. Their exceptions stay.",
+    "deleteEmpty": "Nobody has this role.",
+    "moveTo": "They will get the role",
+    "role": "Role",
+    "roleHelp": "Applies right away. Their menus change when they reload.",
+    "show": "Show",
+    "filter": {
+      "all": "All",
+      "allowed": "Allowed",
+      "exceptions": "Exceptions"
+    },
+    "added": "Added",
+    "removed": "Removed",
+    "byRole": "From their role",
+    "roleAllows": "Their role allows it.",
+    "roleDenies": "Their role does not allow it.",
+    "backToRole": "Back to role",
+    "backToRoleNamed": "Back to role: {{permission}}",
+    "exceptions_one": "{{count}} exception",
+    "exceptions": "{{count}} exceptions",
+    "onlyFor": "Changes only {{name}}.",
+    "changeRoleTitle": "Move {{name}} to {{role}}?",
+    "changeRoleBody_one": "They have {{count}} exception.",
+    "changeRoleBody": "They have {{count}} exceptions.",
+    "continue": "Continue",
+    "personTitle": "Access",
+    "personDesc": "Their role, and what they may or may not do besides.",
+    "details": "Details",
+    "access": "Access",
+    "saved": "Access saved.",
+    "event": {
+      "role_created": "Role {{role}} created",
+      "role_renamed": "Role {{previous}} renamed to {{role}}",
+      "role_deleted": "Role {{role}} deleted",
+      "role_assigned": "{{name}} moved from {{previous}} to {{role}}"
+    },
+    "errors": {
+      "role_name_taken": "There is already a role with that name.",
+      "unknown_role": "That role no longer exists.",
+      "unknown_person": "That person no longer exists.",
+      "last_super_admin": "This is the last super admin: one has to remain.",
+      "unknown": "It could not be completed. Try again."
+    },
+    "choice": {
+      "clean": "Start clean",
+      "keep": "Keep the exceptions"
+    },
+    "choiceDesc": {
+      "clean": "They get exactly what {{role}} gives.",
+      "keep": "They still win over {{role}}."
+    }
   }
 }

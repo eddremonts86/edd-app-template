@@ -3,13 +3,14 @@ import { searchOneOf, searchText, tableSearch } from '@/shared/lib/table/search'
 
 const AI_CONFIG_TABS = ['status', 'configurations', 'logs'] as const
 
-/** The language audit table, on its own page and in the logs tab. */
+/** The table of the AI logs. */
 export const aiAuditSearchSchema = z.object({
-  ...tableSearch(['timestamp', 'locale', 'providerId']),
+  ...tableSearch(['timestamp', 'locale', 'providerId', 'user', 'durationMs']),
   providerId: searchText,
   locale: searchText,
+  status: searchText,
 })
 
-export const aiConfigSearchSchema = aiAuditSearchSchema.extend({
+export const aiConfigSearchSchema = z.object({
   tab: searchOneOf(AI_CONFIG_TABS),
 })

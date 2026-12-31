@@ -15,13 +15,13 @@ export const Route = createFileRoute('/api/ai/test-connection')({
             createJsonErrorResponse,
             createJsonResponse,
             isAllowedProviderUrl,
-            isSuperAdmin,
+            mayEditConnection,
             testProviderConnection,
             withConfiguredConnection,
           } = await import('@/modules/ai/server')
 
           let config = (await request.json()) as AiConfigFormData | null
-          if (config?.provider && !(await isSuperAdmin())) {
+          if (config?.provider && !(await mayEditConnection())) {
             config = await withConfiguredConnection(config)
           }
 

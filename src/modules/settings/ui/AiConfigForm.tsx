@@ -1,7 +1,7 @@
 import {
   IconAdjustments,
+  IconChartBar,
   IconDeviceFloppy,
-  IconFileText,
   IconLoader2,
   IconPlugConnected,
   IconRefresh,
@@ -26,6 +26,7 @@ import { useRouteSearch } from '@/shared/hooks/use-route-search'
 import { toast } from '@/shared/lib/toast'
 import { useAppForm } from '@/shared/ui/form'
 import { cn } from '@/shared/lib/utils'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import {
   useAiConfig,
   useAiConfigStore,
@@ -35,7 +36,7 @@ import {
   useTestAiConnection,
   useUpdateAiConfig,
 } from '../api/ai-config.queries'
-import { AiLanguageAudit } from './AiLanguageAudit'
+import { AiUsage } from './AiUsage'
 
 const PROVIDER_DEFAULTS: Record<AiProvider, Partial<AiConfigFormData>> = {
   'llama-cpp': {
@@ -355,7 +356,7 @@ function ProviderStatusCard({
 export function AiConfigForm() {
   const { t } = useTranslation()
   // The server ignores these fields from anyone else; say so instead of seeming to save them.
-  const canEditConnection = useCurrentUser().roleKey === 'super_admin'
+  const canEditConnection = useCurrentUser().can('ai_settings.manage_connection')
 
   const [showAdvanced, setShowAdvanced] = React.useState(false)
 
@@ -725,11 +726,18 @@ export function AiConfigForm() {
     }
   }
 
+  const header = (
+    <PageHeader title={t('settings.nav.aiConfig')} description={t('settings.ai.description')} />
+  )
+
   if (isConfigLoading) {
     return (
-      <div className="flex items-center justify-center py-10">
-        <IconLoader2 className="size-8 animate-spin text-muted-foreground" />
-      </div>
+      <>
+        {header}
+        <div className="flex items-center justify-center py-10">
+          <IconLoader2 className="size-8 animate-spin text-muted-foreground" />
+        </div>
+      </>
     )
   }
 
@@ -743,6 +751,7 @@ export function AiConfigForm() {
       noValidate
       className="flex min-h-0 flex-1 flex-col gap-6"
     >
+      {header}
       <Tabs
         value={tab}
         // Leaving the logs tab drops its table's search and filters.
@@ -751,30 +760,22 @@ export function AiConfigForm() {
         }
         className="flex min-h-0 w-full flex-1 flex-col gap-6"
       >
-        <TabsList
-          variant="line"
-          className="grid w-full grid-cols-3 border-b rounded-none h-auto p-0 bg-transparent"
-        >
-          <TabsTrigger
-            value="status"
-            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
-          >
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b">
+          <TabsTrigger value="status" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
             <IconWorldCheck className="size-4" />
             {t('settings.ai.sections.status')}
           </TabsTrigger>
           <TabsTrigger
             value="configurations"
-            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
+            className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden"
           >
             <IconSettings className="size-4" />
             {t('settings.ai.sections.configurations') || 'Configurations'}
           </TabsTrigger>
-          <TabsTrigger
-            value="logs"
-            className="rounded-none shadow-none bg-transparent data-active:shadow-none data-active:bg-transparent px-4 py-2 flex items-center justify-center gap-2"
-          >
-            <IconFileText className="size-4" />
-            {t('settings.ai.sections.logs') || 'Logs'}
+          {/* Still `logs` in the address, so that saved links keep working. */}
+          <TabsTrigger value="logs" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+            <IconChartBar className="size-4" />
+            {t('settings.ai.sections.usage')}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="status" className="mt-0">
@@ -1165,7 +1166,7 @@ export function AiConfigForm() {
         </TabsContent>
 
         <TabsContent value="logs" className="mt-0 min-h-0 flex flex-1 flex-col">
-          <AiLanguageAudit />
+          <AiUsage />
         </TabsContent>
       </Tabs>
     </form>

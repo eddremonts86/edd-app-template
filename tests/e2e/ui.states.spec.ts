@@ -9,7 +9,7 @@ test.describe('Loading and error states', () => {
       await route.continue()
     })
 
-    await page.goto('/dashboard/users', { waitUntil: 'domcontentloaded' })
+    await page.goto('/dashboard/settings/users', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('[data-slot="skeleton"]').first()).toBeVisible({ timeout: 15000 })
   })
 

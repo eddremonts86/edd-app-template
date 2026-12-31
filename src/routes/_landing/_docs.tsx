@@ -93,7 +93,7 @@ function DocsLayout() {
       <div className="md:hidden mb-6 flex items-center justify-between border border-border/40 bg-card/60 p-3 rounded-xl backdrop-blur-md">
         <span className="text-sm font-bold flex items-center gap-2 text-foreground">
           <BookOpen className="h-4 w-4 text-primary" />
-          Documentation Menu
+          {t('docs.index')}
         </span>
         <Button
           size="sm"

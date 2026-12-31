@@ -10,7 +10,8 @@ import type {
   ModuleBadgeId,
 } from './types'
 
-const ROLE_RANK: Record<AppRoleKey, number> = {
+// A role made in the app is asked for by permission, never by rank.
+const ROLE_RANK: Partial<Record<string, number>> = {
   user: 0,
   admin: 1,
   super_admin: 2,
@@ -18,7 +19,7 @@ const ROLE_RANK: Record<AppRoleKey, number> = {
 
 function hasRequiredRole(requiredRole: AppRoleKey | undefined, userRole: AppRoleKey): boolean {
   if (!requiredRole) return true
-  return ROLE_RANK[userRole] >= ROLE_RANK[requiredRole]
+  return (ROLE_RANK[userRole] ?? 0) >= (ROLE_RANK[requiredRole] ?? Infinity)
 }
 
 interface SidebarNavigationOptions {

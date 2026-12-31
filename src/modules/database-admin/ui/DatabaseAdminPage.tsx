@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useRouteSearch } from '@/shared/hooks/use-route-search'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { useDbAdminStatus } from '../api/db-admin.queries'
 import { AuditTab } from './AuditTab'
 import { MigrationsTab } from './MigrationsTab'
@@ -15,7 +16,18 @@ export function DatabaseAdminPage() {
   const [params, setParams] = useRouteSearch()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      <PageHeader
+        title={t('databaseAdmin.nav.title')}
+        description={t('databaseAdmin.subtitle')}
+        actions={
+          <Badge variant={status?.activeProfileId ? 'default' : 'secondary'}>
+            {status?.activeProfileId
+              ? t('databaseAdmin.status.usingOverride', 'Using override profile')
+              : t('databaseAdmin.status.usingEnv', 'Using .env DATABASE_URL')}
+          </Badge>
+        }
+      />
       {!isLoading && status && !status.encryptionAvailable ? (
         <Alert variant="destructive">
           <IconAlertTriangle className="h-4 w-4" />
@@ -37,30 +49,22 @@ export function DatabaseAdminPage() {
         onValueChange={(tab) =>
           setParams({ tab: tab === 'profiles' ? undefined : tab }, { reset: true })
         }
-        className="flex min-h-0 flex-1 flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-6"
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <TabsList>
-            <TabsTrigger value="profiles" className="gap-2">
-              <IconUsers className="h-4 w-4" />
-              {t('databaseAdmin.tabs.profiles', 'Profiles')}
-            </TabsTrigger>
-            <TabsTrigger value="migrations" className="gap-2">
-              <IconDatabase className="h-4 w-4" />
-              {t('databaseAdmin.tabs.migrations', 'Migrations')}
-            </TabsTrigger>
-            <TabsTrigger value="audit" className="gap-2">
-              <IconHistory className="h-4 w-4" />
-              {t('databaseAdmin.tabs.audit', 'Audit log')}
-            </TabsTrigger>
-          </TabsList>
-          <Badge variant={status?.activeProfileId ? 'default' : 'secondary'}>
-            {status?.activeProfileId
-              ? t('databaseAdmin.status.usingOverride', 'Using override profile')
-              : t('databaseAdmin.status.usingEnv', 'Using .env DATABASE_URL')}
-          </Badge>
-        </div>
-
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b">
+          <TabsTrigger value="profiles" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+            <IconUsers className="h-4 w-4" />
+            {t('databaseAdmin.tabs.profiles', 'Profiles')}
+          </TabsTrigger>
+          <TabsTrigger value="migrations" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+            <IconDatabase className="h-4 w-4" />
+            {t('databaseAdmin.tabs.migrations', 'Migrations')}
+          </TabsTrigger>
+          <TabsTrigger value="audit" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+            <IconHistory className="h-4 w-4" />
+            {t('databaseAdmin.tabs.audit', 'Audit log')}
+          </TabsTrigger>
+        </TabsList>
         <TabsContent value="profiles" className="min-h-0 flex flex-1 flex-col">
           <ProfilesTab encryptionAvailable={status?.encryptionAvailable ?? false} />
         </TabsContent>

@@ -34,11 +34,11 @@ export const Route = createFileRoute('/api/ai/models')({
             createJsonResponse,
             discoverModelsFromConfig,
             isAllowedProviderUrl,
-            isSuperAdmin,
+            mayEditConnection,
             withConfiguredConnection,
           } = await import('@/modules/ai/server')
           let config = (await request.json()) as AiConfigFormData | null
-          if (config?.provider && !(await isSuperAdmin())) {
+          if (config?.provider && !(await mayEditConnection())) {
             config = await withConfiguredConnection(config)
           }
           if (!config || !isAllowedProviderUrl(config.baseUrl)) {

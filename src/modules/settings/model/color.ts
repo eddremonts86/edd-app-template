@@ -23,6 +23,18 @@ function oklchToSrgb({ l, c, h }: Oklch): Rgb {
 
 export const inSrgb = (color: Oklch) => oklchToSrgb(color).every((x) => x >= -0.002 && x <= 1.002)
 
+/** The most vivid a colour gets at this lightness and hue while a screen can still show it. */
+export function maxChroma(l: number, h: number): number {
+  let [low, high] = [0, 0.4]
+  for (let step = 0; step < 12; step++) {
+    const c = (low + high) / 2
+    if (inSrgb({ l, c, h })) low = c
+    else high = c
+  }
+  // White and black let a trace through that nobody can see.
+  return low < 0.005 ? 0 : Math.floor(low * 1000) / 1000
+}
+
 export function oklchToHex(color: Oklch): string {
   const channels = oklchToSrgb(color).map((x) =>
     Math.round(clamp(x) * 255)

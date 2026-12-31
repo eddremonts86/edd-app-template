@@ -46,7 +46,9 @@ services:
       start_period: 30s
 
   db:
-    image: postgres:18-alpine
+    # An existing 18 volume does not upgrade by changing this tag: dump it on 18 and
+    # restore into an empty 19 volume.
+    image: postgres:19-alpine
     container_name: edd-app-template-db
     restart: unless-stopped
     environment:

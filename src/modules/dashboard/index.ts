@@ -1,4 +1,5 @@
 export * from './api'
 export * from './components/DashboardPage'
+export { SystemInfoPage } from './components/SystemInfoPage'
 export * from './model'
 export { DashboardLayout } from './ui/shell/DashboardLayout'

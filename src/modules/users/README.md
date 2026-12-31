@@ -1,7 +1,7 @@
 # Users Module
 
 User directory, profile state, and role-based administration. Provides the
-`/dashboard/users` page with a virtualized table, an inline edit form, an
+`/dashboard/settings/users` page with a virtualized table, an inline edit form, an
 `UserProvider` context for the current user, and a `UserDirectoryStatsWidget`
 for the dashboard.
 
@@ -12,15 +12,18 @@ for the dashboard.
 
 ## What it does
 
-- **User directory page** (`/dashboard/users`) — virtualized table with
+- **User directory page** (`/dashboard/settings/users`) — virtualized table with
   infinite scroll, sortable columns, inline create/edit form, role-based
   row actions, search.
 - **`UserProvider` context** — exposes the current user (`useCurrentUser`)
   to the rest of the app. Other modules (e.g. the dashboard sidebar) read
   the role from here to decide what to render.
-- **Role helpers** — `AppRoleKey` type, `normalizeRoleKey`, `canAssignRole`,
-  `canEditUser`, `canSetCredentials`, `canDeleteUser`, `isSuperAdminRole`,
-  `roleRank`. The role hierarchy is `user < admin < super_admin`.
+- **Access page** (`/dashboard/settings/permissions`, super admin only) — roles, the
+  exceptions of each person, and the history of both. A person has one role. A
+  role made in the app starts as a copy of one or more roles added together.
+  What is set for the person wins over their role.
+- **Who may change whom** — `covers` and `outranks` in `model/access.ts` compare
+  what two people can do, not the names of their roles.
 - **Dashboard widget** — `UserDirectoryStatsWidget` shows headcount and
   top departments, fed by the same server function the directory uses.
 
@@ -31,11 +34,15 @@ src/modules/users/
 ├── index.ts                  # public barrel
 ├── manifest.ts               # AppModuleManifest (id: 'users')
 ├── api/
+│   ├── access.fn.ts          # roles and exceptions (super admin only)
+│   ├── access.queries.ts
+│   ├── access.server.ts      # what people can do, and the history
 │   ├── current-user.server.ts
 │   ├── users.fn.ts           # server functions (list, get, create, update, delete)
 │   ├── users.table.ts        # collection behind the users table
 │   └── users.queries.ts      # TanStack Query hooks
 ├── components/
+│   ├── access/               # the access page and the Access tab of a person
 │   ├── UserDirectoryStatsWidget.tsx
 │   ├── UserForm.tsx
 │   ├── UserTable.tsx
@@ -46,7 +53,8 @@ src/modules/users/
 ├── hooks/
 │   └── useCurrentUser.ts
 └── model/
-    ├── permissions.ts        # role hierarchy + helpers
+    ├── access.ts             # who may change whom
+    ├── permissions.ts        # the built-in roles
     └── types.ts              # User type
 ```
 
@@ -56,6 +64,7 @@ src/modules/users/
 // from '@/modules/users'
 export * from './api/users.fn' // server function bindings
 export * from './api/users.queries' // useUsers, useUpdateUser, etc.
+export { AccessPage } from './components/access/AccessPage'
 export { UserForm, type UserFormValues } from './components/UserForm'
 export { UsersPage } from './components/UsersPage'
 export { UserProvider } from './context/UserProvider'
@@ -69,7 +78,7 @@ export * from './model/types' // User, AppRoleKey (re-exported via permissions)
 
 None. But **`core` imports `AppRoleKey` from here**, so you cannot copy
 `core` to another project without also copying `users/model/permissions.ts`
-(at minimum, the type and the `ROLE_RANK` constant).
+(at minimum, the type).
 
 ### Cross-module imports inside `users/`
 
@@ -137,11 +146,11 @@ In the template these are defined across `drizzle/0000_*.sql`,
 4. **Add a file-based route** for the directory:
 
    ```tsx
-   // src/routes/dashboard/users.tsx
+   // src/routes/dashboard/settings/users.tsx
    import { createFileRoute } from '@tanstack/react-router'
    import { UsersPage } from '@/modules/users'
 
-   export const Route = createFileRoute('/dashboard/users')({
+   export const Route = createFileRoute('/dashboard/settings/users')({
      component: UsersPage,
    })
    ```
@@ -168,9 +177,8 @@ In the template these are defined across `drizzle/0000_*.sql`,
 
 ## Configuration knobs
 
-- **Change the role hierarchy** — edit `model/permissions.ts`. The
-  `ROLE_RANK` map is the single source of truth; update
-  `canAssignRole` / `canDeleteUser` if the rules change.
+- **Add a role** — on the access page. `model/permissions.ts` holds only the
+  three the app cannot do without.
 - **Default role for new users** — change the `default('user')` in your
   Drizzle schema (and the form's default value in `UserForm.tsx`).
 - **Add a custom column** — extend the `User` type, the Drizzle schema, the
@@ -183,8 +191,7 @@ In the template these are defined across `drizzle/0000_*.sql`,
 
 - Do not import the `User` type from anywhere other than
   `@/modules/users`. It is the canonical type for the app.
-- Do not bypass `canAssignRole` / `canDeleteUser` when wiring new
-  administrative actions — the role hierarchy is the only place that
-  encodes who-can-do-what, and skipping it is a security bug.
+- Do not bypass `covers` / `outranks` when wiring new administrative actions:
+  without them, changing an account is a way to gain what it can do.
 - Do not put a "list users" page in any other module — use
   `UsersPage` from here.

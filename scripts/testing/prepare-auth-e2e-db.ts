@@ -66,35 +66,6 @@ function runMigrations() {
   }
 }
 
-async function seedAuthRoles() {
-  const db = postgres(databaseUrl, { max: 1, prepare: false })
-
-  try {
-    const [{ exists }] = await db<{ exists: string | null }[]>`
-      SELECT to_regclass('public.roles') AS exists
-    `
-
-    if (!exists) {
-      console.log('Skipping role seed: roles table not present in schema')
-      return
-    }
-
-    await db`
-      INSERT INTO roles (id, name, description)
-      VALUES
-        ('role_admin', 'admin', 'Administrator'),
-        ('role_project_manager', 'project_manager', 'Project manager'),
-        ('role_user', 'user', 'Standard user')
-      ON CONFLICT (id) DO UPDATE
-      SET
-        name = EXCLUDED.name,
-        description = EXCLUDED.description
-    `
-  } finally {
-    await db.end({ timeout: 5 })
-  }
-}
-
 // The real seed script, so the suite signs in with exactly the account the app bootstraps.
 function seedDefaultAdmin() {
   const result = spawnSync('pnpm', ['exec', 'vpx', 'scripts/db/seed-admin.ts'], {
@@ -111,7 +82,6 @@ async function main() {
   await waitForPostgresReady()
   await recreateDatabase()
   runMigrations()
-  await seedAuthRoles()
   seedDefaultAdmin()
   console.log(`Prepared auth-local E2E database: ${databaseName}`)
 }

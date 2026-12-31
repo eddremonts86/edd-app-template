@@ -1,109 +1,99 @@
-import { IconLoader2, IconSettings } from '@tabler/icons-react'
+import { IconDeviceDesktop, IconMoon, IconSun } from '@tabler/icons-react'
+import { Suspense, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { toast } from '@/shared/lib/toast'
-import { useSettings } from '../hooks/useSettings'
-import { LanguageSelector } from './LanguageSelector'
-import { ThemeSelector } from './ThemeSelector'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useCurrentUser } from '@/modules/users'
+import { languageNames, setLocale, supportedLanguages } from '@/shared/lib/i18n'
+import { useTheme } from '@/shared/providers/theme-context'
+import { PageHeader } from '@/shared/ui/PageHeader'
+import { ToggleSelector } from '@/shared/ui/selectores/ToggleSelector'
+import type { Theme } from '../model'
+import { SettingList, SettingRow } from './SettingRow'
+import { ThemesPage } from './themes/lazy'
 
+const LANGUAGES = supportedLanguages.map((value) => ({ value, label: languageNames[value] }))
+
+/** How the app looks: what each person picks for themselves, then what everyone gets. */
 export function SystemSettings() {
   const { t } = useTranslation()
-  const {
-    pendingSettings,
-    hasChanges,
-    isSaving,
-    selectTheme,
-    selectLanguage,
-    saveSettings,
-    resetToDefaults,
-  } = useSettings()
-
-  async function handleSave() {
-    try {
-      await saveSettings()
-      toast.success(t('settings.messages.saved'))
-    } catch {
-      toast.error(t('settings.messages.error'))
-    }
-  }
-
-  function handleReset() {
-    resetToDefaults()
-    toast.info(t('settings.messages.reset'))
-  }
+  const { can } = useCurrentUser()
 
   return (
-    <div className="space-y-6 outline-none animate-in fade-in slide-in-from-right-4 duration-500">
-      <div className="grid grid-cols-1 gap-6">
-        <section className="space-y-6">
-          <Card className="overflow-hidden border-border/60 bg-linear-to-br from-card via-card to-primary/5">
-            <CardHeader className="pb-4 flex flex-row items-start gap-4">
-              <div className="rounded-xl bg-primary/10 p-2.5 shrink-0 ring-1 ring-primary/20">
-                <IconSettings className="size-5 text-primary" />
-              </div>
-              <div className="space-y-1">
-                <CardTitle className="text-lg font-semibold tracking-tight">
-                  {t('settings.sections.interface')}
-                </CardTitle>
-                <CardDescription className="text-xs text-muted-foreground">
-                  {t('settings.interface.description')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-2">
-              <LanguageSelector value={pendingSettings.language} onChange={selectLanguage} />
-              <ThemeSelector value={pendingSettings.theme} onChange={selectTheme} />
-            </CardContent>
-          </Card>
-        </section>
-      </div>
-
-      <div className="sticky bottom-6 z-10 flex items-center justify-end gap-3 rounded-xl border bg-background/80 p-4 shadow-lg backdrop-blur-md md:static md:shadow-none md:backdrop-blur-none">
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" disabled={isSaving} />}>
-            {t('settings.actions.reset')}
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t('common.confirmDialog.title', 'Are you sure?')}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t(
-                  'common.confirmDialog.settingsReset',
-                  'This action will restore all display settings back to default values.',
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-              <AlertDialogAction onClick={handleReset}>{t('common.confirm')}</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-        <Button onClick={handleSave} disabled={!hasChanges || isSaving}>
-          {isSaving ? (
-            <>
-              <IconLoader2 className="mr-2 size-4 animate-spin" />
-              {t('settings.actions.saving')}
-            </>
-          ) : (
-            t('settings.actions.save')
-          )}
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={t('settings.nav.appearance')}
+        description={t('settings.appearance.description')}
+      />
+      {can('themes.read') ? (
+        <Suspense fallback={<ForYou />}>
+          <ThemesPage>
+            <ForYou />
+          </ThemesPage>
+        </Suspense>
+      ) : (
+        <ForYou />
+      )}
     </div>
+  )
+}
+
+function ForYou() {
+  const { t, i18n } = useTranslation()
+  const { theme, setTheme } = useTheme()
+  const languageId = useId()
+
+  return (
+    <section className="space-y-4">
+      <PageHeader
+        section
+        title={t('settings.appearance.forYou')}
+        description={t('settings.appearance.forYouDesc')}
+      />
+      <SettingList>
+        <SettingRow
+          label={t('settings.appearance.mode')}
+          description={t('settings.appearance.modeDesc')}
+        >
+          <ToggleSelector
+            label={t('settings.appearance.mode')}
+            items={[
+              { id: 'light', name: t('theme.light'), icon: IconSun },
+              { id: 'dark', name: t('theme.dark'), icon: IconMoon },
+              { id: 'system', name: t('theme.system'), icon: IconDeviceDesktop },
+            ]}
+            value={theme}
+            onChange={(next) => setTheme(next as Theme)}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t('settings.language.title')}
+          description={t('settings.appearance.languageDesc')}
+          htmlFor={languageId}
+        >
+          <Select
+            items={LANGUAGES}
+            value={i18n.language}
+            onValueChange={(next) => next && void setLocale(next)}
+          >
+            <SelectTrigger id={languageId} className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingRow>
+      </SettingList>
+    </section>
   )
 }

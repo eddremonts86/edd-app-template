@@ -76,6 +76,8 @@ interface UseTableDataOptions<TRow extends object> {
   defaultSort: TableSort
   /** The search params that filter the table, each named after the column it filters. */
   filterIds?: readonly string[]
+  /** What a filter is when the URL does not say. It does not count as filtering. */
+  defaultFilters?: Record<string, string>
   remote?: RemoteSource<TRow>
 }
 
@@ -126,6 +128,7 @@ export function useTableData<TRow extends object>({
   searchFields,
   defaultSort,
   filterIds = [],
+  defaultFilters,
   remote,
 }: UseTableDataOptions<TRow>): TableData<TRow> {
   // Search, filters and order live in the URL, so a reload, a link or going back restores them.
@@ -135,9 +138,10 @@ export function useTableData<TRow extends object>({
   // leading `%` would be read back as part of the pattern.
   const search = (params.q ?? '').replaceAll('\\', '').trim().replace(/^%+/, '')
   const [searchMode, setSearchMode] = useStoredSearchMode(collection.id)
-  const filters = Object.fromEntries(
+  const chosen = Object.fromEntries(
     filterIds.flatMap((id) => (params[id] ? [[id, params[id]]] : [])),
   )
+  const filters: Record<string, string> = { ...defaultFilters, ...chosen }
   const sort: TableSort = {
     column: params.sort ?? defaultSort.column,
     direction: (params.dir as TableSort['direction'] | undefined) ?? defaultSort.direction,
@@ -212,7 +216,7 @@ export function useTableData<TRow extends object>({
     isSearching: Boolean(search) && (page.isLoading || count.isFetching),
     filters,
     setFilter: (id, value) => setParams({ [id]: value }),
-    isFiltered: Boolean(box.text) || Object.keys(filters).length > 0,
+    isFiltered: Boolean(box.text) || Object.keys(chosen).length > 0,
     clearFilters: () => {
       box.reset()
       setParams(Object.fromEntries(['q', ...filterIds].map((id) => [id, undefined])))

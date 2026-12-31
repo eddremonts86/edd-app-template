@@ -1,124 +1,80 @@
-import { IconMail, IconShieldCheck, IconUsers } from '@tabler/icons-react'
-import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import { IconBell, IconChartBar, IconUser } from '@tabler/icons-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { UnreadContactMessagesWidget } from '@/modules/contact-messages'
-import { useDashboardStats } from '../api/dashboard.queries'
-import { ContactByTypeWidget } from './widgets/ContactByTypeWidget'
-import { QuickLinksWidget } from './widgets/QuickLinksWidget'
-import { RecentSignupsWidget } from './widgets/RecentSignupsWidget'
-import { StatCard } from './widgets/StatCard'
-import { UsersOverviewWidget } from './widgets/UsersOverviewWidget'
-import { WelcomeHero } from './widgets/WelcomeHero'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCurrentUser } from '@/modules/users'
+import { useRouteSearch } from '@/shared/hooks/use-route-search'
+import { PageHeader } from '@/shared/ui/PageHeader'
+import { useMyAccount, useMyNotices } from '../api/dashboard.queries'
+import { LoadError, SkeletonCard } from './widgets/LoadError'
+import { MyAccount } from './widgets/MyAccount'
+import { MyAiUsage } from './widgets/MyAiUsage'
+import { MyNotices } from './widgets/MyNotices'
 
-// Internal routes: a ChevronRight, not an ExternalLink icon that promises a new tab.
-const STARTER_ROUTES = [
-  { to: '/starter/architecture', labelKey: 'dashboard.starterRoutes.architecture' },
-  { to: '/starter/module-map', labelKey: 'dashboard.starterRoutes.moduleMap' },
-  { to: '/starter/design-tokens', labelKey: 'dashboard.starterRoutes.designTokens' },
-  { to: '/starter/conventions', labelKey: 'dashboard.starterRoutes.conventions' },
-] as const
+/** What a query brings, or that it is loading or failed. */
+function Loaded<TData>({
+  query: { data, isError, refetch },
+  children,
+}: Readonly<{
+  query: { data?: TData; isError: boolean; refetch: () => unknown }
+  children: (data: TData) => ReactNode
+}>) {
+  return (
+    <div className="flex flex-col gap-6">
+      {isError ? <LoadError isStale={data !== undefined} onRetry={() => void refetch()} /> : null}
+      {data === undefined ? isError ? null : <SkeletonCard className="min-h-60" /> : children(data)}
+    </div>
+  )
+}
 
+/** Only what is about the reader. What is about the app is in `SystemInfoPage`. */
 export function DashboardPage() {
   const { t } = useTranslation()
-  const { data, isLoading } = useDashboardStats()
-
-  const users = data?.users
-  const cm = data?.contactMessages
-  const sessions = data?.sessions
-  const newDelta = users ? users.newThisWeek - users.newLastWeek : 0
-  // The server sends null for what the caller may not read: leave those cards out.
-  const showUsers = users !== null
-  const showMessages = cm !== null
+  const { can, isReady } = useCurrentUser()
+  const [params, setParams] = useRouteSearch()
+  const notices = useMyNotices()
+  const account = useMyAccount()
+  const usesAi = can('ai_chat.use')
+  const first = usesAi || !isReady ? 'ai' : 'notices'
+  const tab = params.tab === 'ai' && isReady && !usesAi ? first : (params.tab ?? first)
+  const unread = notices.data?.filter(({ isRead }) => !isRead).length ?? 0
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-500">
-      <WelcomeHero />
-
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-border/70 bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{t('dashboard.starterRoutes.label')}</span>
-        <div className="flex items-center gap-4 flex-wrap">
-          {STARTER_ROUTES.map(({ to, labelKey }) => (
-            <Link
-              key={to}
-              to={to}
-              className="hover:text-primary transition-colors flex items-center gap-1"
-            >
-              {t(labelKey)}
-              <ChevronRight className="h-3 w-3" aria-hidden />
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {/* Core KPIs Row */}
-        <div className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {showUsers ? (
-            <>
-              <StatCard
-                label={t('dashboard.overview.stats.totalUsers')}
-                value={users?.total ?? 0}
-                hint={t('dashboard.overview.stats.registeredUsers')}
-                icon={<IconUsers className="h-5 w-5" aria-hidden />}
-                isLoading={isLoading}
-                accent="primary"
-                trend={
-                  users
-                    ? {
-                        value: Math.abs(newDelta),
-                        label: t(
-                          newDelta >= 0
-                            ? 'dashboard.overview.stats.trendUp'
-                            : 'dashboard.overview.stats.trendDown',
-                        ),
-                      }
-                    : undefined
-                }
-              />
-              <StatCard
-                label={t('dashboard.overview.stats.activeSessions')}
-                value={sessions?.active ?? 0}
-                hint={t('dashboard.overview.stats.activeSessionsHint')}
-                icon={<IconShieldCheck className="h-5 w-5" aria-hidden />}
-                isLoading={isLoading}
-                accent="violet"
-              />
-            </>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t('dashboard.title')} description={t('dashboard.panel.description')} />
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setParams({ tab: next === first ? undefined : next })}
+        className="flex flex-col gap-6"
+      >
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b">
+          {usesAi || !isReady ? (
+            <TabsTrigger value="ai" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+              <IconChartBar className="size-4" />
+              {t('dashboard.panel.tabs.ai')}
+            </TabsTrigger>
           ) : null}
-          {showMessages ? (
-            <StatCard
-              label={t('dashboard.overview.stats.unreadMessages')}
-              value={cm?.unread ?? 0}
-              hint={t('dashboard.overview.stats.unreadMessagesHint', {
-                count: cm?.newThisWeek ?? 0,
-              })}
-              icon={<IconMail className="h-5 w-5" aria-hidden />}
-              isLoading={isLoading}
-              accent="amber"
-            />
-          ) : null}
-        </div>
-
-        {/* Users Overview & Recent Signups */}
-        {showUsers ? (
-          <>
-            <UsersOverviewWidget className="md:col-span-2 xl:col-span-2" />
-            <RecentSignupsWidget className="md:col-span-1 xl:col-span-1" />
-          </>
-        ) : null}
-
-        {/* Feedback / Contact & Action Links */}
-        {showMessages ? (
-          <>
-            <div className="md:col-span-1 xl:col-span-1">
-              <UnreadContactMessagesWidget />
-            </div>
-            <ContactByTypeWidget className="md:col-span-1 xl:col-span-1" />
-          </>
-        ) : null}
-        <QuickLinksWidget className="md:col-span-1 xl:col-span-1" />
-      </div>
+          <TabsTrigger value="notices" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+            <IconBell className="size-4" />
+            {t('dashboard.panel.tabs.notices')}
+            {unread > 0 ? <Badge variant="secondary">{unread}</Badge> : null}
+          </TabsTrigger>
+          <TabsTrigger value="account" className="flex-none px-2 md:px-3 max-md:[&_svg]:hidden">
+            <IconUser className="size-4" />
+            {t('dashboard.panel.tabs.account')}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="ai">
+          {isReady ? <MyAiUsage /> : <SkeletonCard className="min-h-96" />}
+        </TabsContent>
+        <TabsContent value="notices">
+          <Loaded query={notices}>{(data) => <MyNotices notices={data} />}</Loaded>
+        </TabsContent>
+        <TabsContent value="account">
+          <Loaded query={account}>{(data) => <MyAccount account={data} />}</Loaded>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

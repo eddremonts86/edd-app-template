@@ -34,20 +34,24 @@ vi.mock('@/modules/settings/api/theme-store.server', () => ({
 }))
 
 const seen = { id: 'a', updatedAt: new Date(0).toISOString() }
-const calls: Array<[string, () => Promise<unknown>]> = [
-  ['list', () => fns.listThemesFn()],
-  ['create', () => fns.createThemeFn({ data: { name: 'x', modes: ['light'] } })],
-  ['save', () => fns.saveThemeDraftFn({ data: { ...seen, name: 'x', draft: {} } })],
-  ['apply', () => fns.applyThemeFn({ data: seen })],
-  ['restore', () => fns.restoreThemeFn({ data: { ...seen, index: 0 } })],
-  ['delete', () => fns.deleteThemeFn({ data: { id: 'a' } })],
-  ['activate', () => fns.activateThemeFn({ data: { mode: 'light', id: null } })],
+const calls: Array<[string, string, () => Promise<unknown>]> = [
+  ['list', 'themes.read', () => fns.listThemesFn()],
+  ['create', 'themes.create', () => fns.createThemeFn({ data: { name: 'x', modes: ['light'] } })],
+  [
+    'save',
+    'themes.update',
+    () => fns.saveThemeDraftFn({ data: { ...seen, name: 'x', draft: {} } }),
+  ],
+  ['apply', 'themes.publish', () => fns.applyThemeFn({ data: seen })],
+  ['restore', 'themes.update', () => fns.restoreThemeFn({ data: { ...seen, index: 0 } })],
+  ['delete', 'themes.delete', () => fns.deleteThemeFn({ data: { id: 'a' } })],
+  ['activate', 'themes.publish', () => fns.activateThemeFn({ data: { mode: 'light', id: null } })],
 ]
 
 describe('theme server functions', () => {
-  it.each(calls)('%s needs site_settings.update', async (_name, call) => {
+  it.each(calls)('%s needs %s', async (_name, permission, call) => {
     await expect(call()).rejects.toThrow('Forbidden')
-    expect(guard).toHaveBeenLastCalledWith(undefined, 'site_settings.update')
+    expect(guard).toHaveBeenLastCalledWith(undefined, permission)
     expect(store).not.toHaveBeenCalled()
   })
 })

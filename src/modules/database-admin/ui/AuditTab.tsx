@@ -119,7 +119,7 @@ function AuditTable({ title, description }: Readonly<{ title: string; descriptio
   )
 
   return (
-    <TablePage title={title} description={description} count={entries.length}>
+    <TablePage section title={title} description={description} count={entries.length}>
       <DataTable
         table={table}
         columns={columns}
@@ -142,7 +142,7 @@ export function AuditTab() {
   return (
     <ClientOnly
       fallback={
-        <TablePage {...heading}>
+        <TablePage section {...heading}>
           <TableSkeleton rows={6} />
         </TablePage>
       }

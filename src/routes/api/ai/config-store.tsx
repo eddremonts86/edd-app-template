@@ -7,7 +7,7 @@ async function handleConfigStoreWrite(request: Request): Promise<Response> {
   if (refusal) return refusal
 
   try {
-    const { createJsonResponse, isSuperAdmin, maskKeys, writePersistedAiConfig } =
+    const { createJsonResponse, mayEditConnection, maskKeys, writePersistedAiConfig } =
       await import('@/modules/ai/server')
     const { aiConfigStoreSchema } = await import('@/modules/ai/config')
     const body = aiConfigStoreSchema.safeParse(await request.json().catch(() => null))
@@ -20,7 +20,7 @@ async function handleConfigStoreWrite(request: Request): Promise<Response> {
     }
     // Only the providers sent are saved; the others keep their defaults when read.
     const store = body.data as AiConfigStore
-    const saved = await writePersistedAiConfig(store, { connection: await isSuperAdmin() })
+    const saved = await writePersistedAiConfig(store, { connection: await mayEditConnection() })
 
     // Recorded here, from what was saved and who was signed in, not from what a browser reports.
     const { logAudit } = await import('@/modules/ai/audit')
@@ -32,7 +32,6 @@ async function handleConfigStoreWrite(request: Request): Promise<Response> {
       query: 'AI settings saved',
       providerId: saved.activeProvider,
       model: saved.providers[saved.activeProvider]?.parameters.model ?? '',
-      contextLength: 0,
       user: actor.email ?? actor.userId,
     }).catch(() => undefined)
     return createJsonResponse(maskKeys(saved))

@@ -29,6 +29,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: translate }),
 }))
 
+vi.mock('@/modules/users', () => ({ useCurrentUser: () => ({ can: () => true }) }))
 vi.mock('@/modules', () => ({ useCapability: () => ({ isConfigured: true }) }))
 
 const createPortalLinkFn = vi.fn()

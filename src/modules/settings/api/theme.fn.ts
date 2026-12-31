@@ -22,9 +22,8 @@ export const getActiveThemeFn = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-/** Everything below changes how the app looks for everyone. */
-async function editor(context: unknown): Promise<string> {
-  await requirePermission(context, 'site_settings.update')
+/** Who is recorded as having made a change. */
+async function actor(): Promise<string> {
   const user = await requireAuthUser()
   return user.email ?? user.userId
 }
@@ -35,7 +34,7 @@ const seen = z.object({ id, updatedAt: z.iso.datetime() })
 const mode = z.enum(THEME_MODES)
 
 export const listThemesFn = createServerFn({ method: 'GET' }).handler(async ({ context }) => {
-  await editor(context)
+  await requirePermission(context, 'themes.read')
   return store.listThemes()
 })
 
@@ -48,27 +47,42 @@ export const createThemeFn = createServerFn({ method: 'POST' })
       preset: z.enum(PRESET_IDS).optional(),
     }),
   )
-  .handler(async ({ data, context }) => store.createTheme(data, await editor(context)))
+  .handler(async ({ data, context }) => {
+    await requirePermission(context, 'themes.create')
+    return store.createTheme(data, await actor())
+  })
 
 export const saveThemeDraftFn = createServerFn({ method: 'POST' })
   .validator(seen.extend({ name, draft: themeVersionSchema }))
-  .handler(async ({ data, context }) => store.saveDraft(data, await editor(context)))
+  .handler(async ({ data, context }) => {
+    await requirePermission(context, 'themes.update')
+    return store.saveDraft(data, await actor())
+  })
 
 export const applyThemeFn = createServerFn({ method: 'POST' })
   .validator(seen)
-  .handler(async ({ data, context }) => store.applyDraft(data, await editor(context)))
+  .handler(async ({ data, context }) => {
+    await requirePermission(context, 'themes.publish')
+    return store.applyDraft(data, await actor())
+  })
 
 export const restoreThemeFn = createServerFn({ method: 'POST' })
   .validator(seen.extend({ index: z.number().int().min(0).max(9) }))
-  .handler(async ({ data, context }) => store.restoreVersion(data, await editor(context)))
+  .handler(async ({ data, context }) => {
+    await requirePermission(context, 'themes.update')
+    return store.restoreVersion(data, await actor())
+  })
 
 export const deleteThemeFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id }))
   .handler(async ({ data, context }) => {
-    await editor(context)
+    await requirePermission(context, 'themes.delete')
     await store.deleteTheme(data.id)
   })
 
 export const activateThemeFn = createServerFn({ method: 'POST' })
   .validator(z.object({ mode, id: id.nullable() }))
-  .handler(async ({ data, context }) => store.activateTheme(data, await editor(context)))
+  .handler(async ({ data, context }) => {
+    await requirePermission(context, 'themes.publish')
+    return store.activateTheme(data, await actor())
+  })

@@ -2,8 +2,8 @@
 # Start them with: docker compose -f <workspace>/docker-compose.yml --profile ai up -d
 #
 # Profiles:
-#   standalone — start just the DB when workspace-postgres is not running
-#                (handled automatically by `pnpm db:up`)
+#   standalone — this repo's own DB, only where actives/.infra is absent (CI, a lone
+#                clone). `pnpm db:up` otherwise uses the shared actives-postgres.
 #   docker     — full Docker-based deployment (app + db together)
 #
 # Normal dev workflow:

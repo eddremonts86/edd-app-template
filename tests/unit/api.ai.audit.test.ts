@@ -8,6 +8,7 @@ const store = vi.hoisted(() => ({
     logs: [{ user: 'me@example.com' }, { user: 'them@example.com' }],
     settings: {},
   })),
+  readUsage: vi.fn(async (_userId?: string) => [] as object[]),
   writeAuditSettings: vi.fn(async (settings: object) => settings),
 }))
 
@@ -70,10 +71,11 @@ describe('/api/ai/audit access', () => {
   it.each([
     ['admin', ['me@example.com']],
     ['super_admin', ['me@example.com', 'them@example.com']],
-  ])('shows %s the questions of %j', async (role, askers) => {
+  ])('shows %s the questions and the use of %j', async (role, askers) => {
     caller.role = role
 
     const { logs } = (await (await call('GET')).json()) as { logs: Array<{ user: string }> }
     expect(logs.map((entry) => entry.user)).toEqual(askers)
+    expect(store.readUsage.mock.calls).toEqual([role === 'admin' ? ['user-1'] : []])
   })
 })

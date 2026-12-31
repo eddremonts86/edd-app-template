@@ -1,14 +1,15 @@
-import { IconDashboard } from '@tabler/icons-react'
+import { IconDashboard, IconHeartbeat } from '@tabler/icons-react'
 import type { AppModuleManifest } from '@/modules/core/types'
 
 export const dashboardModule: AppModuleManifest = {
   id: 'dashboard',
   title: 'Dashboard Shell',
   description: 'Workspace shell, protected layout, and the main dashboard entry route.',
-  permissions: [],
+  permissions: [{ resource: 'system', actions: { read: { defaultRoles: ['admin'] } } }],
   routes: [
     { path: '/dashboard', kind: 'layout' },
     { path: '/dashboard', kind: 'page' },
+    { path: '/dashboard/system', kind: 'page' },
   ],
   navigation: [
     {
@@ -24,6 +25,23 @@ export const dashboardModule: AppModuleManifest = {
           to: '/dashboard',
           icon: IconDashboard,
           order: 20,
+        },
+      ],
+    },
+    {
+      id: 'administration',
+      title: 'Administration',
+      kind: 'main',
+      order: 40,
+      items: [
+        {
+          id: 'system-info',
+          titleKey: 'sidebar.main.systemInfo',
+          fallbackTitle: 'System info',
+          to: '/dashboard/system',
+          icon: IconHeartbeat,
+          order: 25,
+          requiredPermission: 'system.read',
         },
       ],
     },

@@ -28,12 +28,20 @@ DB_JSON=$(api -X POST "$API/api/v1/databases/postgresql" -d "$(cat <<JSON
  "environment_name":"production","environment_uuid":"$ENV_UUID",
  "name":"edd-app-template-db","postgres_user":"edd_app",
  "postgres_password":"$PGPASS","postgres_db":"edd_app_template",
- "image":"postgres:15-alpine","instant_deploy":true}
+ "image":"postgres:19-alpine","instant_deploy":false}
 JSON
 )")
 echo "$DB_JSON"
 DB_UUID=$(echo "$DB_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("uuid",""))')
 [ -n "$DB_UUID" ] || { echo "no database uuid — stopping"; exit 1; }
+
+# Coolify mounts a new database's volume at /var/lib/postgresql/data, where Postgres
+# 18+ refuses to boot. PGDATA must be a subdirectory of it, set before the first start.
+PGDATA_JSON=$(api -X POST "$API/api/v1/databases/$DB_UUID/envs" \
+  -d '{"key":"PGDATA","value":"/var/lib/postgresql/data/pgdata","is_preview":false}')
+case "$PGDATA_JSON" in *'"uuid"'*) ;; *) echo "PGDATA not set: $PGDATA_JSON — stopping"; exit 1 ;; esac
+api -X POST "$API/api/v1/databases/$DB_UUID/start"
+echo
 
 # The app reaches it over the Coolify network by the database's uuid on 5432,
 # which is how every other app in this Coolify addresses its own.

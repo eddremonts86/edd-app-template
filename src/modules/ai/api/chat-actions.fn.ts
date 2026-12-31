@@ -60,7 +60,6 @@ export const runChatActionFn = createServerFn({ method: 'POST' })
       query: `${action.type} ${action.type === 'create_user' ? action.data.email : action.id}`,
       providerId: 'chat',
       model: 'action',
-      contextLength: 0,
       user: asker.email ?? asker.userId,
     })
 

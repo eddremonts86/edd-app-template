@@ -20,6 +20,7 @@ export async function exportContactMessages(request: Request): Promise<Response>
     sort: params.get('sort') ?? undefined,
     direction: params.get('direction') ?? undefined,
     filters: {
+      folder: params.get('folder') ?? undefined,
       status: params.get('status') ?? undefined,
       projectType: params.get('projectType') ?? undefined,
     },

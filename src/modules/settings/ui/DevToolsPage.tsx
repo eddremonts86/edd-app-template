@@ -1,109 +1,52 @@
-import { IconAdjustmentsHorizontal, IconLoader2 } from '@tabler/icons-react'
+import { IconArrowRight } from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { toast } from '@/shared/lib/toast'
-import { useSettings } from '../hooks/useSettings'
-import { DevtoolsToggle } from './DevtoolsToggle'
+import { Switch } from '@/components/ui/switch'
+import { getSettingsNavigation } from '@/modules'
+import { useCurrentUser } from '@/modules/users'
+import { PageHeader } from '@/shared/ui/PageHeader'
+import { setDevtoolsVisibility, useDevtoolsVisibility } from '../hooks/useDevtoolsVisibility'
+import { SettingList, SettingRow } from './SettingRow'
 
 export function DevToolsPage() {
   const { t } = useTranslation()
-  const {
-    pendingSettings,
-    hasChanges,
-    isSaving,
-    setPendingDevtools,
-    saveSettings,
-    resetToDefaults,
-  } = useSettings()
-
-  async function handleSave() {
-    try {
-      await saveSettings()
-      toast.success(t('settings.messages.saved'))
-    } catch {
-      toast.error(t('settings.messages.error'))
-    }
-  }
-
-  function handleReset() {
-    resetToDefaults()
-    toast.info(t('settings.messages.reset'))
-  }
+  const { roleKey, can } = useCurrentUser()
+  const visible = useDevtoolsVisibility()
+  const switchId = useId()
+  // Whatever modules add to this section, for whoever may open it.
+  const pages = getSettingsNavigation({ t, roleKey, can })
+    .filter((section) => section.id === 'system')
+    .flatMap((section) => section.items)
 
   return (
-    <div className="space-y-6 outline-none animate-in fade-in slide-in-from-right-4 duration-500">
-      <div className="grid grid-cols-1 gap-6">
-        <section className="space-y-6">
-          <Card className="overflow-hidden border-border/60 bg-linear-to-br from-card via-card to-warning/5">
-            <CardHeader className="pb-4 flex flex-row items-start gap-4">
-              <div className="rounded-xl bg-warning/10 p-2.5 shrink-0 ring-1 ring-warning/20">
-                <IconAdjustmentsHorizontal className="size-5 text-warning" />
-              </div>
-              <div className="space-y-1">
-                <CardTitle className="text-lg font-semibold tracking-tight">
-                  {t('settings.sections.development')}
-                </CardTitle>
-                <CardDescription className="text-xs text-muted-foreground">
-                  {t('settings.devTools.description')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6 pt-2">
-              <DevtoolsToggle
-                value={pendingSettings.devtoolsVisible}
-                onChange={setPendingDevtools}
-              />
-            </CardContent>
-          </Card>
-        </section>
-      </div>
-
-      <div className="sticky bottom-6 z-10 flex items-center justify-end gap-3 rounded-xl border bg-background/80 p-4 shadow-lg backdrop-blur-md md:static md:shadow-none md:backdrop-blur-none">
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" disabled={isSaving} />}>
-            {t('settings.actions.reset')}
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t('common.confirmDialog.title', 'Are you sure?')}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t(
-                  'common.confirmDialog.devtoolsReset',
-                  'This action will restore all display settings back to default values.',
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-              <AlertDialogAction onClick={handleReset}>{t('common.confirm')}</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-        <Button onClick={handleSave} disabled={!hasChanges || isSaving}>
-          {isSaving ? (
-            <>
-              <IconLoader2 className="mr-2 size-4 animate-spin" />
-              {t('settings.actions.saving')}
-            </>
-          ) : (
-            t('settings.actions.save')
-          )}
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={t('settings.nav.devTools')}
+        description={t('settings.devtools.description')}
+      />
+      <SettingList>
+        <SettingRow
+          label={t('settings.devtools.show')}
+          description={t('settings.devtools.showDescription')}
+          htmlFor={switchId}
+        >
+          <Switch id={switchId} checked={visible} onCheckedChange={setDevtoolsVisibility} />
+        </SettingRow>
+        {pages.map(
+          (page) =>
+            page.url && (
+              <Link
+                key={page.url}
+                to={page.url}
+                className="flex items-center justify-between gap-6 rounded-b-lg p-4 text-sm font-medium outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                {page.title}
+                <IconArrowRight className="size-4" aria-hidden />
+              </Link>
+            ),
+        )}
+      </SettingList>
     </div>
   )
 }

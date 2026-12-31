@@ -1,24 +1,31 @@
 import { type Page, expect, test } from '@playwright/test'
 
-/** The search box, and the first filter after the search mode picker. */
-const controls = (page: Page) => ({
+const controls = (page: Page, filterIndex: number) => ({
   search: page.locator('main').getByRole('searchbox'),
-  filter: page.locator('main').getByRole('combobox').nth(1),
+  filter: page.locator('main').getByRole('combobox').nth(filterIndex),
 })
 
 const tables = [
-  { path: '/dashboard/users', param: 'roleKey=user' },
-  { path: '/dashboard/contact-messages', param: 'status=new' },
+  // The first filter comes after the search mode picker.
+  { path: '/dashboard/settings/users', param: 'roleKey=user', filterIndex: 1 },
+  // The folder picker, which the inbox shows where its folder column does not fit.
+  {
+    path: '/dashboard/contact-messages',
+    param: 'status=new',
+    filterIndex: 0,
+    viewport: { width: 768, height: 1024 },
+  },
 ]
 
 test.describe('Table state in the URL', () => {
-  for (const { path, param } of tables) {
+  for (const { path, param, filterIndex, viewport } of tables) {
     test(`search and filter survive a reload and going back on ${path}`, async ({ page }) => {
       // Three full loads of an unbundled dev server: more than one page's worth of time.
       test.slow()
+      if (viewport) await page.setViewportSize(viewport)
       // Idle, not just rendered: a click or a key before hydration does a different thing.
       await page.goto(path, { waitUntil: 'networkidle' })
-      const { search, filter } = controls(page)
+      const { search, filter } = controls(page, filterIndex)
 
       // Hydration can still trail the network on a busy machine, so try until the URL has it.
       await expect(async () => {

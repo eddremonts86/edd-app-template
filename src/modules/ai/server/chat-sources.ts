@@ -26,7 +26,7 @@ export const chatSources: ReadonlyArray<{
   {
     permission: 'users.read',
     intent: 'users',
-    title: 'Users Data — View at /dashboard/users',
+    title: 'Users Data — View at /dashboard/settings/users',
     read: async () => {
       const db = await database()
       const [rows, total] = await Promise.all([db.select().from(users).limit(10), db.$count(users)])

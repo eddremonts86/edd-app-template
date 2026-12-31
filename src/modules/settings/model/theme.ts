@@ -51,6 +51,9 @@ export const COLOR_TOKENS = [
 ] as const
 export type ColorToken = (typeof COLOR_TOKENS)[number]
 
+/** The brand colour shows up under these names too; linked, they move as one. */
+export const BRAND_TOKENS: ColorToken[] = ['primary', 'ring', 'sidebar-primary', 'sidebar-ring']
+
 export const SHADOW_LEVELS = ['2xs', 'xs', 'sm', 'default', 'md', 'lg', 'xl', '2xl'] as const
 export type ShadowLevel = (typeof SHADOW_LEVELS)[number]
 

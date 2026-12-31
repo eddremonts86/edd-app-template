@@ -4,9 +4,10 @@ import { Link } from '@tanstack/react-router'
 import { m } from 'framer-motion'
 import { LogIn, ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, Button } from '@/components/ui'
+import { Badge, Button } from '@/components/ui'
 import { StarterUpdatesSignup } from '@/modules/updates'
 import { useAppAuth } from '@/shared/lib/auth/app-auth'
+import { AppLogo } from '@/shared/ui/brand/AppLogo'
 import { FooterColumn } from './FooterColumn'
 import { SocialLinks } from './SocialLinks'
 
@@ -81,9 +82,12 @@ export function FooterBlock() {
             className="lg:col-span-2"
           >
             <div className="mb-4 inline-flex items-center gap-3">
-              <Card className="rounded-2xl border border-border/60 bg-card/80 px-3 py-1 text-xs uppercase tracking-[0.32em] text-muted-foreground shadow-sm">
-                {t('home.footer.brand')}
-              </Card>
+              <Link to="/" className="flex items-center gap-2 text-foreground">
+                <AppLogo className="size-7" />
+                <span className="text-xl font-bold tracking-tight text-primary">
+                  {t('home.footer.brand')}
+                </span>
+              </Link>
               <Badge variant="outline" className="text-xs text-muted-foreground">
                 {t('home.footer.since')}
               </Badge>

@@ -32,6 +32,8 @@ const ALLOWED: Record<string, RegExp | 'all'> = {
   // Text shown to the reader, not styling.
   'routes/_landing/_docs/starter/design-tokens.tsx': /oklch\(/,
   'modules/settings/ui/themes/CssExchange.tsx': /oklch\(/,
+  // Drawn on top of the color being edited, which the current theme knows nothing about.
+  'modules/settings/ui/themes/ColorControl.tsx': /(text|border)-white|(text|outline)-black/,
   // The stylesheet that defines the theme.
   'shared/styles/globals.css': 'all',
 }

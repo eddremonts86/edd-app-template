@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { DEVTOOLS_STORAGE_KEY } from '../model'
 
+/** Kept in this browser; the event tells whoever is already showing the panel. */
+export function setDevtoolsVisibility(visible: boolean) {
+  localStorage.setItem(DEVTOOLS_STORAGE_KEY, String(visible))
+  globalThis.dispatchEvent(new CustomEvent('devtools-visibility-change', { detail: { visible } }))
+}
+
 export function useDevtoolsVisibility(): boolean {
   // Initialize to false (or true) consistently for hydration
   const [visible, setVisible] = useState<boolean>(false)

@@ -2,7 +2,7 @@ import { clerkMiddleware } from '@clerk/tanstack-react-start/server'
 import { createCsrfMiddleware, createStart } from '@tanstack/react-start'
 import type { AnyRequestMiddleware } from '@tanstack/react-start'
 import { isClerkServerEnabled } from '@/shared/lib/auth/config'
-import { requestLoggerMiddleware } from '@/shared/lib/observability'
+import { failureMiddleware, requestLoggerMiddleware } from '@/shared/lib/observability'
 
 function isAuthBypassEnabled(): boolean {
   if (typeof process === 'undefined') return false
@@ -25,5 +25,6 @@ export const startInstance = createStart(() => {
 
   return {
     requestMiddleware: middleware,
+    functionMiddleware: [failureMiddleware],
   }
 })

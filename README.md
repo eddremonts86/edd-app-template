@@ -79,7 +79,7 @@ cp .env.example .env
 ### 3. Start the database
 
 ```bash
-pnpm db:up       # starts Postgres + ChromaDB containers
+pnpm db:up       # starts the shared actives-postgres (actives/.infra)
 pnpm db:push     # pushes Drizzle schema to the DB
 pnpm db:seed     # optional: loads sample data
 ```
@@ -146,7 +146,7 @@ Supported providers out of the box: **OpenAI**, **Anthropic Claude**, **Ollama**
 
 | Command                  | Description                                                |
 | ------------------------ | ---------------------------------------------------------- |
-| `pnpm db:up`             | Start Postgres container (if not already running)          |
+| `pnpm db:up`             | Start the shared actives-postgres (if not already running) |
 | `pnpm db:down`           | Stop and remove containers                                 |
 | `pnpm db:generate`       | Generate SQL migration files from Drizzle schema           |
 | `pnpm db:migrate`        | Create DB (if needed) and run pending migrations           |

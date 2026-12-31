@@ -93,12 +93,11 @@ import { DatabaseAdminPage } from '@/modules/database-admin/ui/DatabaseAdminPage
 // ---------------------------------------------------------------------------
 
 describe('DatabaseAdminPage', () => {
-  // Each tab is a whole screen with its own title, so the page has no heading of its own.
-  it('shows the screens while the status loads, without a second heading', () => {
+  it('shows its header and the screens while the status loads', () => {
     ;(useDbAdminStatus as Mock).mockReturnValue({ data: null, isLoading: true })
     render(<DatabaseAdminPage />)
     expect(screen.getByTestId('profiles-tab')).toBeTruthy()
-    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 
   it('shows "Using .env DATABASE_URL" badge when no active profile', () => {

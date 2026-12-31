@@ -40,9 +40,9 @@ Always read SPEC.md and the relevant `docs/` page before changing behavior — t
 
 All feature code lives under `src/modules/<name>/`. Each module is self-contained: `api/`, `components/`, `model/`, `ui/`, plus a `manifest.ts` that auto-registers the module into the sidebar.
 
-Active modules: `ai`, `auth`, `contact-messages`, `core` (kernel), `dashboard`, `database-admin` (super_admin), `help`, `landing`, `settings`, `shared`, `updates`, `users`.
+Active modules: `ai`, `auth`, `contact-messages`, `core` (kernel), `dashboard`, `database-admin` (super_admin by default), `help`, `landing`, `settings`, `shared`, `updates`, `users`.
 
-**Permissions:** every manifest declares `permissions` (empty when it protects nothing). Server functions and API routes call `requirePermission`; screens use `useCurrentUser().can()` and `requiredPermission` on navigation items. `tests/unit/shared/lib/auth/permission-guard.test.ts` fails on an entry point that checks nothing. A row in `role_permissions` overrides a module's default either way.
+**Permissions:** every manifest declares `permissions` (empty when it protects nothing). Server functions and API routes call `requirePermission`; screens use `useCurrentUser().can()` and `requiredPermission` on navigation items. `tests/unit/shared/lib/auth/permission-guard.test.ts` fails on an entry point that checks nothing. What a person may do is settled in `src/shared/lib/auth/authorize.ts`: their own row in `user_permissions`, then their role's in `role_permissions`, then the module's default; a super admin may always do everything. Roles made in the app live in `roles` and have no defaults, so never compare roles by rank: use `covers` from `users/model/access.ts` (nobody changes an account or hands out a role that can do more than they can).
 
 **AI chat:** an action the chat may do sets `chat` in its manifest and then has a second permission, `chat:<resource>.<action>`; the person needs both (`chatMay`). The chat reads the database only through `src/modules/ai/server/chat-sources.ts`, and changes data only through `runChatActionFn` after a confirmation.
 

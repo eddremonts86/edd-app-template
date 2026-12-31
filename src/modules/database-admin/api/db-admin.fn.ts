@@ -11,7 +11,7 @@ const loadServer = loadDbAdminServer
 
 export const getDbAdminStatusFn = createServerFn({ method: 'GET' }).handler(async () => {
   const s = await loadServer()
-  await s.requireSuperAdmin()
+  await s.requirePermission({}, 'database.read')
   const store = await s.readDbConfigStore()
   return {
     encryptionAvailable: s.isEncryptionAvailable(),
@@ -26,7 +26,7 @@ export const getDbAdminStatusFn = createServerFn({ method: 'GET' }).handler(asyn
 
 export const listDbProfilesFn = createServerFn({ method: 'GET' }).handler(async () => {
   const s = await loadServer()
-  await s.requireSuperAdmin()
+  await s.requirePermission({}, 'database.read')
   const store = await s.readDbConfigStore()
   return store.profiles.map((p) => redactProfile(p))
 })
@@ -39,7 +39,7 @@ export const saveDbProfileFn = createServerFn({ method: 'POST' })
   .validator(dbProfileInputSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.manage_connections')
     if (!s.isEncryptionAvailable()) {
       throw new Error('DB_CONFIG_SECRET is not configured on the server')
     }
@@ -108,7 +108,7 @@ export const deleteDbProfileFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.manage_connections')
     const actor = await s.requireAuthUser()
     const store = await s.readDbConfigStore()
 
@@ -143,7 +143,7 @@ export const activateDbProfileFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.string().nullable() }))
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.manage_connections')
     const actor = await s.requireAuthUser()
     const store = await s.readDbConfigStore()
 
@@ -190,7 +190,7 @@ export const testDbConnectionFn = createServerFn({ method: 'POST' })
   .validator(z.union([z.object({ profileId: z.string() }), dbProfileInputSchema]))
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.manage_connections')
     const actor = await s.requireAuthUser()
 
     let connectionUrl: string
@@ -268,7 +268,7 @@ export const listDbMigrationsFn = createServerFn({ method: 'POST' })
   .validator(profileTargetSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.read')
     const url = await resolveTargetConnectionUrl(s, data.profileId)
     return await s.listMigrationStatus(url)
   })
@@ -277,7 +277,7 @@ export const dryRunDbMigrationsFn = createServerFn({ method: 'POST' })
   .validator(profileTargetSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.run_migrations')
     const actor = await s.requireAuthUser()
     const url = await resolveTargetConnectionUrl(s, data.profileId)
     const report = await s.runMigrations({ connectionUrl: url, dryRun: true })
@@ -296,7 +296,7 @@ export const runDbMigrationsFn = createServerFn({ method: 'POST' })
   .validator(profileTargetSchema)
   .handler(async ({ data }) => {
     const s = await loadServer()
-    await s.requireSuperAdmin()
+    await s.requirePermission({}, 'database.run_migrations')
     const actor = await s.requireAuthUser()
     const url = await resolveTargetConnectionUrl(s, data.profileId)
     const report = await s.runMigrations({ connectionUrl: url, dryRun: false })
@@ -317,7 +317,7 @@ export const runDbMigrationsFn = createServerFn({ method: 'POST' })
 
 export const getDbAuditLogFn = createServerFn({ method: 'GET' }).handler(async () => {
   const s = await loadServer()
-  await s.requireSuperAdmin()
+  await s.requirePermission({}, 'database.read')
   const store = await s.readAuditStore()
   return store.entries.map((entry) => ({
     id: entry.id,

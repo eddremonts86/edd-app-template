@@ -1,18 +1,11 @@
-import { IconCreditCard } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertCircle, ExternalLink, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui'
+import { Badge, Button, Card } from '@/components/ui'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useCapability } from '@/modules'
+import { useCurrentUser } from '@/modules/users'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { createPortalLinkFn, getBillingPanelFn } from '../api/billing.fn'
 
 /**
@@ -25,6 +18,7 @@ import { createPortalLinkFn, getBillingPanelFn } from '../api/billing.fn'
 export function BillingPanel() {
   const { t } = useTranslation()
   const { isConfigured } = useCapability('billing')
+  const { can } = useCurrentUser()
 
   const { data, isLoading } = useQuery({
     queryKey: ['billing', 'panel'],
@@ -68,16 +62,9 @@ export function BillingPanel() {
   const statusLabel = t(statusKey, { defaultValue: t('billing.status.unknown') })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <IconCreditCard className="size-5 text-primary" />
-          {t('billing.title')}
-        </CardTitle>
-        <CardDescription>{t('billing.description')}</CardDescription>
-      </CardHeader>
-
-      <CardContent className="flex flex-col gap-4">
+    <div className="space-y-6">
+      <PageHeader title={t('billing.nav.subscription')} description={t('billing.description')} />
+      <Card className="flex flex-col gap-4 p-6">
         {!isConfigured && (
           <Alert variant="destructive">
             <AlertCircle className="size-4" />
@@ -106,20 +93,22 @@ export function BillingPanel() {
           </div>
         )}
 
-        <div>
-          <Button
-            onClick={() => portal.mutate()}
-            disabled={!isConfigured || isLoading || portal.isPending || !data?.summary.status}
-            className="gap-2"
-          >
-            {portal.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <ExternalLink className="size-4" />
-            )}
-            {t('billing.manage')}
-          </Button>
-        </div>
+        {can('billing.manage') && (
+          <div>
+            <Button
+              onClick={() => portal.mutate()}
+              disabled={!isConfigured || isLoading || portal.isPending || !data?.summary.status}
+              className="gap-2"
+            >
+              {portal.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <ExternalLink className="size-4" />
+              )}
+              {t('billing.manage')}
+            </Button>
+          </div>
+        )}
 
         {failureMessage && (
           <Alert variant="destructive">
@@ -127,7 +116,7 @@ export function BillingPanel() {
             <AlertDescription>{failureMessage}</AlertDescription>
           </Alert>
         )}
-      </CardContent>
-    </Card>
+      </Card>
+    </div>
   )
 }

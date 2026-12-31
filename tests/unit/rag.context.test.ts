@@ -120,7 +120,7 @@ describe('user data in the context', () => {
 describe('injectDynamicContext', () => {
   it('includes the navigation for a user query', async () => {
     const context = await injectDynamicContext('Donde puedo ver los usuarios?', 'es')
-    expect(context).toContain('/dashboard/users')
+    expect(context).toContain('/dashboard/settings/users')
     expect(context).toContain('/dashboard')
   })
 
@@ -173,7 +173,7 @@ describe('App Knowledge Base', () => {
 
     for (const url of [
       '/dashboard',
-      '/dashboard/users',
+      '/dashboard/settings/users',
       '/dashboard/contact-messages',
       '/dashboard/help',
       '/dashboard/settings/system',
@@ -199,7 +199,7 @@ describe('App Knowledge Base', () => {
   it('answers where to find each section', async () => {
     const knowledge = await loadAppKnowledge()
     const answers = knowledge!.commonQuestions.whereToFind
-    expect(answers.users).toContain('/dashboard/users')
+    expect(answers.users).toContain('/dashboard/settings/users')
     expect(answers.contactMessages).toContain('/dashboard/contact-messages')
     expect(answers.database).toContain('/dashboard/settings/database')
   })
@@ -211,14 +211,14 @@ describe('buildAppNavigationContext', () => {
     const context = buildAppNavigationContext(knowledge!, 'en')
     expect(context).toContain('Users')
     expect(context).toContain('Contact Messages')
-    expect(context).toContain('/dashboard/users')
+    expect(context).toContain('/dashboard/settings/users')
     expect(context).toContain('/dashboard/contact-messages')
   })
 
   it('builds a Spanish context too', async () => {
     const knowledge = await loadAppKnowledge()
     const context = buildAppNavigationContext(knowledge!, 'es')
-    expect(context).toContain('/dashboard/users')
+    expect(context).toContain('/dashboard/settings/users')
   })
 })
 

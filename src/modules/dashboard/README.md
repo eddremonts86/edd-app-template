@@ -2,7 +2,7 @@
 
 The protected, authenticated shell of the app. Owns the `/dashboard` layout,
 the sidebar, the user menu, the notification bell, and the default dashboard
-page (with its stat-card widgets).
+page (what is the reader's own) and System info (what is the app's).
 
 > This module is the heart of the authenticated experience. Most other
 > modules in this catalog assume the dashboard shell is present.
@@ -14,8 +14,16 @@ page (with its stat-card widgets).
   `@/modules/core` to render the sidebar from the registry of enabled
   modules.
 - Provides `DashboardPage` — the default page rendered at `/dashboard`,
-  composed of stat cards (users, contact by type, recent signups, quick
-  links, etc.).
+  with only what is about the reader, in tabs: AI use (for whoever may use the
+  chat), notices, and account with open sessions.
+- Provides `SystemInfoPage` — `/dashboard/system`, for `system.read`
+  (administrators by default), in tabs: services and latest errors, server
+  errors, accounts, and unread messages with everybody's AI use. Each block
+  still needs its own permission (`users.read`, `contact_messages.read`,
+  `ai_log.read_all`).
+- Server errors come from the `system_errors` table, written by
+  `shared/lib/observability/error-store.ts`: one row per distinct failure,
+  without personal data, deleted 30 days after it was last seen.
 - Owns the navigation chrome: `AppSidebar`, `NavMain`, `NavSecondary`,
   `NavUser`, and the `NotificationBell`.
 - Declares one widget (`stats-cards`) that is always visible on the
@@ -30,21 +38,36 @@ src/modules/dashboard/
 ├── api/
 │   ├── dashboard.fn.ts       # server function for dashboard data
 │   ├── dashboard.queries.ts  # TanStack Query hooks
+│   ├── system.fn.ts          # services and server errors
 │   └── index.ts
 ├── components/
-│   ├── DashboardPage.tsx
+│   ├── DashboardPage.tsx     # the reader's own
+│   ├── SystemInfoPage.tsx    # the app's
 │   ├── index.ts
 │   └── widgets/
+│       ├── AccountTrendCard.tsx
+│       ├── AccountTrendChart.tsx   # Recharts, loaded on demand
+│       ├── AccountsCard.tsx
 │       ├── BreakdownBars.tsx
-│       ├── ContactByTypeWidget.tsx
-│       ├── QuickLinksWidget.tsx
+│       ├── FailuresCard.tsx
+│       ├── LoadError.tsx
+│       ├── MyAccount.tsx
+│       ├── MyAiUsage.tsx          # the blocks of @/modules/settings, own rows only
+│       ├── MyNotices.tsx
 │       ├── RecentSignupsWidget.tsx
-│       ├── StatCard.tsx
-│       ├── UsersOverviewWidget.tsx
-│       └── WelcomeHero.tsx
+│       ├── ServicesCard.tsx
+│       ├── StatusDot.tsx
+│       ├── UnreadQueueCard.tsx
+│       └── useAccountTrendText.ts
 ├── model/
+│   ├── format.ts             # ages and numbers in the reader's language
 │   ├── index.ts
+│   ├── page-search.ts        # the tabs in the address
+│   ├── stats.ts              # counts whose parts add up
+│   ├── system.ts             # what counts as a problem
 │   └── types.ts
+├── server/
+│   └── health.server.ts      # asks each service
 └── ui/
     ├── navigation/
     │   ├── AppSidebar.tsx
@@ -78,8 +101,8 @@ expect their pages to be rendered inside `DashboardLayout`.
 
 - `@/modules/core` — `getSidebarNavigation` to build the sidebar.
 - `@/modules/users` — for `UserProvider` (current user, role).
-- `@/modules/contact-messages` — the `ContactByTypeWidget` reads the
-  contact-messages dataset.
+- `@/modules/contact-messages` — the unread queue marks messages as read; the
+  bell reads its notifications.
 - `@/modules/ai` — the `NotificationBell` calls the AI status endpoint.
 
 ### NPM packages used
@@ -92,7 +115,7 @@ expect their pages to be rendered inside `DashboardLayout`.
 - `framer-motion` — `LazyMotion`, `m.div` for the page transitions.
 - `react-i18next` — translation keys for the sidebar.
 - `react`, `react-dom`.
-- `recharts` — used by `BreakdownBars.tsx` for the bar chart.
+- `recharts` — used by `AccountTrendChart.tsx`.
 
 ### Environment variables
 

@@ -241,12 +241,10 @@ function processLmStudioSseEvent(
   const delta = isRecord(choice.delta) ? choice.delta : null
   const deltaContent = typeof delta?.content === 'string' ? delta.content : ''
   appendDeltaChunks(state, chunks, messageId, deltaContent)
-  appendRunFinishedChunk(
-    state,
-    chunks,
-    runId,
-    typeof choice.finish_reason === 'string' ? choice.finish_reason : undefined,
-  )
+  // The tokens come in a chunk of their own after this one, so the run ends with the stream.
+  if (typeof choice.finish_reason === 'string' && choice.finish_reason) {
+    state.finishReason = mapFinishReason(choice.finish_reason)
+  }
 
   return chunks
 }
@@ -493,6 +491,7 @@ export async function streamLmStudioChat(options: {
       frequency_penalty: config.parameters.frequency_penalty,
       presence_penalty: config.parameters.presence_penalty,
       stream: true,
+      stream_options: { include_usage: true },
       ...providerSpecificOptions,
     }),
   })

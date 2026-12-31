@@ -3,10 +3,10 @@
 System and application configuration surfaces under `/dashboard/settings`.
 Three top-level pages:
 
-- **`/dashboard/settings`** — `SiteSettingsPage` (theme, language, app
-  identity, dev tools toggle).
-- **`/dashboard/settings/system`** — `SystemSettings` (internal
-  configuration that requires a super-admin role).
+- **`/dashboard/settings`** — redirects to `/dashboard/settings/system`.
+- **`/dashboard/settings/system`** — `SystemSettings`, shown as "Appearance":
+  each person's mode and language, then the themes everyone gets, for whoever
+  holds `themes.read`. `/dashboard/settings/themes` redirects here.
 - **`/dashboard/settings/ia_config`** — `AiConfigForm` (configure AI
   providers, models, parameters; also exposes the `AiLogsPage`).
 
@@ -15,15 +15,15 @@ Plus two dashboard widgets: `QuickSettingsWidget` (theme + language) and
 
 ## What it does
 
-- **Theme + language switching** — `useSettings` hook, persisted to
-  `localStorage` under `DEVTOOLS_STORAGE_KEY`.
+- **Mode + language switching** — saved the moment they are picked, by
+  `useTheme` and `setLocale` from `@/shared`.
 - **AI provider configuration** — `AiConfigForm` reads and writes the
   AI config store (see `src/modules/ai/data/ai-config-store.json`), with
   per-provider model discovery.
-- **AI logs viewer** — `AiLogsPage` shows the audit trail of every
-  configuration change.
-- **Dev tools toggle** — `DevtoolsToggle` shows or hides the
-  TanStack dev tools panel; persisted across reloads.
+- **AI logs viewer** — `AiLogsPage` lists every question to the AI and how it went;
+  `AiUsage`, a tab of the AI configuration, shows the tokens used per provider over time.
+- **Dev tools toggle** — a switch in `DevToolsPage` shows or hides the
+  TanStack dev tools panel; kept in this browser under `DEVTOOLS_STORAGE_KEY`.
 - **AI status widget** — probes each provider and shows a green/red
   indicator for whether its endpoint is reachable.
 
@@ -42,8 +42,7 @@ src/modules/settings/
 │   ├── AiStatusWidget.tsx
 │   └── QuickSettingsWidget.tsx
 ├── hooks/
-│   ├── useDevtoolsVisibility.ts
-│   └── useSettings.ts
+│   └── useDevtoolsVisibility.ts
 ├── model/
 │   ├── index.ts
 │   └── settings.types.ts
@@ -53,12 +52,11 @@ src/modules/settings/
     ├── AiLanguageAudit.tsx
     ├── AiLogsPage.tsx
     ├── DevToolsPage.tsx
-    ├── DevtoolsToggle.tsx
-    ├── LanguageSelector.tsx
+    ├── SettingRow.tsx
     ├── SettingsLayout.tsx
     ├── SiteSettingsPage.tsx
     ├── SystemSettings.tsx
-    └── ThemeSelector.tsx
+    └── themes/
 ```
 
 ## Public API
@@ -92,8 +90,7 @@ also need to bring the `ai` module if you want the AI config page to work.
   `AiProviderId`, `AiConfigFormData`, `AiConfigStore`. The `ai` runtime
   exposes the store schema; `settings` is the UI for editing it.
 - `@/modules/core` — for sidebar / navigation registration.
-- `@/modules/users` — for the current actor's role (SystemSettings gates
-  itself behind `super_admin`).
+- `@/modules/users` — for what the current person may do.
 
 ### NPM packages used
 
@@ -117,7 +114,6 @@ also need to bring the `ai` module if you want the AI config page to work.
 
 - `@/components/ui/*` — full shadcn/ui set.
 - `@/shared/lib/utils`, `@/shared/lib/i18n`, `@/shared/lib/auth/app-auth`.
-- `@/shared/lib/storage` — `localStorage` helpers used by `useSettings`.
 
 ## How to copy this module to another project
 
@@ -177,20 +173,17 @@ also need to bring the `ai` module if you want the AI config page to work.
 
 ## Configuration knobs
 
-- **Hide the dev tools toggle** — call
-  `useDevtoolsVisibility(false)` somewhere early in the app, or omit the
-  `<DevtoolsToggle />` mount point.
-- **Restrict SystemSettings** — the page already requires `super_admin`
-  via the role check; tighten further by editing `SystemSettings.tsx`.
+- **Hide the dev tools toggle** — remove the `dev_tools` item from
+  `SettingsLayout.tsx`.
 - **Add a new settings page** — create a new file under `ui/`, declare a
   route, and add the corresponding entry in `manifest.ts` so the sidebar
   picks it up.
 
 ## Anti-patterns
 
-- Do not store the user's theme/language directly in your own code; use
-  `useSettings` and `DEFAULT_SETTINGS` from this module. They are the only
-  place that knows the persistence key.
+- Do not store the user's mode or language in your own code; use `useTheme`
+  and `setLocale` from `@/shared`. They are the only place that knows where
+  each is kept.
 - Do not import `ai-config-store.json` from a different module — the `ai`
   module is the source of truth; this module only edits the file.
 - Do not put authenticated user-specific settings here (e.g. notification

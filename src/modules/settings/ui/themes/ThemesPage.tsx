@@ -1,5 +1,5 @@
-import { IconCopy, IconEdit, IconPlus, IconTrash } from '@tabler/icons-react'
-import { useId, useState } from 'react'
+import { IconPlus } from '@tabler/icons-react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertDialog,
@@ -11,33 +11,46 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Switch } from '@/components/ui/switch'
-import { cn } from '@/shared/lib/utils'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { useCurrentUser } from '@/modules/users'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import type { StoredTheme } from '../../api/theme-store.server'
 import { useThemeActions, useThemes } from '../../api/theme.queries'
-import { isReadable, effectiveColors } from '../../model/contrast'
 import { PRESET_IDS } from '../../model/presets'
-import { oklchToCss, THEME_MODES, type ThemeMode } from '../../model/theme'
+import { THEME_MODES, type ThemeMode } from '../../model/theme'
+import { CreateTheme } from './CreateTheme'
+import { ThemeCard } from './ThemeCard'
 import { ThemeEditor } from './ThemeEditor'
 
-const MODE_CHOICES = { both: ['light', 'dark'], light: ['light'], dark: ['dark'] } as const
-type ModeChoice = keyof typeof MODE_CHOICES
+/** What Default covers: both modes, with nothing changed in either. */
+const DEFAULT_VERSION = { light: {}, dark: {} }
 
-export function ThemesPage() {
+/** `children` is the rest of the page: it leads the gallery and steps aside for the editor. */
+export function ThemesPage({ children }: Readonly<{ children?: ReactNode }>) {
   const { t } = useTranslation()
   const { data, isLoading, isError, refetch } = useThemes()
   const actions = useThemeActions()
+  const { can } = useCurrentUser()
   const [editing, setEditing] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<StoredTheme | null>(null)
+  const [creating, setCreating] = useState(false)
+  // What was live on arrival leads, and stays put while themes are switched on and off.
+  const [leading, setLeading] = useState<Array<string | null> | null>(null)
+  if (data && !leading) setLeading(Object.values(data.active))
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
-  if (isError || !data) return <p role="alert">{t('settings.themes.loadError')}</p>
+  if (isLoading || isError || !data) {
+    return (
+      <div className="space-y-10">
+        {children}
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+        ) : (
+          <p role="alert">{t('settings.themes.loadError')}</p>
+        )}
+      </div>
+    )
+  }
 
   const current = data.themes.find((theme) => theme.id === editing)
   if (current) {
@@ -52,7 +65,21 @@ export function ThemesPage() {
     )
   }
 
-  const activate = (mode: ThemeMode, id: string | null) => actions.activate.mutate({ mode, id })
+  const use = async (id: string | null, modes: ThemeMode[]) => {
+    for (const mode of modes) await actions.activate.mutateAsync({ mode, id })
+  }
+  const copy = (name: string, modes: ThemeMode[], from?: string) =>
+    actions.create.mutate({
+      name: t('settings.themes.copyOf', { name }).slice(0, 60),
+      modes,
+      from,
+    })
+  const busy = actions.activate.isPending || actions.create.isPending || actions.remove.isPending
+
+  const entries = [null, ...data.themes].sort(
+    (left, right) =>
+      Number(!leading?.includes(left?.id ?? null)) - Number(!leading?.includes(right?.id ?? null)),
+  )
 
   const missing = PRESET_IDS.filter((id) => !data.themes.some((theme) => theme.id === id))
   const addStarters = async () => {
@@ -66,111 +93,89 @@ export function ThemesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold">{t('settings.themes.title')}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t('settings.themes.subtitle')}</p>
-      </div>
+    <div className="space-y-10">
+      {children}
+      <section className="space-y-4">
+        <PageHeader
+          section
+          title={t('settings.appearance.forEveryone')}
+          description={t('settings.themes.subtitle')}
+          actions={
+            can('themes.create') && (
+              <Button onClick={() => setCreating(true)}>
+                <IconPlus aria-hidden /> {t('settings.themes.create')}
+              </Button>
+            )
+          }
+        />
 
-      <CreateTheme
-        themes={data.themes}
-        pending={actions.create.isPending}
-        onCreate={(input) =>
-          actions.create.mutate(input, { onSuccess: ({ id }) => setEditing(id) })
-        }
-      />
+        {can('themes.create') && missing.length > 0 && (
+          <Button
+            variant="outline"
+            disabled={actions.create.isPending}
+            // The mutation reports its own failure.
+            onClick={() => void addStarters().catch(() => {})}
+          >
+            <IconPlus aria-hidden />
+            {t('settings.themes.addStarters', {
+              names: missing.map((preset) => t(`settings.themes.preset.${preset}`)).join(', '),
+            })}
+          </Button>
+        )}
 
-      {missing.length > 0 && (
-        <Button
-          variant="outline"
-          disabled={actions.create.isPending}
-          // The mutation reports its own failure.
-          onClick={() => void addStarters().catch(() => {})}
-        >
-          <IconPlus aria-hidden />
-          {t('settings.themes.addStarters', {
-            names: missing.map((preset) => t(`settings.themes.preset.${preset}`)).join(', '),
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {entries.map((theme) => {
+            const id = theme?.id ?? null
+            const name = theme?.name ?? t('settings.themes.default')
+            const version = theme?.applied ?? DEFAULT_VERSION
+            return (
+              <li key={id ?? 'default'}>
+                <ThemeCard
+                  name={name}
+                  version={version}
+                  activeModes={THEME_MODES.filter((mode) => data.active[mode] === id)}
+                  busy={busy}
+                  // The mutation reports its own failure.
+                  onUse={
+                    can('themes.publish')
+                      ? (modes) => void use(id, modes).catch(() => {})
+                      : undefined
+                  }
+                  onEdit={theme && can('themes.update') ? () => setEditing(theme.id) : undefined}
+                  onCopy={
+                    can('themes.create')
+                      ? () =>
+                          copy(
+                            name,
+                            THEME_MODES.filter((mode) => version[mode]),
+                            theme?.id,
+                          )
+                      : undefined
+                  }
+                  onDelete={theme && can('themes.delete') ? () => setDeleting(theme) : undefined}
+                />
+              </li>
+            )
           })}
-        </Button>
-      )}
+        </ul>
+      </section>
 
-      <ul className="grid gap-4 lg:grid-cols-2">
-        <li>
-          <Card className="h-full">
-            <CardHeader>
-              <CardTitle className="text-base">{t('settings.themes.default')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <p className="text-muted-foreground">{t('settings.themes.defaultDesc')}</p>
-              <ActiveBadges modes={THEME_MODES.filter((mode) => !data.active[mode])} />
-            </CardContent>
-          </Card>
-        </li>
-        {data.themes.map((theme) => (
-          <li key={theme.id}>
-            <Card
-              className={cn(
-                'h-full',
-                Object.values(data.active).includes(theme.id) && 'ring-2 ring-primary',
-              )}
-            >
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-2 text-base">
-                  <span className="truncate">{theme.name}</span>
-                  <Swatches theme={theme} />
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <ActiveBadges modes={THEME_MODES.filter((m) => data.active[m] === theme.id)} />
-                {THEME_MODES.filter((mode) => theme.applied[mode]).map((mode) => (
-                  <div key={mode} className="flex items-center gap-3">
-                    <Switch
-                      id={`${theme.id}-${mode}`}
-                      checked={data.active[mode] === theme.id}
-                      disabled={
-                        actions.activate.isPending ||
-                        (data.active[mode] !== theme.id &&
-                          !isReadable({ [mode]: theme.applied[mode] }))
-                      }
-                      onCheckedChange={(on) => activate(mode, on ? theme.id : null)}
-                    />
-                    <Label htmlFor={`${theme.id}-${mode}`}>
-                      {t('settings.themes.useIn', { mode: t(`settings.themes.mode.${mode}`) })}
-                    </Label>
-                  </div>
-                ))}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button size="sm" onClick={() => setEditing(theme.id)}>
-                    <IconEdit aria-hidden /> {t('settings.themes.edit')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={actions.create.isPending}
-                    onClick={() =>
-                      actions.create.mutate({
-                        name: t('settings.themes.copyOf', { name: theme.name }).slice(0, 60),
-                        modes: THEME_MODES.filter((mode) => theme.applied[mode]),
-                        from: theme.id,
-                      })
-                    }
-                  >
-                    <IconCopy aria-hidden /> {t('settings.themes.copy')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={Object.values(data.active).includes(theme.id)}
-                    onClick={() => setDeleting(theme)}
-                  >
-                    <IconTrash aria-hidden /> {t('settings.themes.delete')}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
+      <Sheet open={creating} onOpenChange={setCreating}>
+        <SheetContent className="w-full sm:max-w-lg">
+          <CreateTheme
+            themes={data.themes}
+            pending={actions.create.isPending}
+            onCreate={(input) =>
+              actions.create.mutate(input, {
+                onSuccess: ({ id }) => {
+                  setCreating(false)
+                  if (can('themes.update')) setEditing(id)
+                },
+              })
+            }
+          />
+        </SheetContent>
+      </Sheet>
 
       <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
@@ -194,112 +199,5 @@ export function ThemesPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
-}
-
-/** Says in words which modes a card is live in; the switches alone are easy to miss. */
-function ActiveBadges({ modes }: Readonly<{ modes: ThemeMode[] }>) {
-  const { t } = useTranslation()
-  if (modes.length === 0) return null
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {modes.map((mode) => (
-        <Badge key={mode}>
-          {t('settings.themes.activeIn', { mode: t(`settings.themes.mode.${mode}`) })}
-        </Badge>
-      ))}
-    </div>
-  )
-}
-
-function Swatches({ theme }: Readonly<{ theme: StoredTheme }>) {
-  return (
-    <span className="flex shrink-0 gap-1" aria-hidden>
-      {THEME_MODES.filter((mode) => theme.applied[mode]).map((mode) => {
-        const colors = effectiveColors(mode, theme.applied[mode]!)
-        return (
-          <span
-            key={mode}
-            className="flex size-6 items-center justify-center rounded-full border"
-            style={{ backgroundColor: oklchToCss(colors.background) }}
-          >
-            <span
-              className="size-3 rounded-full"
-              style={{ backgroundColor: oklchToCss(colors.primary) }}
-            />
-          </span>
-        )
-      })}
-    </span>
-  )
-}
-
-function CreateTheme({
-  themes,
-  pending,
-  onCreate,
-}: Readonly<{
-  themes: StoredTheme[]
-  pending: boolean
-  onCreate: (input: { name: string; modes: ThemeMode[]; from?: string }) => void
-}>) {
-  const { t } = useTranslation()
-  const nameId = useId()
-  const modesId = useId()
-  const fromId = useId()
-  const [name, setName] = useState('')
-  const [modes, setModes] = useState<ModeChoice>('both')
-  const [from, setFrom] = useState('')
-
-  return (
-    <form
-      className="flex flex-wrap items-end gap-3 rounded-lg border p-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!name.trim()) return
-        onCreate({ name, modes: [...MODE_CHOICES[modes]], from: from || undefined })
-        setName('')
-      }}
-    >
-      <div className="min-w-48 flex-1 space-y-1">
-        <Label htmlFor={nameId}>{t('settings.themes.name')}</Label>
-        <Input
-          id={nameId}
-          value={name}
-          maxLength={60}
-          required
-          onChange={(event) => setName(event.target.value)}
-        />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor={modesId}>{t('settings.themes.modes')}</Label>
-        <NativeSelect
-          id={modesId}
-          value={modes}
-          onChange={(event) => setModes(event.target.value as ModeChoice)}
-        >
-          {(Object.keys(MODE_CHOICES) as ModeChoice[]).map((choice) => (
-            <NativeSelectOption key={choice} value={choice}>
-              {t(`settings.themes.mode.${choice}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor={fromId}>{t('settings.themes.startFrom')}</Label>
-        <NativeSelect id={fromId} value={from} onChange={(event) => setFrom(event.target.value)}>
-          <NativeSelectOption value="">{t('settings.themes.default')}</NativeSelectOption>
-          {themes.map((theme) => (
-            <NativeSelectOption key={theme.id} value={theme.id}>
-              {theme.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-      <Button type="submit" disabled={pending}>
-        <IconPlus aria-hidden /> {t('settings.themes.create')}
-      </Button>
-    </form>
   )
 }

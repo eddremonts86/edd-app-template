@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useCurrentUser } from '@/modules/users'
 import { toast } from '@/shared/lib/toast'
 import {
   type DataColumnDef,
@@ -128,6 +129,7 @@ function MigrationsPanel({
 }: Readonly<{ profileId: string | null; label: string } & Heading>) {
   const { t } = useTranslation()
   const { pending, applied, refresh } = useMigrationCounts(profileId)
+  const mayRun = useCurrentUser().can('database.run_migrations')
   const dryRun = useDryRunDbMigrations()
   const runMutation = useRunDbMigrations()
   const [report, setReport] = React.useState<MigrationRunReport | null>(null)
@@ -159,6 +161,7 @@ function MigrationsPanel({
 
   return (
     <TablePage
+      section
       title={title}
       // The totals sit under the description: beside the buttons they push them onto two rows.
       description={
@@ -187,21 +190,29 @@ function MigrationsPanel({
           >
             <IconRefresh className="h-4 w-4" />
           </Button>
-          <Button variant="outline" onClick={handleDryRun} disabled={dryRun.isPending || !pending}>
-            {dryRun.isPending
-              ? t('databaseAdmin.actions.testing')
-              : t('databaseAdmin.actions.dryRun')}
-          </Button>
-          <Button
-            onClick={handleRun}
-            disabled={runMutation.isPending || !pending}
-            className="gap-2"
-          >
-            <IconPlayerPlay className="h-4 w-4" />
-            {runMutation.isPending
-              ? t('databaseAdmin.actions.applying')
-              : t('databaseAdmin.actions.apply')}
-          </Button>
+          {mayRun && (
+            <>
+              <Button
+                variant="outline"
+                onClick={handleDryRun}
+                disabled={dryRun.isPending || !pending}
+              >
+                {dryRun.isPending
+                  ? t('databaseAdmin.actions.testing')
+                  : t('databaseAdmin.actions.dryRun')}
+              </Button>
+              <Button
+                onClick={handleRun}
+                disabled={runMutation.isPending || !pending}
+                className="gap-2"
+              >
+                <IconPlayerPlay className="h-4 w-4" />
+                {runMutation.isPending
+                  ? t('databaseAdmin.actions.applying')
+                  : t('databaseAdmin.actions.apply')}
+              </Button>
+            </>
+          )}
         </>
       }
     >
@@ -267,7 +278,7 @@ export function MigrationsTab() {
   return (
     <ClientOnly
       fallback={
-        <TablePage title={heading.title} description={heading.description}>
+        <TablePage section title={heading.title} description={heading.description}>
           <TableSkeleton rows={6} />
         </TablePage>
       }

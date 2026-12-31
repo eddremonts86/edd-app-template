@@ -13,7 +13,16 @@ export const billingModule: AppModuleManifest = {
   title: 'Billing',
   description: 'Subscriptions through Stripe — hosted checkout, hosted portal, webhooks.',
   tags: ['integration'],
-  permissions: [],
+  permissions: [
+    {
+      // Each person's own subscription, never somebody else's.
+      resource: 'billing',
+      actions: {
+        read: { defaultRoles: ['admin', 'user'] },
+        manage: { defaultRoles: ['admin', 'user'] },
+      },
+    },
+  ],
   routes: [
     { path: '/dashboard/settings/billing', kind: 'page' },
     { path: '/api/billing/webhook', kind: 'api' },
@@ -34,6 +43,7 @@ export const billingModule: AppModuleManifest = {
           fallbackTitle: 'Subscription',
           icon: IconCreditCard,
           to: '/dashboard/settings/billing',
+          requiredPermission: 'billing.read',
         },
       ],
     },
